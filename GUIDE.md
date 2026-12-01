@@ -122,8 +122,12 @@ account there.
   - ChatGPT (OpenAI)
   - Claude (Anthropic)
   - Grok (xAI)
-  - Gemini (Google); in tests on 20 November 2026 it was not reliable through
-    this program
+  - Gemini (Google). Measured on 1 December 2026 through this program with
+    the models `gemini-flash-latest` and `gemini-3.8-flash`, eight short
+    samples each, two runs: all 32 calls were answered, in 2 to 5 seconds,
+    and each came out as it should. On 20 November 2026 it had not been
+    reliable (one answer after 32 seconds, otherwise timeouts). Not measured:
+    other Gemini models, and a running chat over hours
   - Own model or other service: a model you host yourself, if it speaks the
     OpenAI chat format
 
