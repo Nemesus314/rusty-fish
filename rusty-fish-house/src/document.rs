@@ -1,31 +1,32 @@
-//! Das bearbeitbare Dokument eines Profils: dieselben Einstellungen wie in der
-//! TOML-Datei, aber als JSON, damit eine Oberfläche sie anzeigen und ändern kann.
+//! The editable document of a profile: the same settings as in the TOML file,
+//! but as JSON, so that a user interface can display and change them.
 //!
-//! Nemesus am 20.11.2026: „Du öffnest das Win-Programm und bekommst eine Maske
-//! mit allen Profilen. Jedes kannst du editieren und danach speichern."
+//! Nemesus on 20 November 2026 (translated from German): "You open the Win
+//! program and get a window with all profiles. You can edit each one and save
+//! it afterwards."
 //!
-//! Eine Wahrheit: geprüft wird ein Dokument nie hier, sondern immer von
-//! [`Config::parse`]. Das Dokument wird dafür erst zu TOML gemacht und dann
-//! gelesen wie jede von Hand geschriebene Datei. So kann die Maske nichts
-//! speichern, was der Fisch beim Start ablehnen würde, und es gibt keine
-//! zweite Prüfung, die von der ersten abweichen könnte.
+//! One truth: a document is never checked here, but always by
+//! [`Config::parse`]. For that the document is first turned into TOML and then
+//! read like any file written by hand. That way the window cannot save
+//! anything the fish would refuse at start, and there is no second check that
+//! could differ from the first.
 
 use crate::config::{Config, DOORS};
 use rusty_fish_room::{Formality, Gender, Limits};
 use serde::{Deserialize, Serialize};
 
-/// Die Einstellungen eines Profils in der Form, die über JSON hinausgeht.
-/// Kennungen und Geschlecht sind hier Texte, so wie ein Mensch sie eintippt;
-/// ob sie stimmen, entscheidet erst [`Document::check`].
+/// The settings of a profile in the form that goes out via JSON. IDs and
+/// gender are texts here, the way a person types them; whether they are right
+/// is decided only by [`Document::check`].
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct Document {
-    /// Der Name des Profils. Er steht nicht in der Datei, sondern ist ihr
-    /// Dateiname; beim Speichern gilt der Name aus dem Befehl, nicht dieser.
+    /// The name of the profile. It is not in the file but is its file name; on
+    /// saving, the name from the command applies, not this one.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub name: Option<String>,
-    /// Die Kennung des KI-Dienstes, etwa "openai" oder "anthropic". Fehlt sie
-    /// in einem Dokument, gilt "openai", wie in einer Datei.
+    /// The ID of the AI service, for example "openai" or "anthropic". If it is
+    /// missing in a document, "openai" applies, as in a file.
     #[serde(default = "default_provider")]
     pub provider: String,
     pub model: String,
@@ -49,7 +50,7 @@ pub struct DocLimits {
 }
 
 impl Default for DocLimits {
-    /// Dieselben Vorgaben wie in der Raum-Logik, nicht noch einmal abgetippt.
+    /// The same defaults as in the room logic, not typed out a second time.
     fn default() -> Self {
         let limits = Limits::default();
         DocLimits {
@@ -72,66 +73,64 @@ pub struct DocRoom {
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct DocSeat {
-    /// Die Tür, zu der dieser Tisch gehört: "discord" oder "matrix". Fehlt
-    /// die Angabe, gilt "discord".
+    /// The door this table belongs to: "discord" or "matrix". If it is not
+    /// given, "discord" applies.
     #[serde(default = "default_door")]
     pub door: String,
-    /// Die Kennung des Kanals an dieser Tür.
+    /// The ID of the channel at this door.
     pub channel: String,
     pub lang: String,
-    /// `null`, "female" oder "male".
+    /// `null`, "female" or "male".
     #[serde(default)]
     pub gender: Option<String>,
-    /// Der Mensch, dessen Tisch das ist: sein Name, wie unter `people`, oder
-    /// seine Kennung an der Tür des Profils. `null`, wenn der Tisch niemandem
-    /// gehört.
+    /// The person whose table this is: their name, as under `people`, or their
+    /// ID at the door of the profile. `null` if the table belongs to nobody.
     #[serde(default)]
     pub owner: Option<String>,
-    /// Schreibt dieser Fisch an diesen Tisch? Berechnet, nicht eingestellt:
-    /// es steht nur in der Liste der Profile. Beim Speichern wird es
-    /// überlesen, damit eine Maske einen Eintrag der Liste zurückschicken kann.
+    /// Does this fish write to this table? Computed, not set: it is only in
+    /// the list of profiles. On saving it is ignored, so that a window can send
+    /// an entry of the list back.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub served: Option<bool>,
 }
 
-/// Was der Gastgeber über einen Menschen einträgt. Pflicht ist ein Name oder
-/// eine Kennung.
+/// What the host enters about a person. A name or an ID is required.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct DocPerson {
-    /// Der Name, den der Gastgeber diesem Menschen gibt, oder `null`.
+    /// The name the host gives this person, or `null`.
     #[serde(default)]
     pub name: Option<String>,
-    /// Die Kennung an der Discord-Tür, oder `null`. Bis zum 21.11.2026 hieß
-    /// das Feld `id`; so wird es weiter angenommen.
+    /// The ID at the Discord door, or `null`. Until 21 November 2026 the field
+    /// was called `id`; it is still accepted that way.
     #[serde(default, alias = "id")]
     pub discord: Option<String>,
-    /// Die Kennung an der Matrix-Tür, etwa "@robin:example.org", oder `null`.
+    /// The ID at the Matrix door, for example "@robin:example.org", or `null`.
     #[serde(default)]
     pub matrix: Option<String>,
-    /// `null`, "female" oder "male".
+    /// `null`, "female" or "male".
     #[serde(default)]
     pub gender: Option<String>,
-    /// Wie dieser Mensch angesprochen wird: `null` (wie im Original),
-    /// "familiar" oder "respectful". Fehlt das Feld, wie in einem Dokument
-    /// von vor dem 23.11.2026, gilt `null`; und ohne Angabe wird es nicht
-    /// ausgegeben, damit eine ältere Maske das Dokument weiter liest.
+    /// How this person is addressed: `null` (as in the original), "familiar"
+    /// or "respectful". If the field is missing, as in a document from before
+    /// 23 November 2026, `null` applies; and when nothing is given it is not
+    /// written out, so that an older window still reads the document.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub formality: Option<String>,
-    /// Die Muttersprache, oder `null`.
+    /// The mother tongue, or `null`.
     #[serde(default)]
     pub lang: Option<String>,
-    /// Sprachen, die für diesen Menschen unübersetzt bleiben. `null` heißt:
-    /// es gilt die Angabe des Raums. Eine leere Liste heißt: alles übersetzen.
+    /// Languages that stay untranslated for this person. `null` means: what
+    /// the room says applies. An empty list means: translate everything.
     #[serde(default)]
     pub neutral: Option<Vec<String>>,
-    /// Vom Gastgeber eingeladen: sein Fisch bedient auch diesen Tisch.
+    /// Invited by the host: the host's fish serves this table too.
     #[serde(default)]
     pub invited: bool,
 }
 
 impl DocPerson {
-    /// Ein Mensch, über den nur die Discord-Kennung eingetragen ist.
+    /// A person about whom only the Discord ID is entered.
     pub fn new(id: &str) -> DocPerson {
         DocPerson {
             name: None,
@@ -145,14 +144,14 @@ impl DocPerson {
         }
     }
 
-    /// Ein Mensch, über den nur der Name eingetragen ist.
+    /// A person about whom only the name is entered.
     pub fn named(name: &str) -> DocPerson {
         DocPerson { name: Some(name.to_owned()), discord: None, ..DocPerson::new("") }
     }
 }
 
 impl DocSeat {
-    /// Ein Platz ohne Besitzer und ohne Anrede.
+    /// A seat without an owner and without a form of address.
     pub fn new(channel: &str, lang: &str) -> DocSeat {
         DocSeat {
             door: default_door(),
@@ -177,7 +176,7 @@ fn default_provider() -> String {
     "openai".to_owned()
 }
 
-/// Wie ein Geschlecht im Dokument und in der TOML-Datei heißt.
+/// What a gender is called in the document and in the TOML file.
 fn gender_word(gender: Gender) -> &'static str {
     match gender {
         Gender::Female => "female",
@@ -185,7 +184,7 @@ fn gender_word(gender: Gender) -> &'static str {
     }
 }
 
-/// Wie eine Anrede im Dokument und in der TOML-Datei heißt.
+/// What a form of address is called in the document and in the TOML file.
 fn formality_word(formality: Formality) -> &'static str {
     match formality {
         Formality::Familiar => "familiar",
@@ -194,14 +193,14 @@ fn formality_word(formality: Formality) -> &'static str {
 }
 
 impl From<&Config> for Document {
-    /// Aus gelesenen und geprüften Einstellungen wird das Dokument für die Maske.
+    /// Settings that were read and checked become the document for the window.
     fn from(config: &Config) -> Self {
         Document {
             name: None,
             provider: config.provider.id().to_owned(),
             model: config.model.clone(),
             base_url: config.base_url.clone(),
-            // Gezeigt wird, was eingetragen wurde: der Name, wenn dort einer steht.
+            // What is shown is what was entered: the name, if there is one there.
             host: config.host_written.clone(),
             ai_names: config.ai_names.clone(),
             limits: DocLimits {
@@ -218,12 +217,12 @@ impl From<&Config> for Document {
                         .seats
                         .iter()
                         .map(|seat| {
-                            // Gezeigt wird, was eingetragen wurde, nicht das
-                            // daraus Abgeleitete: wer am Tisch eines Russen
-                            // "German" stehen hat, soll das wiederfinden.
+                            // What is shown is what was entered, not what was
+                            // derived from it: whoever has "German" at the table
+                            // of a Russian should find that again.
                             let written = config.written.get(&seat.channel);
                             DocSeat {
-                                // Jeder Tisch nennt seine eigene Tür.
+                                // Each table names its own door.
                                 door: written.map_or(config.door, |w| w.door).id().to_owned(),
                                 channel: seat.channel.clone(),
                                 lang: written.map_or_else(|| seat.lang.clone(), |w| w.lang.clone()),
@@ -237,8 +236,8 @@ impl From<&Config> for Document {
                         .collect(),
                 })
                 .collect(),
-            // In der Reihenfolge, in der sie eingetragen sind, nicht nach
-            // Kennung sortiert: die Maske soll wiederfinden, was sie schickte.
+            // In the order in which they are entered, not sorted by ID: the
+            // window should find again what it sent.
             people: config
                 .people_order
                 .iter()
@@ -259,25 +258,27 @@ impl From<&Config> for Document {
 }
 
 impl Document {
-    /// Liest ein Dokument, wie die Oberfläche es schickt.
+    /// Reads a document as the user interface sends it.
     pub fn from_json(json: &str) -> Result<Document, String> {
         serde_json::from_str(json).map_err(|e| format!("the profile is not a valid JSON document: {e}"))
     }
 
-    /// Schreibt das Dokument als TOML-Datei im Format, das der Fisch liest.
-    /// Ungeprüft: was hier herauskommt, muss erst durch [`Config::parse`].
+    /// Writes the document as a TOML file in the format the fish reads.
+    /// Unchecked: what comes out here must first go through [`Config::parse`].
     ///
-    /// Benannte Grenze: Kommentare, die jemand von Hand in die Datei
-    /// geschrieben hat, überleben das Speichern aus der Maske nicht.
+    /// Named limit: comments that someone has written into the file by hand do
+    /// not survive saving from the window.
     pub fn to_toml(&self) -> String {
         let mut out = String::from(
             "# Rusty Fish profile. Saved by the program; change it there or by hand.\n",
         );
-        // Der Dienst steht immer da, auch wenn es der Vorgabe-Dienst ist: wer
-        // die Datei liest, soll nicht wissen müssen, was ohne Angabe gilt.
+        // The service is always there, even if it is the default service: whoever
+        // reads the file should not have to know what applies when nothing is
+        // given.
         out.push_str(&format!("provider = {}\n", quote(&self.provider)));
         out.push_str(&format!("model = {}\n", quote(&self.model)));
-        // Eine leere Adresse heißt wie beim Lesen: keine, also der Vorgabe-Dienst.
+        // An empty address means the same as on reading: none, so the default
+        // service.
         if let Some(url) = self.base_url.as_deref().filter(|u| !u.trim().is_empty()) {
             out.push_str(&format!("base_url = {}\n", quote(url)));
         }
@@ -302,15 +303,15 @@ impl Document {
             out.push_str(&format!("context_lines = {}\n", room.context_lines));
             for seat in &room.seats {
                 out.push_str("\n  [[room.seat]]\n");
-                // Der Tisch nennt seine Tür: der Kanal steht unter ihrem Namen.
-                // Eine Tür, die es nicht gibt, lehnt `check` vorher ab.
+                // The table names its door: the channel stands under its name.
+                // A door that does not exist is refused by `check` beforehand.
                 out.push_str(&format!("  {} = {}\n", seat.door.trim(), quote(&seat.channel)));
                 out.push_str(&format!("  lang = {}\n", quote(&seat.lang)));
                 if let Some(gender) = &seat.gender {
                     out.push_str(&format!("  gender = {}\n", quote(gender)));
                 }
-                // Ein leerer Besitzer heißt wie beim Lesen: keiner. `served`
-                // wird nie geschrieben: es ist berechnet, nicht eingestellt.
+                // An empty owner means the same as on reading: none. `served` is
+                // never written: it is computed, not set.
                 if let Some(owner) = seat.owner.as_deref().filter(|o| !o.trim().is_empty()) {
                     out.push_str(&format!("  owner = {}\n", quote(owner)));
                 }
@@ -331,21 +332,22 @@ impl Document {
             if let Some(gender) = &person.gender {
                 out.push_str(&format!("gender = {}\n", quote(gender)));
             }
-            // Nur wenn gesetzt: ohne Angabe folgt die Anrede dem Original, und
-            // das Profil steht in der Datei wie vor dem 23.11.2026.
+            // Only if set: when nothing is given the form of address follows
+            // the original, and the profile is in the file as before
+            // 23 November 2026.
             if let Some(formality) = person.formality.as_deref().filter(|f| !f.trim().is_empty()) {
                 out.push_str(&format!("formality = {}\n", quote(formality)));
             }
             if let Some(lang) = person.lang.as_deref().filter(|l| !l.trim().is_empty()) {
                 out.push_str(&format!("lang = {}\n", quote(lang)));
             }
-            // Eine leere Liste wird geschrieben: sie heißt „alles übersetzen"
-            // und ist etwas anderes als keine Angabe.
+            // An empty list is written: it means "translate everything" and is
+            // something other than nothing given.
             if let Some(neutral) = &person.neutral {
                 out.push_str(&format!("neutral = {}\n", list(neutral)));
             }
-            // Nur wenn gesetzt, damit ein Profil ohne Einladungen so in der
-            // Datei steht wie vor dem 20.11.2026.
+            // Only if set, so that a profile without invitations is in the file
+            // as before 20 November 2026.
             if person.invited {
                 out.push_str("invited = true\n");
             }
@@ -353,20 +355,19 @@ impl Document {
         out
     }
 
-    /// Dasselbe Dokument, ergänzt um die Angabe je Platz, ob dieser Fisch ihn
-    /// bedient. So steht es in der Liste der Profile.
+    /// The same document, extended by whether this fish serves each seat. That
+    /// is how it appears in the list of profiles.
     pub fn with_served(mut self, config: &Config) -> Document {
-        // Die Regel steht an einer Stelle, in `Config::parse`. Hier wird nur
-        // abgelesen, was sie ergeben hat.
+        // The rule is in one place, in `Config::parse`. Here its result is only
+        // read off.
         for seat in self.rooms.iter_mut().flat_map(|room| room.seats.iter_mut()) {
             seat.served = Some(config.serves(&seat.channel));
         }
         self
     }
 
-    /// Prüft das Dokument mit derselben Prüfung wie jede Einstellungsdatei und
-    /// liefert den Text, der gespeichert werden darf, samt den gelesenen
-    /// Einstellungen.
+    /// Checks the document with the same check as every settings file and
+    /// returns the text that may be saved, together with the settings read.
     pub fn check(&self) -> Result<(String, Config), String> {
         for seat in self.rooms.iter().flat_map(|room| room.seats.iter()) {
             let door = seat.door.trim();
@@ -383,9 +384,9 @@ impl Document {
     }
 }
 
-/// Ein Text als TOML-Zeichenkette in doppelten Anführungszeichen. Von Hand,
-/// weil es wenige Regeln sind: Anführungszeichen, Rückstrich und
-/// Steuerzeichen werden maskiert, alles andere bleibt, wie es ist.
+/// A text as a TOML string in double quotes. By hand, because the rules are
+/// few: quotes, backslash and control characters are escaped, everything else
+/// stays as it is.
 fn quote(text: &str) -> String {
     let mut out = String::with_capacity(text.len() + 2);
     out.push('"');

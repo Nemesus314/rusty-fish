@@ -1,62 +1,63 @@
-//! Was der Aufrufer einer Tür übergibt und was er ihr im Lauf sagen kann.
+//! What the caller hands to a door and what it can tell the door while it
+//! runs.
 //!
-//! Bis zum 22.11.2026 standen diese Typen in der Discord-Tür. Mit der zweiten
-//! Tür gehören sie hierher: beide Türen nehmen dasselbe Profil entgegen und
-//! verstehen dieselben Worte, und das Programm muss nicht wissen, an welche
-//! Tür es gerade spricht.
+//! Until 22 November 2026 these types were in the Discord door. With the
+//! second door they belong here: both doors accept the same profile and
+//! understand the same words, and the program does not have to know which
+//! door it is speaking to at the moment.
 
 use crate::between::Shared;
 use crate::config::Config;
 use std::path::PathBuf;
 
-/// Ein Profil, wie der Aufrufer es einer Tür übergibt: fertig geprüft, mit der
-/// KI, die für es übersetzt.
+/// A profile as the caller hands it to a door: fully checked, with the AI
+/// that translates for it.
 pub struct Profile<M> {
-    /// Der Name des Profils. `None`, wenn der Fisch mit einer einzelnen
-    /// Einstellungsdatei gestartet wurde.
+    /// The name of the profile. `None` if the fish was started with a single
+    /// settings file.
     pub name: Option<String>,
     pub config: Config,
     pub state_path: PathBuf,
     pub model: M,
-    /// Der Name des KI-Dienstes, zu dem `model` spricht. Er kommt vom
-    /// Aufrufer, weil nur der die Adresse kennt, die wirklich benutzt wird.
+    /// The name of the AI service that `model` speaks to. It comes from the
+    /// caller, because only the caller knows the address that is really used.
     pub service: String,
-    /// Steht das Profil an mehr als einer Tür: was es dort mit den anderen
-    /// teilt. `None` heißt: es steht an einer Tür, und die führt seinen
-    /// Haushalt allein, wie von Anfang an.
+    /// If the profile stands at more than one door: what it shares there with
+    /// the others. `None` means: it stands at one door, and that door runs its
+    /// household alone, as from the beginning.
     pub shared: Option<Shared>,
 }
 
-/// Was der Aufrufer einer laufenden Tür sagen kann.
+/// What the caller can tell a running door.
 pub enum Command<M> {
-    /// Ein weiteres Profil bedienen, ohne die laufenden zu stören.
+    /// Serve one more profile without disturbing the running ones.
     Start(Box<Profile<M>>),
-    /// Ein Profil neu aufnehmen, etwa nachdem es geändert wurde: das laufende
-    /// gleichen Namens geht, dieses kommt. Die Tür hält dabei nie an, auch
-    /// wenn es ihr einziges Profil ist.
+    /// Take a profile in anew, for example after it was changed: the running
+    /// one of the same name goes, this one comes. The door never stops while
+    /// doing so, even if it is its only profile.
     Restart(Box<Profile<M>>),
-    /// Ein Profil nicht mehr bedienen. War es das letzte, hält die Tür an.
+    /// Stop serving a profile. If it was the last one, the door stops.
     Stop(String),
-    /// Ein Profil nicht mehr bedienen, weil es an einer anderen Tür nicht
-    /// läuft: sein Name und der Grund. Die Tür sagt den Grund als letzte
-    /// Zeile zu diesem Profil (`[name] stopped: ...`); so steht er in der
-    /// Maske an seiner Karte.
+    /// Stop serving a profile because it does not run at another door: its
+    /// name and the reason. The door says the reason as the last line about
+    /// this profile (`[name] stopped: ...`); that is how it appears in the
+    /// window on the profile's card.
     Halt(String, String),
-    /// Anhalten.
+    /// Stop.
     StopAll,
 }
 
-/// Wird gerufen, wenn sich ändert, welche Profile eine Tür bedient, mit deren
-/// Namen. So kann der Aufrufer es anderen sagen, etwa der Maske.
+/// Called when it changes which profiles a door serves, with their names.
+/// That way the caller can tell others, for example the window.
 pub type OnChange = Box<dyn Fn(&[String]) + Send + Sync>;
 
-/// Wie ein Profil in der Programmausgabe heißt: `[tea-time] ` vor der Zeile,
-/// oder nichts, wenn es keinen Namen hat.
+/// What a profile is called in the program output: `[tea-time] ` before the
+/// line, or nothing if it has no name.
 pub fn label_of(name: Option<&str>) -> String {
     name.map(|name| format!("[{name}] ")).unwrap_or_default()
 }
 
-/// Wie ein Profil in einer Fehlermeldung heißt.
+/// What a profile is called in an error message.
 pub fn title_of(name: Option<&str>) -> String {
     match name {
         Some(name) => format!("profile \"{name}\""),

@@ -1,4 +1,4 @@
-//! Tests des Profils, des Datums, der Zustandsdatei und der Texte an den Gastgeber.
+//! Tests of the profile, the date, the state file and the texts to the host.
 
 use rusty_fish_house::clock::utc_date;
 use rusty_fish_house::config::Config;
@@ -64,7 +64,7 @@ fn refuses_what_cannot_work() {
     refused(&GOOD.replace("host =", "hots ="), "hots");
 }
 
-/// Das mitgelieferte Beispiel und der Leser dürfen nicht auseinanderlaufen.
+/// The shipped example and the reader must not drift apart.
 #[test]
 fn the_shipped_example_is_refused_until_filled_in_and_valid_after() {
     let example = include_str!("../../rusty-fish.example.toml");
@@ -75,7 +75,7 @@ fn the_shipped_example_is_refused_until_filled_in_and_valid_after() {
     assert_eq!(c.rooms[0].pass_through, ["English"]);
 }
 
-// --- Kontingent und Name der KI in den Einstellungen -------------------------
+// --- Budget and name of the AI in the settings -------------------------------
 
 #[test]
 fn without_a_limits_section_the_cautious_defaults_apply() {
@@ -134,7 +134,7 @@ fn the_shipped_example_shows_the_defaults_and_leaves_the_ai_name_off() {
     assert!(c.ai_names.is_empty());
 }
 
-// --- mehrere Rufnamen --------------------------------------------------------
+// --- several call names ------------------------------------------------------
 
 fn with_names(value: &str) -> String {
     GOOD.replace("host = \"100\"", &format!("host = \"100\"\nai_name = {value}"))
@@ -153,7 +153,7 @@ fn an_empty_list_means_off_but_an_empty_entry_is_refused() {
     assert!(Config::parse(&with_names("[]")).unwrap().ai_names.is_empty());
     refused(&with_names("[\"Fish\", \"  \"]"), "ai_name");
     refused(&with_names("[\"\"]"), "ai_name");
-    // Weder Zahl noch Tabelle: nur Text oder Liste von Texten.
+    // Neither number nor table: only a text or a list of texts.
     refused(&with_names("7"), "ai_name");
 }
 
@@ -161,14 +161,14 @@ fn an_empty_list_means_off_but_an_empty_entry_is_refused() {
 fn the_shipped_example_shows_the_list_form() {
     let example = include_str!("../../rusty-fish.example.toml");
     assert!(example.contains("# ai_name = [\"Fish\", \"Фиш\"]"), "the list form must be shown");
-    // Einkommentiert muss sie auch gelesen werden können.
+    // With the comment sign removed it must be readable too.
     let filled = example
         .replace("host = \"000000000000000000\"", "host = \"42\"")
         .replace("# ai_name = [\"Fish\", \"Фиш\"]", "ai_name = [\"Fish\", \"Фиш\"]");
     assert_eq!(Config::parse(&filled).unwrap().ai_names, ["Fish", "Фиш"]);
 }
 
-// --- das Datum ---------------------------------------------------------------
+// --- the date ----------------------------------------------------------------
 
 #[test]
 fn the_utc_date_is_computed_without_a_calendar_library() {
@@ -183,7 +183,7 @@ fn the_utc_date_is_computed_without_a_calendar_library() {
     assert_eq!(utc_date(4_102_444_800), "2100-01-01");
 }
 
-// --- der Tageszähler in der Zustandsdatei --------------------------------------
+// --- the day's counter in the state file ---------------------------------------
 
 #[test]
 fn the_tally_survives_a_restart() {
@@ -226,7 +226,7 @@ fn the_store_survives_a_restart() {
     assert_eq!(store.seen("111"), None);
     store.consent("7", "ai.example");
     store.saw("111", 50);
-    store.saw("111", 40); // nie rückwärts
+    store.saw("111", 40); // never backwards
     store.save().unwrap();
 
     let again = Store::open(&path).unwrap();
@@ -256,7 +256,7 @@ fn the_store_holds_no_message_text() {
     let _ = std::fs::remove_dir_all(path.parent().unwrap());
 }
 
-// --- das grammatische Geschlecht je Platz --------------------------------------
+// --- the grammatical gender per seat -------------------------------------------
 
 fn with_gender(lang: &str, value: &str) -> String {
     GOOD.replace(
@@ -275,7 +275,7 @@ fn a_seats_gender_is_optional_and_read_when_given() {
     assert_eq!(c.seat_of("222").unwrap().gender, Some(Gender::Female));
     assert!(c.seat_of("333").is_none());
 
-    // Groß und Klein und Leerraum sind kein Grund für eine Ablehnung.
+    // Upper and lower case and whitespace are no reason for a refusal.
     let c = Config::parse(&with_gender("German", " Male ")).unwrap();
     assert_eq!(c.seat_of("111").unwrap().gender, Some(Gender::Male));
 }
@@ -298,13 +298,13 @@ fn the_shipped_example_shows_the_gender_setting_commented_out() {
     let c = Config::parse(&filled).unwrap();
     assert!(c.rooms[0].seats.iter().all(|s| s.gender.is_none()));
 
-    // Wer das Zeichen davor entfernt, bekommt eine gültige Einstellung.
+    // Whoever removes the sign before it gets a valid setting.
     let switched_on = filled.replace("# gender = \"female\"", "gender = \"female\"");
     let c = Config::parse(&switched_on).unwrap();
     assert_eq!(c.rooms[0].seats.iter().filter(|s| s.gender == Some(Gender::Female)).count(), 1);
 }
 
-// --- das grammatische Geschlecht je Person -------------------------------------
+// --- the grammatical gender per person -----------------------------------------
 
 fn with_people(block: &str) -> String {
     format!("{GOOD}\n{block}")
@@ -321,14 +321,14 @@ fn a_persons_gender_is_optional_and_read_when_given() {
     ))
     .unwrap();
     assert_eq!(c.gender_of("777"), Some(Gender::Female));
-    // Groß und Klein und Leerraum sind kein Grund für eine Ablehnung.
+    // Upper and lower case and whitespace are no reason for a refusal.
     assert_eq!(c.gender_of("888"), Some(Gender::Male));
     assert_eq!(c.gender_of("999"), None);
 }
 
 #[test]
 fn the_person_goes_before_the_seat_and_the_seat_before_nothing() {
-    // Platz 111 (German) ist männlich, Platz 222 (Russian) sagt nichts.
+    // Seat 111 (German) is male, seat 222 (Russian) says nothing.
     let text = with_gender("German", "male") + "\n[[person]]\nid = \"777\"\ngender = \"female\"\n";
     let c = Config::parse(&text).unwrap();
     assert_eq!(c.gender_for("777", "111"), Some(Gender::Female), "the person decides");
@@ -347,18 +347,19 @@ fn a_wrong_person_entry_is_refused_loudly() {
         assert!(err.contains("gender"), "expected the field in: {err}");
         assert!(err.contains("777"), "expected the person in: {err}");
     }
-    // Ein Name ist keine Discord-Kennung.
+    // A name is not a Discord ID.
     refused(&with_people("[[person]]\nid = \"quokka\"\ngender = \"female\"\n"), "quokka");
-    // Zwei Angaben zur selben Person widersprächen sich oder wären ein Versehen.
+    // Two statements about the same person would contradict each other or be
+    // an oversight.
     refused(
         &with_people(
             "[[person]]\nid = \"777\"\ngender = \"female\"\n\n[[person]]\nid = \"777\"\ngender = \"male\"\n",
         ),
         "777",
     );
-    // Bis zum 20.11.2026 wurde hier auch ein Eintrag ohne `gender` abgelehnt,
-    // weil er nichts aussagte. Seit ein Mensch auch Muttersprache und
-    // Einladung trägt, ist die Form freiwillig (siehe tests/tables.rs).
+    // Until 20 November 2026 an entry without `gender` was also refused here,
+    // because it said nothing. Since a person also carries mother tongue and
+    // invitation, the form is optional (see tests/tables.rs).
     assert!(Config::parse(&with_people("[[person]]\nid = \"777\"\n")).is_ok());
     refused(&with_people("[[person]]\nid = \"777\"\ngender = \"female\"\nnick = \"x\"\n"), "nick");
 }
@@ -371,7 +372,7 @@ fn the_shipped_example_shows_a_person_commented_out() {
     let c = Config::parse(&filled).unwrap();
     assert!(c.people.is_empty());
 
-    // Wer die Zeichen davor entfernt, bekommt eine gültige Einstellung.
+    // Whoever removes the signs before it gets a valid setting.
     let switched_on = filled
         .replace("# [[person]]", "[[person]]")
         .replace("# discord = \"000000000000000003\"", "discord = \"000000000000000003\"")
@@ -381,7 +382,7 @@ fn the_shipped_example_shows_a_person_commented_out() {
     assert!(c.rooms[0].seats.iter().all(|s| s.gender.is_none()));
 }
 
-// --- der Hinweis an den Gastgeber ----------------------------------------------
+// --- the notice to the host ----------------------------------------------------
 
 #[test]
 fn the_raise_and_the_notified_mark_survive_a_restart() {
@@ -420,7 +421,7 @@ fn the_notice_to_the_host_names_both_amounts_and_asks() {
     assert!(text.trim_end().ends_with('?'), "it must end with the question: {text}");
 
     assert_eq!(raise_label(100_000), "Raise by 100,000");
-    // Discord nimmt für Knöpfe höchstens 80 Zeichen.
+    // Discord accepts at most 80 characters for buttons.
     assert!(raise_label(u64::MAX).chars().count() <= 80);
     assert!(KEEP_LABEL.chars().count() <= 80);
 }
@@ -455,7 +456,7 @@ fn the_consent_prompt_says_whose_service_reads_along() {
     assert!(text.contains("OK"));
 }
 
-// --- Der KI-Dienst im Profil, seit dem 20.11.2026 ---
+// --- The AI service in the profile, since 20 November 2026 ---
 
 #[test]
 fn without_a_service_the_settings_mean_openai() {
@@ -463,7 +464,7 @@ fn without_a_service_the_settings_mean_openai() {
     let c = Config::parse(GOOD).unwrap();
     assert_eq!(c.provider, Provider::OpenAi);
     assert_eq!(c.service_address(), "https://api.openai.com/v1");
-    // Ein leerer Wert zählt wie ein fehlender, so wie bei der Adresse.
+    // An empty value counts like a missing one, as with the address.
     let empty = format!("provider = \"\"\n{GOOD}");
     assert_eq!(Config::parse(&empty).unwrap().provider, Provider::OpenAi);
 }
@@ -521,9 +522,9 @@ fn the_shipped_example_shows_the_service() {
 
 #[test]
 fn the_consent_prompt_names_the_service_really_used_for_every_provider() {
-    // Die Bitte um Zustimmung soll sagen, wohin die Sätze gehen. Der Name kommt
-    // deshalb aus der Adresse, die wirklich benutzt wird, nicht aus der Kennung:
-    // wer bei „anthropic" eine eigene Adresse einträgt, schickt dorthin.
+    // The request for consent should say where the sentences go. So the name
+    // comes from the address that is really used, not from the ID: whoever
+    // enters an address of their own for "anthropic" sends there.
     use rusty_fish_house::texts::{consent_text, service_name};
     let cases = [
         ("", "api.openai.com"),

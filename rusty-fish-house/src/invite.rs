@@ -1,40 +1,40 @@
-//! Wer eine Mitteilung über seine Einladung bekommen soll. Rein, ohne Netz.
+//! Who should get an announcement about their invitation. Pure, no network.
 //!
-//! Nemesus am 20.11.2026: „Es sollte auch die Funktion ‚Einladen' geben. Und
-//! dann ein Haken, wer eingeladen wird. Das könnte dann per Systemnachricht
-//! mitgeteilt werden."
+//! Nemesus on 20 November 2026 (translated from German): "There should also
+//! be the function 'Invite'. And then a tick for who is invited. That could
+//! then be announced by system message."
 
 use crate::config::Config;
 use std::collections::BTreeSet;
 
-/// Eine fällige Mitteilung: an wen, und an welchem Tisch.
+/// An announcement that is due: to whom, and at which table.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Due {
     pub person: String,
     pub channel: String,
 }
 
-/// Wem der Fisch jetzt mitteilen soll, dass er eingeladen ist, und wer danach
-/// noch als benachrichtigt gilt.
+/// Whom the fish should tell now that they are invited, and who still counts
+/// as notified after that.
 ///
-/// `told` sind die, denen es schon mitgeteilt wurde. Zurück kommen
-/// - die fälligen Mitteilungen, eine je eingeladenem Menschen, an seinem
-///   ersten Tisch in der Reihenfolge der Einstellungen;
-/// - wer von `told` weiter als benachrichtigt gilt. Wer nicht mehr eingeladen
-///   ist oder keinen Tisch mehr hat, fällt heraus: wird der Haken später
-///   wieder gesetzt, ist die Mitteilung wieder fällig.
+/// `told` are those who have already been told. What comes back is
+/// - the announcements that are due, one per invited person, at their first
+///   table in the order of the settings;
+/// - who of `told` still counts as notified. Whoever is no longer invited or
+///   no longer has a table drops out: if the tick is set again later, the
+///   announcement is due again.
 ///
-/// Wem eine fällige Mitteilung wirklich zugestellt wurde, trägt die Tür
-/// selbst nach. So wird eine gescheiterte Zustellung beim nächsten Start
-/// wiederholt, statt als erledigt zu gelten.
+/// To whom a due announcement was really delivered is added by the door
+/// itself. That way a failed delivery is repeated at the next start instead
+/// of counting as done.
 ///
-/// Der Gastgeber bekommt keine: er lädt sich nicht selbst ein. Ein
-/// Eingeladener ohne eigenen Tisch bekommt auch keine: es gibt keinen Ort,
-/// an dem sich für ihn etwas ändert.
+/// The host gets none: the host does not invite themselves. An invited
+/// person without a table of their own gets none either: there is no place
+/// where anything changes for them.
 ///
-/// Benannte Grenze: der Fisch sieht die Einstellungen nur beim Start. Wird
-/// der Haken entfernt und wieder gesetzt, ohne dass der Fisch dazwischen
-/// einmal lief, hat er vom Entfernen nichts gesehen und teilt nichts erneut mit.
+/// Named limit: the fish sees the settings only at start. If the tick is
+/// removed and set again without the fish having run once in between, it has
+/// seen nothing of the removal and announces nothing again.
 pub fn due(config: &Config, told: &BTreeSet<String>) -> (Vec<Due>, BTreeSet<String>) {
     let mut now: Vec<Due> = Vec::new();
     let mut kept = BTreeSet::new();
@@ -44,9 +44,9 @@ pub fn due(config: &Config, told: &BTreeSet<String>) -> (Vec<Due>, BTreeSet<Stri
         if !invited || owner == config.host {
             continue;
         }
-        // Gemerkt wird der Schlüssel des Menschen: seine Kennung, sonst sein
-        // Name. Wer unter seinem Namen benachrichtigt wurde und erst danach
-        // eine Kennung bekam, gilt weiter als benachrichtigt.
+        // What is remembered is the person's key: their ID, otherwise their
+        // name. Whoever was notified under their name and only afterwards got
+        // an ID still counts as notified.
         let told_by_name = config.name_of(owner).is_some_and(|name| told.contains(name));
         if told.contains(owner) || told_by_name {
             kept.insert(owner.to_owned());

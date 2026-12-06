@@ -1,5 +1,5 @@
-//! Tests zu Tischen, Einladungen und den festen Texten in drei Sprachen.
-//! Kein Netz, keine Discord-Verbindung.
+//! Tests for tables, invitations and the fixed texts in three languages.
+//! No network, no Discord connection.
 
 use rusty_fish_house::config::Config;
 use rusty_fish_house::document::{DocPerson, DocSeat, Document};
@@ -12,7 +12,7 @@ use std::collections::BTreeSet;
 
 const ALL: [Tongue; 3] = [Tongue::German, Tongue::English, Tongue::Russian];
 
-/// Drei Tische in einem Raum. Der Gastgeber ist 100.
+/// Three tables in one room. The host is 100.
 fn three(people: &str, owners: [&str; 3]) -> String {
     let owner = |id: &str| if id.is_empty() { String::new() } else { format!("  owner = \"{id}\"\n") };
     format!(
@@ -31,7 +31,7 @@ fn refused(text: &str, expect: &str) {
     assert!(err.contains(expect), "expected {expect:?} in: {err}");
 }
 
-// --- Was an einem Tisch gilt -------------------------------------------------
+// --- What applies at a table -------------------------------------------------
 
 #[test]
 fn the_owners_mother_tongue_untranslated_languages_and_form_apply_at_the_table() {
@@ -42,8 +42,8 @@ fn the_owners_mother_tongue_untranslated_languages_and_form_apply_at_the_table()
     assert_eq!(table.lang, "Русский", "the owner's mother tongue goes first");
     assert_eq!(table.neutral.as_deref(), Some(&["French".to_owned()][..]));
     assert_eq!(table.reader(), Some(Gender::Female), "the owner's form goes before the seat's");
-    // Für den, der dort schreibt, bleibt es bei Person vor Platz: der Platz
-    // sagt „male", die Besitzerin selbst hat ihren eigenen Eintrag.
+    // For whoever writes there it stays person before seat: the seat says
+    // "male", the owner herself has her own entry.
     assert_eq!(table.gender, Some(Gender::Male), "the seat's own form stays for a writer");
     assert_eq!(c.gender_for("555", "222"), Some(Gender::Male), "an unknown writer at her table");
     assert_eq!(c.gender_for("777", "222"), Some(Gender::Female), "she herself");
@@ -54,14 +54,14 @@ fn the_owners_mother_tongue_untranslated_languages_and_form_apply_at_the_table()
 
 #[test]
 fn without_details_about_the_owner_the_seat_and_the_room_apply() {
-    // Der Besitzer steht nicht unter [[person]]: es bleibt bei dem, was am Platz steht.
+    // The owner is not under [[person]]: what the seat says stays.
     let c = Config::parse(&three("", ["100", "777", ""])).unwrap();
     let table = c.seat_of("222").unwrap();
     assert_eq!(table.lang, "Russian");
     assert_eq!(table.neutral, None, "the room's languages apply");
     assert_eq!(table.reader(), Some(Gender::Male));
 
-    // Er steht dort, aber nur mit einer einzigen Angabe.
+    // The owner is there, but with a single detail only.
     let c = Config::parse(&three("[[person]]\nid = \"777\"\nlang = \"Polish\"\n", ["100", "777", ""]))
         .unwrap();
     let table = c.seat_of("222").unwrap();
@@ -72,7 +72,7 @@ fn without_details_about_the_owner_the_seat_and_the_room_apply() {
 
 #[test]
 fn the_host_is_a_person_like_any_other_at_the_own_table() {
-    // Auch der Gastgeber darf Muttersprache und unübersetzte Sprachen nennen.
+    // The host too may name a mother tongue and untranslated languages.
     let people = "[[person]]\nid = \"100\"\nlang = \"Deutsch\"\nneutral = []\ngender = \"male\"\n";
     let c = Config::parse(&three(people, ["100", "", ""])).unwrap();
     let table = c.seat_of("111").unwrap();
@@ -84,7 +84,7 @@ fn the_host_is_a_person_like_any_other_at_the_own_table() {
 
 #[test]
 fn what_is_said_about_a_person_applies_only_at_tables_that_person_owns() {
-    // 777 nennt Polnisch, besitzt aber keinen Tisch: an keinem Tisch ändert sich etwas.
+    // 777 names Polish but owns no table: nothing changes at any table.
     let people = "[[person]]\nid = \"777\"\nlang = \"Polish\"\nneutral = []\ninvited = true\n";
     let with = Config::parse(&three(people, ["", "", ""])).unwrap();
     let without = Config::parse(&three("", ["", "", ""])).unwrap();
@@ -116,7 +116,7 @@ fn what_cannot_work_is_refused() {
     refused(&three("[[person]]\nid = \"777\"\nlanguage = \"Polish\"\n", ["", "", ""]), "language");
 }
 
-// --- Welche Tische dieser Fisch bedient --------------------------------------
+// --- Which tables this fish serves -------------------------------------------
 
 #[test]
 fn tables_without_an_owner_are_served_as_they_always_were() {
@@ -134,7 +134,7 @@ fn the_fish_serves_its_hosts_table_and_those_of_the_invited() {
     assert!(c.serves("222"), "an invited person's table");
     assert!(!c.serves("333"), "a listed person who is not invited");
 
-    // Ein Besitzer, über den nichts eingetragen ist, ist nicht eingeladen.
+    // An owner about whom nothing is entered is not invited.
     let c = Config::parse(&three("", ["100", "777", ""])).unwrap();
     assert!(!c.serves("222"));
     assert!(c.serves("333"), "no owner, so served");
@@ -142,8 +142,8 @@ fn the_fish_serves_its_hosts_table_and_those_of_the_invited() {
 
 #[test]
 fn two_fish_by_the_same_rule_serve_every_table_exactly_once() {
-    // Dieselben drei Tische, zwei Gastgeber. 100 hat 777 eingeladen; 888
-    // betreibt den eigenen Fisch. Keiner weiß vom anderen.
+    // The same three tables, two hosts. 100 has invited 777; 888 runs a fish
+    // of their own. Neither knows of the other.
     let owners = ["100", "777", "888"];
     let first = Config::parse(&three("[[person]]\nid = \"777\"\ninvited = true\n", owners)).unwrap();
     let second = Config::parse(&three("", owners).replace("host = \"100\"", "host = \"888\"")).unwrap();
@@ -156,7 +156,7 @@ fn two_fish_by_the_same_rule_serve_every_table_exactly_once() {
 
 #[test]
 fn two_fish_that_each_serve_only_their_host_cover_two_tables_between_them() {
-    // Der einfachste Fall: zwei Menschen, zwei Tische, jeder mit eigenem Fisch.
+    // The simplest case: two people, two tables, each with a fish of their own.
     let two = |host: &str| {
         format!(
             "model = \"m\"\nhost = \"{host}\"\n\n[[room]]\n\n  [[room.seat]]\n  channel = \"111\"\n  \
@@ -169,9 +169,9 @@ fn two_fish_that_each_serve_only_their_host_cover_two_tables_between_them() {
     assert!(!second.serves("111") && second.serves("222"));
 }
 
-// --- Von der Einstellung bis zur Zustellung ----------------------------------
+// --- From the setting to the delivery ----------------------------------------
 
-/// Eine KI, die sofort antwortet und sich jeden Auftrag merkt.
+/// An AI that answers at once and remembers every request.
 struct Fake(std::sync::Mutex<Vec<rusty_fish_core::Prompt>>);
 
 impl rusty_fish_core::Model for Fake {
@@ -196,8 +196,8 @@ fn now<F: std::future::Future>(f: F) -> F::Output {
 #[test]
 fn settings_with_tables_decide_who_gets_what_in_which_language() {
     use rusty_fish_room::{Incoming, RoomState, relay};
-    // 100 ist Gastgeber, 777 eingeladen (Russisch, nichts bleibt unübersetzt),
-    // 888 hat den eigenen Fisch.
+    // 100 is the host, 777 invited (Russian, nothing stays untranslated),
+    // 888 has a fish of their own.
     let people = "[[person]]\nid = \"777\"\nlang = \"Русский\"\nneutral = []\ngender = \"female\"\n\
                   invited = true\n";
     let c = Config::parse(&three(people, ["100", "777", "888"])).unwrap();
@@ -209,8 +209,8 @@ fn settings_with_tables_decide_who_gets_what_in_which_language() {
         (to, fake.0.into_inner().unwrap())
     };
 
-    // Vom Tisch des Gastgebers: nur an den Tisch der Eingeladenen, in ihrer
-    // Muttersprache, mit ihrer Anrede, und nichts bleibt unübersetzt.
+    // From the host's table: only to the invited person's table, in her
+    // mother tongue, with her form of address, and nothing stays untranslated.
     let (to, prompts) = say("111");
     assert_eq!(to, ["222"]);
     assert_eq!(prompts.len(), 1);
@@ -219,56 +219,58 @@ fn settings_with_tables_decide_who_gets_what_in_which_language() {
     assert!(system.contains("The reader of your translation is a woman"), "got: {system}");
     assert!(!system.contains("English"), "nothing stays untranslated for her: {system}");
 
-    // Vom nicht bedienten Tisch: an beide bedienten, an ihn selbst nichts.
+    // From the table that is not served: to both served ones, nothing to
+    // itself.
     let (to, prompts) = say("333");
     assert_eq!(to, ["111", "222"]);
     assert_eq!(prompts.len(), 2);
-    // Am Tisch des Gastgebers gilt weiter die Angabe des Raums.
+    // At the host's table what the room says still applies.
     let german = prompts.iter().find(|p| p.system.contains("into German")).unwrap();
     assert!(german.system.contains("English"), "got: {}", german.system);
 }
 
-// --- Wessen Worte dieser Fisch an die KI gäbe --------------------------------
+// --- Whose words this fish would give to the AI ------------------------------
 
 #[test]
 fn the_fish_asks_for_consent_only_where_it_would_hand_words_to_the_ai() {
-    // 100 ist Gastgeber, 777 eingeladen, 888 hat den eigenen Fisch.
+    // 100 is the host, 777 invited, 888 has a fish of their own.
     let people = "[[person]]\nid = \"777\"\ninvited = true\n";
     let c = Config::parse(&three(people, ["100", "777", "888"])).unwrap();
-    // Was an 333 geschrieben wird, übersetzt dieser Fisch für 111 und 222:
-    // dort bittet er um Zustimmung, obwohl er an 333 sonst nichts schreibt.
+    // What is written at 333 this fish translates for 111 and 222: there it
+    // asks for consent, although it writes nothing else at 333.
     assert!(!c.serves("333"));
     assert!(c.sends_to_ai("333", "5"));
     assert!(c.sends_to_ai("111", "5") && c.sends_to_ai("222", "5"));
     assert!(!c.sends_to_ai("999", "5"), "a channel outside every room");
 
-    // Bedient der Fisch nur den Tisch, an dem geschrieben wird, liest die KI
-    // nichts davon: es gibt niemanden, für den er es übersetzen würde.
+    // If the fish serves only the table at which something is written, the AI
+    // reads nothing of it: there is nobody for whom the fish would translate
+    // it.
     let c = Config::parse(&three("", ["100", "777", "888"])).unwrap();
     assert!(c.serves("111") && !c.serves("222") && !c.serves("333"));
     assert!(!c.sends_to_ai("111", "5"), "nothing written here goes to the AI");
     assert!(c.sends_to_ai("222", "5") && c.sends_to_ai("333", "5"), "it is translated for table 111");
 
-    // Mit einer ansprechbaren KI kann am bedienten Tisch eine Frage an sie
-    // gehen, aber nur von jemandem, für den dieser Fisch da ist. Ein Fremder
-    // am Tisch des Gastgebers darf sie seit dem 22.11.2026 nicht ansprechen;
-    // von ihm liest die KI hier also nichts, und er wird nicht gefragt.
+    // With an AI that can be addressed, a question can go to it at the served
+    // table, but only from someone this fish is there for. A stranger at the
+    // host's table may not address it since 22 November 2026; so the AI reads
+    // nothing from them here, and they are not asked.
     let named = three("", ["100", "777", "888"]).replace("host = \"100\"", "host = \"100\"\nai_name = \"Fish\"");
     let c = Config::parse(&named).unwrap();
     assert!(c.may_ask("100", "111"));
     assert!(!c.may_ask("5", "111"));
     assert!(!c.sends_to_ai("111", "5"));
 
-    // Ein Fisch, der gar keinen Tisch bedient, gibt nichts an die KI.
+    // A fish that serves no table at all gives nothing to the AI.
     let c = Config::parse(&named.replace("host = \"100\"", "host = \"555\"")).unwrap();
     assert!(["111", "222", "333"].iter().all(|ch| !c.serves(ch) && !c.sends_to_ai(ch, "5")));
 
-    // Alte Profile: jeder Tisch ist bedient, an jedem wird gefragt.
+    // Old profiles: every table is served, at each one people are asked.
     let c = Config::parse(&three("", ["", "", ""])).unwrap();
     assert!(["111", "222", "333"].iter().all(|ch| c.sends_to_ai(ch, "5")));
 }
 
-// --- Das Dokument für die Maske ----------------------------------------------
+// --- The document for the window ---------------------------------------------
 
 fn doc_with_tables() -> Document {
     let json = r#"{"model": "m", "host": "100", "rooms": [{"pass_through": ["English"], "seats": [
@@ -287,7 +289,7 @@ fn the_new_details_survive_the_trip_through_the_file_format() {
     let (toml, config) = doc.check().expect("a sound document must be accepted");
     assert_eq!(Config::parse(&toml).unwrap(), config);
     assert_eq!(Document::from(&config), doc, "the trip changed the document:\n{toml}");
-    // Gezeigt wird, was eingetragen wurde, nicht das Abgeleitete.
+    // What is shown is what was entered, not what was derived.
     let back = Document::from(&config);
     assert_eq!(back.rooms[0].seats[1].lang, "Russian");
     assert_eq!(back.rooms[0].seats[1].gender.as_deref(), Some("male"));
@@ -296,9 +298,9 @@ fn the_new_details_survive_the_trip_through_the_file_format() {
 
 #[test]
 fn people_keep_the_order_in_which_they_were_written() {
-    // Die Maske zeigt die Menschen in der Reihenfolge, in der der Gastgeber
-    // sie eingetragen hat, und vergleicht nach dem Speichern genau damit.
-    // "9" käme nach dem Alphabet hinter "42" und "11" vor beide.
+    // The window shows the people in the order in which the host entered
+    // them, and after saving compares with exactly that. "9" would come
+    // after "42" alphabetically and "11" before both.
     let json = r#"{"model": "m", "host": "42", "rooms": [{"seats": [
         {"channel": "7", "lang": "German", "owner": "42"},
         {"channel": "8", "lang": "Russian", "owner": "9"},
@@ -357,7 +359,7 @@ fn the_list_says_for_every_table_whether_this_fish_serves_it() {
 
 #[test]
 fn what_the_list_added_is_ignored_when_it_comes_back() {
-    // Eine Maske darf einen Eintrag der Liste zurückschicken.
+    // A window may send an entry of the list back.
     let (_, config) = doc_with_tables().check().unwrap();
     let json = serde_json::to_string(&Document::from(&config).with_served(&config)).unwrap();
     let again = Document::from_json(&json).unwrap();
@@ -390,7 +392,7 @@ fn the_shipped_example_shows_the_new_settings_commented_out() {
     let c = Config::parse(&filled).unwrap();
     assert!(c.rooms[0].seats.iter().all(|s| s.served && s.neutral.is_none()));
 
-    // Wer die Zeichen davor entfernt, bekommt eine gültige Einstellung.
+    // Whoever removes the signs before it gets a valid setting.
     let switched_on = filled
         .replace("# owner = \"Robin\"", "owner = \"Robin\"")
         .replace("# [[person]]", "[[person]]")
@@ -409,7 +411,7 @@ fn the_shipped_example_shows_the_new_settings_commented_out() {
     assert_eq!(c.owner_of("000000000000000002"), Some("000000000000000003"));
 }
 
-// --- Die Einladung -----------------------------------------------------------
+// --- The invitation ----------------------------------------------------------
 
 fn told(ids: &[&str]) -> BTreeSet<String> {
     ids.iter().map(|id| (*id).to_owned()).collect()
@@ -443,7 +445,7 @@ fn taking_the_tick_away_and_setting_it_again_tells_them_again() {
 
 #[test]
 fn only_people_with_a_table_of_their_own_are_told_and_never_the_host() {
-    // 777 ist eingeladen, hat aber keinen Tisch. Der Gastgeber lädt sich nicht selbst ein.
+    // 777 is invited but has no table. The host does not invite themselves.
     let people = "[[person]]\nid = \"777\"\ninvited = true\n\n[[person]]\nid = \"100\"\ninvited = true\n";
     let c = Config::parse(&three(people, ["100", "", ""])).unwrap();
     let (now, _) = due(&c, &told(&[]));
@@ -475,7 +477,7 @@ fn who_was_told_survives_a_restart() {
     store.save().unwrap();
     assert_eq!(Store::open(&path).unwrap().told(), &told(&["777"]));
 
-    // Eine Zustandsdatei von vor dem 20.11.2026 kennt das Feld nicht.
+    // A state file from before 20 November 2026 does not know the field.
     std::fs::write(&path, r#"{"consented": ["5"], "last_seen": {}}"#).unwrap();
     let old = Store::open(&path).unwrap();
     assert!(old.told().is_empty());
@@ -483,8 +485,9 @@ fn who_was_told_survives_a_restart() {
     let _ = std::fs::remove_dir_all(&dir);
 }
 
-/// Ein Start des Fischs, so wie die Tür ihn durchläuft: fällige Mitteilungen
-/// absetzen und nur merken, was wirklich ankam. Liefert, was fällig war.
+/// One start of the fish as the door goes through it: deliver the
+/// announcements that are due and remember only what really arrived.
+/// Returns what was due.
 fn start(config: &Config, store: &mut Store, arrives: bool) -> Vec<Due> {
     let (now, mut told) = due(config, store.told());
     if arrives {
@@ -504,19 +507,19 @@ fn over_several_starts_the_invitation_comes_exactly_once_per_tick() {
     let reopen = || Store::open(&path).unwrap();
     let (invited, not_invited) = (invited_config(true), invited_config(false));
 
-    // Erster Start: die Zustellung scheitert. Nichts gilt als mitgeteilt.
+    // First start: the delivery fails. Nothing counts as told.
     assert_eq!(start(&invited, &mut reopen(), false).len(), 1);
-    // Zweiter Start: sie wird wiederholt und kommt an.
+    // Second start: it is repeated and arrives.
     assert_eq!(start(&invited, &mut reopen(), true).len(), 1);
-    // Danach nie wieder, über beliebig viele Starts.
+    // After that never again, over any number of starts.
     assert!(start(&invited, &mut reopen(), true).is_empty());
     assert!(start(&invited, &mut reopen(), true).is_empty());
 
-    // Der Haken wird entfernt, der Fisch läuft einmal: nichts zu sagen, und
-    // der Mensch ist vergessen.
+    // The tick is removed, the fish runs once: nothing to say, and the person
+    // is forgotten.
     assert!(start(&not_invited, &mut reopen(), true).is_empty());
     assert!(reopen().told().is_empty());
-    // Der Haken wird wieder gesetzt: die Mitteilung kommt erneut, einmal.
+    // The tick is set again: the announcement comes again, once.
     assert_eq!(start(&invited, &mut reopen(), true).len(), 1);
     assert!(start(&invited, &mut reopen(), true).is_empty());
     let _ = std::fs::remove_dir_all(&dir);
@@ -529,8 +532,8 @@ fn the_state_remembers_only_ids_and_stays_as_it_was_while_nobody_is_invited() {
     std::fs::create_dir_all(&dir).unwrap();
     let path = dir.join("state.json");
 
-    // Solange niemandem etwas mitgeteilt wurde, steht das Feld nicht in der
-    // Datei: ein Programm von vor dem 20.11.2026 liest sie weiter.
+    // As long as nobody has been told anything, the field is not in the file:
+    // a program from before 20 November 2026 still reads it.
     let mut store = Store::open(&path).unwrap();
     store.consent("5", "ai.example");
     store.save().unwrap();
@@ -544,7 +547,7 @@ fn the_state_remembers_only_ids_and_stays_as_it_was_while_nobody_is_invited() {
     let _ = std::fs::remove_dir_all(&dir);
 }
 
-// --- Die festen Texte in drei Sprachen ---------------------------------------
+// --- The fixed texts in three languages --------------------------------------
 
 #[test]
 fn the_consent_prompt_exists_as_a_fixed_text_in_three_languages() {
@@ -556,7 +559,7 @@ fn the_consent_prompt_exists_as_a_fixed_text_in_three_languages() {
         assert!(text.contains("OK"), "the button must be named: {text}");
         assert!(text.contains("Rusty Fish"));
     }
-    // Per du, wie am 19.11.2026 entschieden.
+    // In the familiar form ("du"), as decided on 19 November 2026.
     assert!(de.contains(" du ") && !de.contains("Sie "), "got {de}");
     assert!(ru.contains(" ты ") && !ru.contains(" вы ") && !ru.contains("Вы "), "got {ru}");
     assert!(de != ru && de != consent_text("api.example"));
@@ -571,7 +574,7 @@ fn the_invitation_names_the_host_when_the_fish_knows_the_name() {
         assert!(!unnamed.contains("Zebra"));
         assert!(!unnamed.contains("{") && !named.contains("{"), "a placeholder was left in");
         assert!(named != unnamed);
-        // Ein leerer Name ist kein Name.
+        // An empty name is no name.
         assert_eq!(invitation(tongue, Some("  ")), unnamed);
     }
     assert!(invitation(Tongue::German, None).contains("eingeladen"));
@@ -595,8 +598,8 @@ fn the_invitation_says_what_appears_here_and_who_pays() {
 
 #[test]
 fn a_display_name_cannot_break_the_invitation() {
-    // Ein Anzeigename ist frei gewählt: er darf die Mitteilung weder umbrechen
-    // noch beliebig verlängern.
+    // A display name is freely chosen: it may neither break the announcement
+    // into lines nor lengthen it at will.
     for tongue in ALL {
         let odd = invitation(tongue, Some("  Zebra\nQuokka  "));
         assert!(odd.contains("Zebra Quokka") && !odd.contains('\n'), "got {odd:?}");

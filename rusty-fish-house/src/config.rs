@@ -1,33 +1,33 @@
-//! Das Profil eines Fischs, als TOML-Datei. Nichts ist auf einen bestimmten
-//! Betreiber zugeschnitten: andere sollen den Fisch bei sich laufen lassen.
+//! The profile of a fish, as a TOML file. Nothing is tailored to a particular
+//! operator: others are meant to run the fish at their own place.
 //!
-//! Seit dem 21.11.2026 trägt ein Mensch im Profil einen Namen, den der
-//! Gastgeber vergibt, und daran hängt seine Kennung an einer Tür. Der Name ist
-//! das Etikett des Gastgebers, wie ein Eintrag im Adressbuch: er verlässt das
-//! Profil nie, weder zur KI noch zu Discord. `host` und `owner` zeigen mit dem
-//! Namen auf einen Menschen; die Discord-Kennung an derselben Stelle gilt
-//! weiter, so wie Profile bis dahin geschrieben waren.
+//! Since 21 November 2026 a person carries a name in the profile, given by
+//! the host, and their ID at a door is attached to it. The name is the host's
+//! label, like an entry in an address book: it never leaves the profile,
+//! neither to the AI nor to Discord. `host` and `owner` point at a person by
+//! name; the Discord ID in the same place remains valid, the way profiles
+//! were written until then.
 //!
-//! Seit dem 22.11.2026 gibt es zwei Türen, Discord und Matrix. Ein Tisch nennt
-//! seine Tür (`discord = "..."` oder `matrix = "..."`), ein Mensch kann an
-//! jeder eine Kennung tragen.
+//! Since 22 November 2026 there are two doors, Discord and Matrix. A table
+//! names its door (`discord = "..."` or `matrix = "..."`), a person can carry
+//! an ID at each.
 //!
-//! Seit dem 23.11.2026 dürfen die Tische eines Profils an verschiedenen Türen
-//! stehen, auch die eines Raums: der gemischte Raum. Die Türen eines solchen
-//! Profils teilen sich seinen Haushalt (siehe [`crate::between`]).
+//! Since 23 November 2026 the tables of a profile may stand at different
+//! doors, even those of one room: the mixed room. The doors of such a profile
+//! share its household (see [`crate::between`]).
 //!
-//! Benannte Grenzen:
-//! - Innen steht ein Mensch unter einem Schlüssel: seiner Kennung an der
-//!   ersten Tür des Profils (der seines ersten Tisches), sonst der an einer
-//!   anderen Tür, an der das Profil Tische hat, sonst seinem Namen. Eine
-//!   Kennung an einer Tür, an der das Profil keinen Tisch hat, steht nur dabei.
-//! - Zustimmung, Fragenzähler und Lesemarken hängen an der Kennung, nicht am
-//!   Namen und nicht am Schlüssel. Dass zwei Kennungen derselbe Mensch sind,
-//!   behauptet nur der Gastgeber; darauf darf keine Zustimmung ruhen. Wer in
-//!   einem gemischten Raum an beiden Türen schreibt, wird an jeder gefragt und
-//!   hat an jeder sein eigenes Fragenlimit.
-//! - Der Gastgeber ist an jeder Tür der Gastgeber, an der er eine Kennung
-//!   trägt: es ist sein Profil, und er hat sie selbst eingetragen.
+//! Named limits:
+//! - Inside, a person stands under one key: their ID at the first door of
+//!   the profile (that of its first table), otherwise the one at another
+//!   door where the profile has tables, otherwise their name. An ID at a
+//!   door where the profile has no table is only noted alongside.
+//! - Consent, question counters and reading marks are attached to the ID, not
+//!   to the name and not to the key. That two IDs are the same person is
+//!   claimed only by the host; no consent may rest on that. Whoever writes
+//!   at both doors in a mixed room is asked at each and has their own
+//!   question limit at each.
+//! - The host is the host at every door where they carry an ID: it is their
+//!   profile, and they entered it themselves.
 
 use rusty_fish_providers::Provider;
 use rusty_fish_room::tongue::{Tongue, tongue_of};
@@ -37,129 +37,130 @@ use std::collections::BTreeMap;
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Config {
-    /// Der KI-Dienst, der übersetzt. Fehlt die Angabe, gilt OpenAI, damit
-    /// Profile von vor dem 20.11.2026 unverändert laufen.
+    /// The AI service that translates. If it is not given, OpenAI applies, so
+    /// that profiles from before 20 November 2026 run unchanged.
     ///
-    /// Entschieden von Nemesus am 20.11.2026: „Die Möglichkeit, die KIs im
-    /// Profil zu wechseln sollte jedoch erhalten bleiben."
+    /// Decided by Nemesus on 20 November 2026 (translated from German): "The
+    /// option to switch AIs in the profile should stay, though."
     pub provider: Provider,
-    /// Modell, das übersetzt. Siehe `rusty-fish models`.
+    /// Model that translates. See `rusty-fish models`.
     pub model: String,
-    /// Eine eigene Adresse statt der des Dienstes. Bei einem selbst gehosteten
-    /// Modell („custom") ist sie Pflicht, sonst eine Überschreibung.
+    /// An address of one's own instead of that of the service. For a
+    /// self-hosted model ("custom") it is required, otherwise an override.
     pub base_url: Option<String>,
-    /// Die erste Tür dieses Profils: die seines ersten Tisches. Stehen alle
-    /// Tische an einer Tür, ist es diese.
+    /// The first door of this profile: that of its first table. If all tables
+    /// stand at one door, it is that one.
     pub door: Door,
-    /// Alle Türen, an denen dieses Profil Tische hat, die erste zuerst.
+    /// All doors at which this profile has tables, the first one first.
     pub doors: Vec<Door>,
-    /// Der Schlüssel des Gastgebers: seine Kennung an der ersten Tür, sonst
-    /// die an einer anderen Tür des Profils. Wer den Fisch startet, hat
-    /// zugestimmt. Ob jemand der Gastgeber ist, sagt [`Config::is_host`];
-    /// seine Kennung an einer bestimmten Tür [`Config::host_at`].
+    /// The host's key: their ID at the first door, otherwise the one at
+    /// another door of the profile. Whoever starts the fish has consented.
+    /// Whether someone is the host is told by [`Config::is_host`]; their ID at
+    /// a particular door by [`Config::host_at`].
     pub host: String,
-    /// Der Gastgeber, wie er im Profil steht: sein Name oder seine Kennung.
-    /// Die Maske zeigt und speichert das Eingetragene.
+    /// The host as written in the profile: their name or their ID. The window
+    /// shows and saves what was entered.
     pub host_written: String,
-    /// Die Rufnamen der KI. Der erste ist der Name, unter dem sie erscheint;
-    /// jeder gilt als Ansprache. Ist die Liste leer, übersetzt sie nur.
-    /// Nemesus am 18.11.2026: „Den können wir frei wählen."
+    /// The call names of the AI. The first is the name under which it appears;
+    /// each counts as addressing it. If the list is empty, it only translates.
+    /// Nemesus on 18 November 2026 (translated from German): "We can choose
+    /// that freely."
     ///
-    /// Mehrere, weil ein Gast mit kyrillischer Tastatur für einen lateinischen
-    /// Namen jedes Mal umschalten müsste (entschieden am 19.11.2026).
+    /// Several, because a guest with a Cyrillic keyboard would have to switch
+    /// every time for a Latin name (decided on 19 November 2026).
     pub ai_names: Vec<String>,
-    /// Was der Gastgeber pro Tag erlaubt.
+    /// What the host allows per day.
     pub limits: Limits,
-    /// Die Räume, so wie die Raum-Logik sie braucht: an jedem Tisch steht
-    /// schon, was dort gilt (siehe [`Written`] für das, was eingetragen wurde).
+    /// The rooms as the room logic needs them: each table already carries what
+    /// applies there (see [`Written`] for what was entered).
     pub rooms: Vec<Room>,
-    /// Was der Gastgeber über einzelne Menschen eingetragen hat. Freiwillig.
-    /// Der Schlüssel ist die Kennung des Menschen an der ersten Tür des
-    /// Profils, sonst die an einer anderen seiner Türen; hat er noch keine,
-    /// sein Name. Sie können nicht zusammenfallen: eine Discord-Kennung
-    /// besteht nur aus Ziffern, eine Matrix-Kennung beginnt mit `@`, ein Name
-    /// tut keines von beiden.
+    /// What the host has entered about individual people. Optional. The key is
+    /// the person's ID at the first door of the profile, otherwise the one at
+    /// another of its doors; if they have none yet, their name. They cannot
+    /// coincide: a Discord ID consists only of digits, a Matrix ID starts with
+    /// `@`, a name does neither.
     ///
-    /// Entschieden am 19.11.2026: beide Kanäle bleiben für beide offen.
-    /// Nemesus: „Sie soll ruhig auch den Kanal #tee sehen können und sich
-    /// reinschalten." Seine Frage, weil das Geschlecht bis dahin am Platz
-    /// hing: „Wie können wir das ändern?"
+    /// Decided on 19 November 2026: both channels stay open for both. Nemesus
+    /// (translated from German): "She should by all means also be able to see
+    /// the channel #tee and join in." His question, because until then the
+    /// gender was attached to the seat: "How can we change that?"
     pub people: BTreeMap<String, Person>,
-    /// Die Schlüssel der Menschen in der Reihenfolge, in der sie eingetragen
-    /// sind. Die Maske zeigt sie so wieder und findet nach dem Speichern vor,
-    /// was sie geschickt hat; nach Kennung sortiert stünde "9" hinter "42".
+    /// The keys of the people in the order in which they are entered. The
+    /// window shows them that way again and finds, after saving, what it sent;
+    /// sorted by ID, "9" would come after "42".
     pub people_order: Vec<String>,
-    /// Von jeder Kennung eines Menschen an einer Tür dieses Profils zu seinem
-    /// Schlüssel. Wer in einem gemischten Raum an beiden Türen eine Kennung
-    /// trägt, wird so unter jeder gefunden.
+    /// From every ID of a person at a door of this profile to their key.
+    /// Whoever carries an ID at both doors in a mixed room is found under each
+    /// this way.
     pub ids: BTreeMap<String, String>,
-    /// Was zu jedem Platz in der Datei steht, nach Kanal. Die Maske zeigt und
-    /// speichert das Eingetragene, nicht das daraus Abgeleitete.
+    /// What the file says about each seat, by channel. The window shows and
+    /// saves what was entered, not what was derived from it.
     pub written: BTreeMap<String, Written>,
 }
 
-/// Was der Gastgeber über einen Menschen eingetragen hat.
+/// What the host has entered about a person.
 ///
-/// Nemesus am 20.11.2026: „ob es nicht sinnvoller wäre, pro Discord-Nummer die
-/// Muttersprache und die Neutralsprache festzulegen. Dann wäre die Aufgabe
-/// [...]: Übersetze alles für eine Russin, halte dich von Englisch fern."
+/// Nemesus on 20 November 2026 (translated from German): "whether it would
+/// not make more sense to set the mother tongue and the neutral language per
+/// Discord number. Then the task would be [...]: Translate everything for a
+/// Russian woman, keep away from English."
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
 pub struct Person {
-    /// Der Name, den der Gastgeber diesem Menschen gibt. Er steht nur im
-    /// Profil und in der Maske; so sieht man, für wen ein Tisch gebaut ist.
+    /// The name the host gives this person. It is only in the profile and in
+    /// the window; that way one sees whom a table was built for.
     ///
-    /// Nemesus am 21.11.2026: „Die Namen, die ich vergebe, gehören in der
-    /// Windows Version auf jeden Fall in die Maske. So kann man sofort sehen,
-    /// für wen man die Tische gebaut hat."
+    /// Nemesus on 21 November 2026 (translated from German): "The names I give
+    /// definitely belong in the window in the Windows version. That way one
+    /// can see at once whom the tables were built for."
     pub name: Option<String>,
-    /// Die Kennung dieses Menschen an der Discord-Tür. Sie darf fehlen: ein
-    /// Tisch lässt sich für jemanden bauen, dessen Kennung man noch nicht hat.
-    /// Dann gilt an seinem Tisch schon alles, nur seine eigenen Formen als
-    /// Schreibender kennt der Fisch erst mit der Kennung.
+    /// The ID of this person at the Discord door. It may be missing: a table
+    /// can be built for someone whose ID one does not have yet. Then
+    /// everything already applies at their table; only their own forms as a
+    /// writer the fish does not know until it has the ID.
     pub discord: Option<String>,
-    /// Die Kennung dieses Menschen an der Matrix-Tür, etwa `@robin:example.org`.
-    /// Sie darf fehlen wie die an der Discord-Tür.
+    /// The ID of this person at the Matrix door, for example
+    /// `@robin:example.org`. It may be missing like the one at the Discord door.
     pub matrix: Option<String>,
-    /// Grammatisches Geschlecht, als Hinweis für die Grammatik.
+    /// Grammatical gender, as a hint for the grammar.
     pub gender: Option<Gender>,
-    /// Wie dieser Mensch angesprochen wird, in dem, was er an seinem Tisch
-    /// liest: vertraut oder respektvoll. `None` heißt: unbekannt. Dann folgt
-    /// die Anrede dem Original, außer die Sprache des Tisches verlangt eine
-    /// Stufe (siehe `rusty_fish_core::asks_for_a_level`).
+    /// How this person is addressed in what they read at their table: familiar
+    /// or respectful. `None` means: unknown. Then the form of address follows
+    /// the original, unless the language of the table demands a level (see
+    /// `rusty_fish_core::asks_for_a_level`).
     ///
-    /// Seit dem 23.11.2026, für Sprachen, die Freunde und Ältere verschieden
-    /// ansprechen (siehe `rusty_fish_core::Formality`).
+    /// Since 23 November 2026, for languages that address friends and elders
+    /// differently (see `rusty_fish_core::Formality`).
     pub formality: Option<Formality>,
-    /// Die Muttersprache: in sie wird an seinem Tisch übersetzt.
+    /// The mother tongue: at their table, translation goes into it.
     pub lang: Option<String>,
-    /// Sprachen, die für diesen Menschen unübersetzt bleiben. `None` heißt: es
-    /// gilt die Angabe des Raums. Eine leere Liste heißt: alles übersetzen.
+    /// Languages that stay untranslated for this person. `None` means: what
+    /// the room says applies. An empty list means: translate everything.
     pub neutral: Option<Vec<String>>,
-    /// Hat der Gastgeber diesen Menschen eingeladen? Dann bedient sein Fisch
-    /// auch dessen Tisch, auf seine Rechnung.
+    /// Has the host invited this person? Then the host's fish also serves
+    /// their table, at the host's expense.
     ///
-    /// Nemesus am 20.11.2026: „Es sollte auch die Funktion ‚Einladen' geben.
-    /// Und dann ein Haken, wer eingeladen wird."
+    /// Nemesus on 20 November 2026 (translated from German): "There should
+    /// also be the function 'Invite'. And then a tick for who is invited."
     pub invited: bool,
 }
 
-/// Was zu einem Platz in der Datei steht.
+/// What the file says about a seat.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Written {
-    /// Die Tür, an der dieser Tisch steht.
+    /// The door at which this table stands.
     pub door: Door,
     pub lang: String,
     pub gender: Option<Gender>,
-    /// Der Mensch, dessen Tisch das ist: sein Schlüssel in [`Config::people`].
-    /// Wer mit einer bloßen Discord-Kennung eingetragen ist, muss dafür nicht
-    /// unter `[[person]]` stehen.
+    /// The person whose table this is: their key in [`Config::people`].
+    /// Whoever is entered with a bare Discord ID does not have to be under
+    /// `[[person]]` for that.
     pub owner: Option<String>,
-    /// Der Besitzer, wie er im Profil steht: sein Name oder seine Kennung.
+    /// The owner as written in the profile: their name or their ID.
     pub owner_written: Option<String>,
 }
 
 impl Person {
-    /// Die Kennung dieses Menschen an dieser Tür, wenn er dort eine hat.
+    /// The ID of this person at this door, if they have one there.
     pub fn id_at(&self, door: Door) -> Option<&str> {
         match door {
             Door::Discord => self.discord.as_deref(),
@@ -168,10 +169,10 @@ impl Person {
     }
 }
 
-/// Die Türen, die dieser Fisch kennt. Ein Tisch gehört zu genau einer.
+/// The doors this fish knows. A table belongs to exactly one.
 pub const DOORS: [&str; 2] = ["discord", "matrix"];
 
-/// Eine Tür: der Dienst, über den Menschen mit dem Fisch schreiben.
+/// A door: the service through which people write with the fish.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub enum Door {
     Discord,
@@ -179,7 +180,7 @@ pub enum Door {
 }
 
 impl Door {
-    /// Das Wort, unter dem die Tür im Profil steht.
+    /// The word under which the door stands in the profile.
     pub fn id(self) -> &'static str {
         match self {
             Door::Discord => "discord",
@@ -187,7 +188,7 @@ impl Door {
         }
     }
 
-    /// Wie die Tür in Meldungen heißt.
+    /// What the door is called in messages.
     pub fn label(self) -> &'static str {
         match self {
             Door::Discord => "Discord",
@@ -195,7 +196,7 @@ impl Door {
         }
     }
 
-    /// Liest eine Kennung eines Menschen an dieser Tür.
+    /// Reads an ID of a person at this door.
     fn user_id(self, value: &str, field: &str) -> Result<String, String> {
         match self {
             Door::Discord => discord_id(value, field),
@@ -203,7 +204,7 @@ impl Door {
         }
     }
 
-    /// Sieht dieser Text aus wie die Kennung eines Menschen an dieser Tür?
+    /// Does this text look like the ID of a person at this door?
     fn is_user_id(self, value: &str) -> bool {
         match self {
             Door::Discord => is_id(value),
@@ -211,7 +212,7 @@ impl Door {
         }
     }
 
-    /// Wie eine Kennung eines Menschen an dieser Tür aussieht, für Meldungen.
+    /// What an ID of a person at this door looks like, for messages.
     fn user_id_shape(self) -> &'static str {
         match self {
             Door::Discord => "digits only, not zero",
@@ -241,12 +242,12 @@ struct RawConfig {
 struct RawPerson {
     name: Option<String>,
     discord: Option<String>,
-    /// Das alte Wort für `discord`, aus Profilen von vor dem 21.11.2026.
+    /// The old word for `discord`, from profiles from before 21 November 2026.
     id: Option<String>,
     matrix: Option<String>,
     gender: Option<String>,
-    /// "familiar" oder "respectful"; fehlt die Angabe, ist die Anrede
-    /// unbekannt.
+    /// "familiar" or "respectful"; if it is not given, the form of address is
+    /// unknown.
     formality: Option<String>,
     lang: Option<String>,
     neutral: Option<Vec<String>>,
@@ -254,7 +255,7 @@ struct RawPerson {
     invited: bool,
 }
 
-/// `ai_name` darf ein einzelner Text sein, wie von Anfang an, oder eine Liste.
+/// `ai_name` may be a single text, as from the beginning, or a list.
 #[derive(Deserialize)]
 #[serde(untagged)]
 enum RawNames {
@@ -262,7 +263,7 @@ enum RawNames {
     Many(Vec<String>),
 }
 
-/// Jede Grenze darf einzeln fehlen; dann gilt die vorsichtige Vorgabe.
+/// Each limit may be missing on its own; then the cautious default applies.
 #[derive(Deserialize, Default)]
 #[serde(deny_unknown_fields)]
 struct RawLimits {
@@ -284,12 +285,12 @@ struct RawRoom {
 #[derive(Deserialize)]
 #[serde(deny_unknown_fields)]
 struct RawSeat {
-    /// Der Kanal dieses Tisches an der Discord-Tür.
+    /// The channel of this table at the Discord door.
     discord: Option<String>,
-    /// Das alte Wort für `discord`, aus Profilen von vor dem 21.11.2026.
+    /// The old word for `discord`, from profiles from before 21 November 2026.
     channel: Option<String>,
-    /// Der Raum dieses Tisches an der Matrix-Tür: seine interne Kennung, die
-    /// mit `!` beginnt.
+    /// The room of this table at the Matrix door: its internal ID, which
+    /// starts with `!`.
     matrix: Option<String>,
     lang: String,
     gender: Option<String>,
@@ -297,7 +298,7 @@ struct RawSeat {
 }
 
 impl RawSeat {
-    /// Die Tür, die dieser Tisch nennt, wenn er eine nennt.
+    /// The door this table names, if it names one.
     fn door(&self) -> Option<Door> {
         if filled(self.matrix.as_deref()).is_some() {
             Some(Door::Matrix)
@@ -314,7 +315,7 @@ fn default_context_lines() -> usize {
 }
 
 impl Config {
-    /// Liest und prüft die Einstellungen. Jeder Fehler ist laut und nennt die Stelle.
+    /// Reads and checks the settings. Every error is loud and names the place.
     pub fn parse(text: &str) -> Result<Config, String> {
         let raw: RawConfig = toml::from_str(text).map_err(|e| format!("configuration: {e}"))?;
 
@@ -322,8 +323,8 @@ impl Config {
         if model.is_empty() {
             return Err("configuration: `model` is empty".to_owned());
         }
-        // Die Türen des Profils: die seiner Tische, die des ersten zuerst. Die
-        // erste entscheidet, unter welcher Kennung ein Mensch innen steht.
+        // The doors of the profile: those of its tables, that of the first one
+        // first. The first decides under which ID a person stands inside.
         let mut doors: Vec<Door> = Vec::new();
         for door in raw.rooms.iter().flat_map(|room| room.seats.iter()).filter_map(RawSeat::door) {
             if !doors.contains(&door) {
@@ -335,13 +336,13 @@ impl Config {
         }
         let door = doors[0];
 
-        // Die Menschen zuerst: `host` und `owner` zeigen mit Namen auf sie, und
-        // was an einem Tisch gilt, hängt an seinem Besitzer.
+        // The people first: `host` and `owner` point at them by name, and what
+        // applies at a table depends on its owner.
         let mut people = BTreeMap::new();
         let mut people_order = Vec::new();
-        // Vom Namen zum Schlüssel.
+        // From the name to the key.
         let mut names: BTreeMap<String, String> = BTreeMap::new();
-        // Von jeder Kennung an einer Tür des Profils zum Schlüssel.
+        // From every ID at a door of the profile to the key.
         let mut ids: BTreeMap<String, String> = BTreeMap::new();
         for (n, person) in raw.people.into_iter().enumerate() {
             let name = read_person_name(person.name.as_deref())?;
@@ -361,9 +362,9 @@ impl Config {
                 Some(id) => Some(matrix_user_id(id, "matrix")?),
                 None => None,
             };
-            // Die Kennung an einer Tür des Profils, die erste Tür zuerst, sonst
-            // der Name. Eines davon muss da sein, sonst wäre der Eintrag über
-            // niemanden.
+            // The ID at a door of the profile, the first door first, otherwise
+            // the name. One of them must be there, otherwise the entry would be
+            // about nobody.
             let at = |door: &Door| match door {
                 Door::Discord => discord.clone(),
                 Door::Matrix => matrix.clone(),
@@ -377,9 +378,9 @@ impl Config {
             };
             let here: Vec<String> = doors.iter().filter_map(at).collect();
             let entry = Person {
-                // Bis zum 20.11.2026 war das Geschlecht hier Pflicht, weil ein
-                // Eintrag sonst nichts aussagte. Seit ein Mensch auch Sprache
-                // und Einladung trägt, ist es freiwillig wie die anderen.
+                // Until 20 November 2026 the gender was required here, because
+                // otherwise an entry said nothing. Since a person also carries
+                // language and invitation, it is optional like the others.
                 gender: read_gender(person.gender.as_deref(), &format!("person {key}"))?,
                 formality: read_formality(person.formality.as_deref(), &format!("person {key}"))?,
                 lang: person.lang.map(|l| l.trim().to_owned()).filter(|l| !l.is_empty()),
@@ -389,11 +390,12 @@ impl Config {
                 discord,
                 matrix,
             };
-            // Zwei Einträge zur selben Person wären ein Versehen oder ein Widerspruch.
+            // Two entries for the same person would be an oversight or a
+            // contradiction.
             if people.insert(key.clone(), entry).is_some() {
                 return Err(format!("configuration: person {key} is listed twice"));
             }
-            // Dasselbe für jede weitere Kennung: sie zeigt auf einen Menschen.
+            // The same for every further ID: it points at one person.
             for id in here {
                 if ids.insert(id.clone(), key.clone()).is_some() {
                     return Err(format!("configuration: person {id} is listed twice"));
@@ -407,10 +409,10 @@ impl Config {
             people_order.push(key);
         }
 
-        // Der Gastgeber: sein Name oder, wie von Anfang an, seine Kennung. Die
-        // Kennung braucht der Fisch in jedem Fall: an ihr erkennt er an der
-        // Tür, wer der Gastgeber ist, und an sie schickt er dessen Hinweise.
-        // In einem Profil mit zwei Türen genügt eine an einer von beiden.
+        // The host: their name or, as from the beginning, their ID. The fish
+        // needs the ID in any case: by it the fish recognises at the door who
+        // the host is, and to it the fish sends the host's notices. In a
+        // profile with two doors, one at either of them is enough.
         let host_written = raw.host.trim().to_owned();
         let host = points_at(&host_written, "host", &doors, &names, &ids)?;
         if !doors.iter().any(|door| door.is_user_id(&host)) {
@@ -469,12 +471,13 @@ impl Config {
                 if lang.is_empty() {
                     return Err(format!("configuration: `lang` is empty for channel {channel}"));
                 }
-                // Ein Kanal an zwei Plätzen würde Nachrichten im Kreis schicken.
+                // A channel at two seats would send messages in a circle.
                 if written.contains_key(&channel) {
                     return Err(format!("configuration: channel {channel} is used twice"));
                 }
                 let gender = read_gender(seat.gender.as_deref(), &format!("channel {channel}"))?;
-                // Ein leerer Besitzer heißt wie ein fehlender: der Tisch gehört niemandem.
+                // An empty owner means the same as a missing one: the table
+                // belongs to nobody.
                 let owner_written = filled(seat.owner.as_deref()).map(str::to_owned);
                 let owner = match &owner_written {
                     None => None,
@@ -506,16 +509,17 @@ impl Config {
                 .questions_per_guest_per_day
                 .unwrap_or(defaults.questions_per_guest_per_day),
         };
-        // Fehlt der Dienst oder ist er leer, gilt OpenAI: so liefen alle
-        // Profile, bevor es die Wahl gab. Ein unbekannter wird laut abgelehnt.
+        // If the service is missing or empty, OpenAI applies: that is how all
+        // profiles ran before there was the choice. An unknown one is refused
+        // aloud.
         let provider = match raw.provider.as_deref().map(str::trim) {
             None | Some("") => Provider::OpenAi,
             Some(id) => {
                 Provider::parse(id).map_err(|why| format!("configuration: `provider`: {why}"))?
             }
         };
-        // Die eine Stelle, die über die Adresse entscheidet, prüft auch, ob es
-        // eine gibt. Bei einem eigenen Modell muss sie im Profil stehen.
+        // The one place that decides on the address also checks whether there
+        // is one. For a model of one's own it must be in the profile.
         rusty_fish_providers::address(provider, base_url.as_deref())
             .map_err(|why| format!("configuration: {why}"))?;
         Ok(Config {
@@ -536,39 +540,39 @@ impl Config {
         })
     }
 
-    /// An welcher Tür steht dieser Tisch?
+    /// At which door does this table stand?
     pub fn door_of(&self, channel: &str) -> Option<Door> {
         self.written.get(channel).map(|written| written.door)
     }
 
-    /// Steht dieses Profil an mehr als einer Tür?
+    /// Does this profile stand at more than one door?
     pub fn is_mixed(&self) -> bool {
         self.doors.len() > 1
     }
 
-    /// Der Schlüssel des Menschen mit dieser Kennung. Wer nicht eingetragen
-    /// ist, steht unter seiner Kennung selbst.
+    /// The key of the person with this ID. Whoever is not entered stands under
+    /// their ID itself.
     pub fn key_of<'a>(&'a self, user: &'a str) -> &'a str {
         self.ids.get(user).map_or(user, String::as_str)
     }
 
-    /// Ist das die Kennung des Gastgebers, an welcher Tür auch immer?
+    /// Is this the host's ID, at whichever door?
     pub fn is_host(&self, user: &str) -> bool {
         self.key_of(user) == self.host
     }
 
-    /// Die Kennung des Gastgebers an dieser Tür, wenn er dort eine trägt.
+    /// The host's ID at this door, if they carry one there.
     pub fn host_at(&self, door: Door) -> Option<&str> {
         match self.people.get(&self.host) {
             Some(person) => person.id_at(door),
-            // Nicht unter `[[person]]`: dann ist der Schlüssel seine Kennung.
+            // Not under `[[person]]`: then the key is their ID.
             None => door.is_user_id(&self.host).then_some(self.host.as_str()),
         }
     }
 
-    /// Die Tür, an der der Gastgeber seine Hinweise bekommt: die seines
-    /// eigenen Tisches (des ersten im Profil, der ihm gehört), wenn er dort
-    /// eine Kennung trägt; sonst die erste Tür, an der er eine trägt.
+    /// The door at which the host gets their notices: that of their own table
+    /// (the first in the profile that belongs to them), if they carry an ID
+    /// there; otherwise the first door at which they carry one.
     pub fn host_door(&self) -> Door {
         let own = self
             .rooms
@@ -581,18 +585,18 @@ impl Config {
             .unwrap_or(self.door)
     }
 
-    /// Die Adresse des Dienstes, die wirklich benutzt wird: die eigene aus dem
-    /// Profil, sonst die des Dienstes. Die Bitte um Zustimmung nennt den Dienst
-    /// nach dieser Adresse.
+    /// The address of the service that is really used: the own one from the
+    /// profile, otherwise that of the service. The request for consent names
+    /// the service after this address.
     pub fn service_address(&self) -> String {
-        // Dass es eine gibt, hat `parse` geprüft.
+        // That there is one has been checked by `parse`.
         rusty_fish_providers::address(self.provider, self.base_url.as_deref())
             .unwrap_or_default()
     }
 
-    /// Ein Kanal, den dieses Profil und das andere beide nennen, falls es
-    /// einen gibt. Zwei solche Profile dürfen nicht zugleich laufen: jede
-    /// Nachricht in diesem Kanal würde zweimal übersetzt und zugestellt.
+    /// A channel that this profile and the other one both name, if there is
+    /// one. Two such profiles must not run at the same time: every message in
+    /// this channel would be translated and delivered twice.
     pub fn shared_channel(&self, other: &Config) -> Option<&str> {
         self.rooms
             .iter()
@@ -601,97 +605,98 @@ impl Config {
             .find(|channel| other.room_index(channel).is_some())
     }
 
-    /// Wo der KI-Dienst dieses Profils liest: auf diesem Rechner, im eigenen
-    /// Netz oder draußen. Geurteilt wird nach der Adresse, die wirklich
-    /// benutzt wird (siehe [`crate::place`]).
+    /// Where the AI service of this profile reads: on this computer, in the
+    /// own network or outside. It is judged by the address that is really used
+    /// (see [`crate::place`]).
     pub fn ai_place(&self) -> crate::place::Place {
         crate::place::place_of(&self.service_address())
     }
 
-    /// Das grammatische Geschlecht, das der Gastgeber für diese Person
-    /// eingetragen hat.
+    /// The grammatical gender the host has entered for this person.
     pub fn gender_of(&self, user: &str) -> Option<Gender> {
         self.people.get(self.key_of(user)).and_then(|p| p.gender)
     }
 
-    /// Das grammatische Geschlecht für jemanden, der an diesem Kanal schreibt
-    /// oder dort als Schreibender angesprochen wird: zuerst die Angabe zur
-    /// Person, sonst die des Platzes, sonst keine. Die Anrede des Besitzers
-    /// gilt hier nicht; sie gilt für das, was an seinem Tisch gelesen wird
-    /// (siehe [`Seat::reader`]).
+    /// The grammatical gender for someone who writes at this channel or is
+    /// addressed there as the writer: first what is given for the person,
+    /// otherwise what is given for the seat, otherwise none. The owner's form
+    /// of address does not apply here; it applies to what is read at their
+    /// table (see [`Seat::reader`]).
     pub fn gender_for(&self, user: &str, channel: &str) -> Option<Gender> {
         self.gender_of(user).or_else(|| self.seat_of(channel).and_then(|s| s.gender))
     }
 
-    /// Der Name, unter dem die KI erscheint: ihr erster Rufname.
+    /// The name under which the AI appears: its first call name.
     pub fn ai_name(&self) -> Option<&str> {
         self.ai_names.first().map(String::as_str)
     }
 
-    /// In welchem Raum liegt dieser Kanal?
+    /// In which room is this channel?
     pub fn room_index(&self, channel: &str) -> Option<usize> {
         self.rooms.iter().position(|r| r.seats.iter().any(|s| s.channel == channel))
     }
 
-    /// Der Platz an diesem Kanal, mit dem, was dort gilt.
+    /// The seat at this channel, with what applies there.
     pub fn seat_of(&self, channel: &str) -> Option<&Seat> {
         self.rooms.iter().flat_map(|r| r.seats.iter()).find(|s| s.channel == channel)
     }
 
-    /// In welche Sprache wird an diesem Kanal übersetzt? Die Muttersprache
-    /// des Besitzers, sonst die Sprache des Platzes.
+    /// Into which language is translated at this channel? The owner's mother
+    /// tongue, otherwise the language of the seat.
     pub fn lang_of(&self, channel: &str) -> Option<&str> {
         self.seat_of(channel).map(|s| s.lang.as_str())
     }
 
-    /// Die Sprache der festen Texte an diesem Tisch: Deutsch, Englisch oder
-    /// Russisch, je nach Sprache des Tisches; für jede andere Englisch.
+    /// The language of the fixed texts at this table: German, English or
+    /// Russian, depending on the language of the table; for every other one
+    /// English.
     pub fn tongue_at(&self, channel: &str) -> Tongue {
         tongue_of(self.lang_of(channel).unwrap_or(""))
     }
 
-    /// Schreibt dieser Fisch an diesen Kanal? Ein Kanal außerhalb jedes
-    /// Raums wird nicht bedient.
+    /// Does this fish write to this channel? A channel outside every room is
+    /// not served.
     pub fn serves(&self, channel: &str) -> bool {
         self.seat_of(channel).is_some_and(|s| s.served)
     }
 
-    /// Wessen Tisch ist dieser Kanal? Der Schlüssel des Menschen in
-    /// [`Config::people`]: seine Discord-Kennung, sonst sein Name.
+    /// Whose table is this channel? The key of the person in
+    /// [`Config::people`]: their Discord ID, otherwise their name.
     pub fn owner_of(&self, channel: &str) -> Option<&str> {
         self.written.get(channel).and_then(|w| w.owner.as_deref())
     }
 
-    /// Der Name, den der Gastgeber dem Menschen mit diesem Schlüssel gab.
+    /// The name the host gave the person with this key.
     pub fn name_of(&self, key: &str) -> Option<&str> {
         self.people.get(key).and_then(|p| p.name.as_deref())
     }
 
-    /// Darf dieser Mensch an diesem Kanal die KI dieses Fischs ansprechen?
+    /// May this person address the AI of this fish at this channel?
     ///
-    /// Nemesus am 22.11.2026, nach dem ersten Lauf mit zwei Fischen in einem
-    /// Raum: „eigentlich sollte es ja nicht sein, dass ich als Nemesus den
-    /// russischen Pesce Fisch ansprechen kann. Genau so wenig, sollte Nemitest
-    /// den Fisch im deutschen Kanal ansprechen können."
+    /// Nemesus on 22 November 2026 (translated from German), after the first
+    /// run with two fish in one room: "actually it should not be the case that
+    /// I, as Nemesus, can address the Russian Pesce fish. Just as little
+    /// should Nemitest be able to address the fish in the German channel."
     ///
-    /// Jeder bringt seine eigene KI mit und bezahlt sie. Ansprechen dürfen
-    /// sie deshalb die, für die dieser Fisch da ist: der Gastgeber und wen er
-    /// eingeladen hat. Bis dahin durfte jeder, der an einem bedienten Tisch
-    /// schrieb; im Lauf mit zwei Fischen verbrauchte so der eine die Tokens
-    /// des anderen.
+    /// Everyone brings their own AI and pays for it. So those who may address
+    /// it are the ones this fish is there for: the host and whomever the host
+    /// has invited. Until then, anyone who wrote at a served table was allowed
+    /// to; in the run with two fish, one thereby used up the tokens of the
+    /// other.
     ///
-    /// Zwei Fälle, in denen der Fisch die Menschen nicht auseinanderhalten
-    /// kann und deshalb weiter jeden fragen lässt, der an diesem Tisch
-    /// schreibt (das Fragenlimit je Gast gilt):
-    /// - Der Tisch hat keinen Besitzer. So sind Profile von vor dem 20.11.2026.
-    /// - Der Tisch gehört einem Eingeladenen, dessen Kennung noch fehlt. Wer
-    ///   dort schreibt, ist vermutlich er; wissen kann es der Fisch nicht.
+    /// Two cases in which the fish cannot tell the people apart and therefore
+    /// still lets anyone ask who writes at this table (the question limit per
+    /// guest applies):
+    /// - The table has no owner. Profiles from before 20 November 2026 are
+    ///   like that.
+    /// - The table belongs to an invited person whose ID is still missing.
+    ///   Whoever writes there is presumably that person; the fish cannot know.
     pub fn may_ask(&self, user: &str, channel: &str) -> bool {
         if self.ai_names.is_empty() {
             return false;
         }
-        // Nur an einem Tisch, an den dieser Fisch schreibt: sonst könnte der
-        // Fragende die Antwort dort nie lesen.
+        // Only at a table this fish writes to: otherwise the one asking could
+        // never read the answer there.
         if !self.seat_of(channel).is_some_and(|seat| seat.served) {
             return false;
         }
@@ -699,7 +704,7 @@ impl Config {
         if user == self.host || self.people.get(user).is_some_and(|person| person.invited) {
             return true;
         }
-        // Die Kennung, die fehlen kann, ist die an der Tür dieses Tisches.
+        // The ID that can be missing is the one at the door of this table.
         let door = self.door_of(channel).unwrap_or(self.door);
         match self.owner_of(channel) {
             None => true,
@@ -709,17 +714,17 @@ impl Config {
         }
     }
 
-    /// Gäbe dieser Fisch an die KI, was dieser Mensch an diesem Kanal schreibt?
+    /// Would this fish give the AI what this person writes at this channel?
     ///
-    /// Nur dann bittet er ihn dort um Zustimmung. Das ist der Fall, wenn er
-    /// im selben Raum einen anderen Tisch bedient (für den übersetzt er es)
-    /// oder wenn dieser Mensch hier die KI ansprechen darf (dann kann eine
-    /// Frage an sie gehen, siehe [`Config::may_ask`]).
+    /// Only then does it ask them for consent there. That is the case when it
+    /// serves another table in the same room (for that one it translates it)
+    /// or when this person may address the AI here (then a question can go to
+    /// it, see [`Config::may_ask`]).
     ///
-    /// Warum nicht einfach an jedem Tisch: bringt jeder seinen eigenen Fisch
-    /// mit, bedient jeder Fisch nur den Tisch seines Gastgebers. Wer dort als
-    /// Gast schreibt, bekäme sonst von diesem Fisch eine Bitte um Zustimmung
-    /// für eine KI, die von ihm nie ein Wort liest.
+    /// Why not simply at every table: if everyone brings their own fish, each
+    /// fish serves only its host's table. Whoever writes there as a guest
+    /// would otherwise get from this fish a request for consent for an AI
+    /// that never reads a word of theirs.
     pub fn sends_to_ai(&self, channel: &str, user: &str) -> bool {
         let Some(room) = self.room_index(channel).map(|n| &self.rooms[n]) else { return false };
         room.seats.iter().any(|seat| seat.served && seat.channel != channel)
@@ -727,17 +732,18 @@ impl Config {
     }
 }
 
-/// Was an einem Tisch gilt. Hat er einen Besitzer, gehen dessen Angaben vor:
-/// seine Muttersprache vor der Sprache des Platzes, seine unübersetzten
-/// Sprachen vor denen des Raums, seine Anrede vor der des Platzes.
+/// What applies at a table. If it has an owner, the owner's details take
+/// precedence: their mother tongue over the language of the seat, their
+/// untranslated languages over those of the room, their form of address over
+/// that of the seat.
 ///
-/// Bedient wird ein Tisch,
-/// - wenn er keinen Besitzer hat (so laufen Profile von vor dem 20.11.2026
-///   unverändert weiter),
-/// - wenn er dem Gastgeber gehört,
-/// - oder wenn sein Besitzer eingeladen ist.
+/// A table is served
+/// - if it has no owner (that is how profiles from before 20 November 2026
+///   keep running unchanged),
+/// - if it belongs to the host,
+/// - or if its owner is invited.
 ///
-/// Für alle anderen Tische übersetzt der Fisch ihres Besitzers.
+/// For all other tables, their owner's fish translates.
 fn at_the_table(
     channel: &str,
     lang: &str,
@@ -746,8 +752,8 @@ fn at_the_table(
     host: &str,
     people: &BTreeMap<String, Person>,
 ) -> Seat {
-    // Der Besitzer muss nicht unter `[[person]]` stehen. Dann ist über ihn
-    // nichts bekannt: es bleibt bei Platz und Raum, und eingeladen ist er nicht.
+    // The owner does not have to be under `[[person]]`. Then nothing is known
+    // about them: seat and room stay as they are, and they are not invited.
     let person = owner.and_then(|id| people.get(id));
     let served = match owner {
         None => true,
@@ -756,31 +762,32 @@ fn at_the_table(
     Seat {
         channel: channel.to_owned(),
         lang: person.and_then(|p| p.lang.clone()).unwrap_or_else(|| lang.to_owned()),
-        // Die Angabe des Platzes bleibt stehen: sie gilt weiter für den, der
-        // hier schreibt und selbst keinen Eintrag hat (Person vor Platz).
+        // What is given for the seat stays: it still applies to whoever writes
+        // here and has no entry of their own (person before seat).
         gender,
-        // Gelesen wird am Tisch vom Besitzer. Kennt die Tür seine Anrede
-        // nicht, fällt die Raum-Logik auf die des Platzes zurück.
+        // At the table it is the owner who reads. If the door does not know
+        // their form of address, the room logic falls back on that of the seat.
         reader_gender: person.and_then(|p| p.gender),
-        // Wie der Besitzer angesprochen wird, gilt für das, was er hier liest.
+        // How the owner is addressed applies to what they read here.
         reader_formality: person.and_then(|p| p.formality),
         neutral: person.and_then(|p| p.neutral.clone()),
         served,
     }
 }
 
-/// Eine Liste von Sprachen, wie ein Mensch sie eintippt: Leerraum weg, leere
-/// Einträge weg. Die Reihenfolge bleibt.
+/// A list of languages as a person types it: whitespace removed, empty
+/// entries removed. The order stays.
 fn clean_langs(langs: Vec<String>) -> Vec<String> {
     langs.into_iter().map(|l| l.trim().to_owned()).filter(|l| !l.is_empty()).collect()
 }
 
-/// Liest die Rufnamen der KI.
+/// Reads the call names of the AI.
 ///
-/// - Fehlt der Wert, ist die Liste leer oder steht dort ein einzelner leerer
-///   Text, dann ist die KI nicht ansprechbar. So war es von Anfang an.
-/// - Ein leerer Eintrag in einer Liste wird laut abgelehnt: wer eine Liste
-///   schreibt, meint jeden Eintrag, und ein leerer ist ein Versehen.
+/// - If the value is missing, the list is empty or there is a single empty
+///   text, then the AI cannot be addressed. That is how it was from the
+///   beginning.
+/// - An empty entry in a list is refused aloud: whoever writes a list means
+///   every entry, and an empty one is an oversight.
 fn read_names(raw: Option<RawNames>) -> Result<Vec<String>, String> {
     match raw {
         None => Ok(Vec::new()),
@@ -802,10 +809,10 @@ fn read_names(raw: Option<RawNames>) -> Result<Vec<String>, String> {
     }
 }
 
-/// Liest die Angabe zum grammatischen Geschlecht eines Platzes oder einer
-/// Person. Erlaubt sind "female" und "male"; alles andere wird laut abgelehnt,
-/// damit ein Tippfehler nicht still zu „keine Angabe" wird. `whose` nennt in
-/// der Fehlermeldung die Stelle, etwa "channel 222" oder "person 777".
+/// Reads what is given for the grammatical gender of a seat or a person.
+/// Allowed are "female" and "male"; everything else is refused aloud, so
+/// that a typo does not silently become "not given". `whose` names the place
+/// in the error message, for example "channel 222" or "person 777".
 fn read_gender(value: Option<&str>, whose: &str) -> Result<Option<Gender>, String> {
     let Some(value) = value else { return Ok(None) };
     match value.trim().to_ascii_lowercase().as_str() {
@@ -817,11 +824,10 @@ fn read_gender(value: Option<&str>, whose: &str) -> Result<Option<Gender>, Strin
     }
 }
 
-/// Liest die Angabe, wie ein Mensch angesprochen wird. Erlaubt sind
-/// "familiar" und "respectful". Fehlt sie, ist sie leer oder steht dort
-/// "unknown", wie die Maske die Vorgabe nennt, ist die Anrede unbekannt. Alles
-/// andere wird laut abgelehnt, damit ein Tippfehler nicht still zu „keine
-/// Angabe" wird.
+/// Reads how a person is addressed. Allowed are "familiar" and "respectful".
+/// If it is missing, empty or says "unknown", as the window calls the
+/// default, the form of address is unknown. Everything else is refused
+/// aloud, so that a typo does not silently become "not given".
 fn read_formality(value: Option<&str>, whose: &str) -> Result<Option<Formality>, String> {
     let Some(value) = filled(value) else { return Ok(None) };
     match value.to_ascii_lowercase().as_str() {
@@ -835,21 +841,20 @@ fn read_formality(value: Option<&str>, whose: &str) -> Result<Option<Formality>,
     }
 }
 
-/// Ein eingetragener Text ohne Leerraum drumherum; ein leerer gilt als keiner.
+/// An entered text without whitespace around it; an empty one counts as none.
 fn filled(value: Option<&str>) -> Option<&str> {
     value.map(str::trim).filter(|v| !v.is_empty())
 }
 
-/// Sieht dieser Text aus wie eine Kennung, also nur Ziffern?
+/// Does this text look like an ID, that is, digits only?
 fn is_id(value: &str) -> bool {
     !value.is_empty() && value.chars().all(|c| c.is_ascii_digit())
 }
 
-/// Liest den Namen, den der Gastgeber einem Menschen gibt. Ein leerer gilt
-/// als keiner.
+/// Reads the name the host gives a person. An empty one counts as none.
 ///
-/// Ein Name aus lauter Ziffern wird abgelehnt: an `host` und `owner` wäre er
-/// von einer Kennung nicht zu unterscheiden.
+/// A name made of digits only is refused: at `host` and `owner` it could not
+/// be told apart from an ID.
 fn read_person_name(value: Option<&str>) -> Result<Option<String>, String> {
     let Some(name) = filled(value) else { return Ok(None) };
     if is_id(name) {
@@ -858,22 +863,22 @@ fn read_person_name(value: Option<&str>) -> Result<Option<String>, String> {
              an id"
         ));
     }
-    // Dasselbe für die Kennung an der Matrix-Tür: sie beginnt mit `@`.
+    // The same for the ID at the Matrix door: it starts with `@`.
     if name.starts_with('@') {
         return Err(format!(
             "configuration: the name {name:?} starts with @; that would be taken for a Matrix id"
         ));
     }
-    // In einer Zeile: der Name steht in Listen und Auswahlfeldern der Maske.
+    // On one line: the name appears in lists and selection fields of the window.
     Ok(Some(name.split_whitespace().collect::<Vec<_>>().join(" ")))
 }
 
-/// Auf wen `host` oder `owner` zeigt: der Schlüssel des Menschen.
+/// Whom `host` or `owner` points at: the key of the person.
 ///
-/// Eine Kennung an einer Tür des Profils gilt, wie von Anfang an die Ziffern
-/// von Discord; dieser Mensch muss nicht unter `[[person]]` stehen. Steht er
-/// dort, zeigt die Kennung auf seinen Schlüssel. Alles andere ist ein Name
-/// und muss dort stehen, sonst wäre ein Tippfehler ein Tisch für niemanden.
+/// An ID at a door of the profile is valid, as Discord's digits were from
+/// the beginning; this person does not have to be under `[[person]]`. If
+/// they are there, the ID points at their key. Everything else is a name and
+/// must be there, otherwise a typo would be a table for nobody.
 fn points_at(
     value: &str,
     field: &str,
@@ -895,14 +900,14 @@ fn points_at(
     })
 }
 
-/// Eine Aufzählung über die Türen eines Profils, für Meldungen: bei einer Tür
-/// nur ihr Wort, bei mehreren mit „or" dazwischen.
+/// An enumeration over the doors of a profile, for messages: with one door
+/// only its word, with several with "or" in between.
 fn one_of(doors: &[Door], word: impl Fn(Door) -> String) -> String {
     doors.iter().map(|door| word(*door)).collect::<Vec<_>>().join(" or ")
 }
 
-/// Die Kennung eines Menschen bei Matrix: `@name:server`. Geprüft wird die
-/// Form, nicht, ob es das Konto gibt.
+/// The ID of a person at Matrix: `@name:server`. The form is checked, not
+/// whether the account exists.
 fn matrix_user_id(value: &str, field: &str) -> Result<String, String> {
     let value = value.trim();
     let shaped = value
@@ -918,10 +923,9 @@ fn matrix_user_id(value: &str, field: &str) -> Result<String, String> {
     }
 }
 
-/// Die Kennung eines Raums bei Matrix: sie beginnt mit `!`. Neuere Räume
-/// tragen dahinter keinen Servernamen mehr, deshalb wird keiner verlangt. Ein
-/// Alias (`#name:server`) ist keine Kennung: er kann morgen auf einen anderen
-/// Raum zeigen.
+/// The ID of a room at Matrix: it starts with `!`. Newer rooms no longer
+/// carry a server name after it, so none is required. An alias
+/// (`#name:server`) is not an ID: tomorrow it can point at another room.
 fn matrix_room_id(value: &str, field: &str) -> Result<String, String> {
     let value = value.trim();
     if value.len() > 1 && value.starts_with('!') && !value.chars().any(char::is_whitespace) {
@@ -934,7 +938,7 @@ fn matrix_room_id(value: &str, field: &str) -> Result<String, String> {
     }
 }
 
-/// Discord-Kennungen sind Zahlen. Ein Kanalname wie "#general" ist keine.
+/// Discord IDs are numbers. A channel name like "#general" is not one.
 fn discord_id(value: &str, field: &str) -> Result<String, String> {
     let value = value.trim();
     match value.parse::<u64>() {

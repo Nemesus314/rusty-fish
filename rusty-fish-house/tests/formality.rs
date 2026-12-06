@@ -1,15 +1,15 @@
-//! Die Anrede eines Menschen im Profil: vertraut, respektvoll oder, ohne
-//! Angabe, wie im Original. Keine Tür, kein Netz.
+//! The form of address of a person in the profile: familiar, respectful or,
+//! when nothing is given, as in the original. No door, no network.
 //!
-//! Seit dem 23.11.2026. Nemesus an dem Tag: „in Korea redest du ja anders mit
-//! einer älteren Person als mit einer jüngeren."
+//! Since 23 November 2026. Nemesus on that day (translated from German): "in
+//! Korea you do talk differently to an older person than to a younger one."
 
 use rusty_fish_house::config::Config;
 use rusty_fish_house::document::Document;
 use rusty_fish_room::Formality;
 
-/// Der Gastgeber liest Deutsch, seine Eingeladene Koreanisch; sie wird
-/// respektvoll angesprochen.
+/// The host reads German, the host's invited guest Korean; she is addressed
+/// respectfully.
 const PROFILE: &str = r#"
 model = "some-model"
 host = "nemo"
@@ -45,8 +45,8 @@ fn a_person_can_be_addressed_respectfully_or_in_the_familiar_way() {
 
     let familiar = PROFILE.replace("\"respectful\"", "\"Familiar\"");
     assert_eq!(Config::parse(&familiar).unwrap().people["7"].formality, Some(Formality::Familiar));
-    // Ein leerer Eintrag heißt wie ein fehlender, und das Wort der Maske für
-    // die Vorgabe auch: unbekannt.
+    // An empty entry means the same as a missing one, and so does the window's
+    // word for the default: unknown.
     for unknown in ["", "unknown", "Unknown"] {
         let text = PROFILE.replace("\"respectful\"", &format!("\"{unknown}\""));
         assert_eq!(Config::parse(&text).unwrap().people["7"].formality, None, "{unknown:?}");
@@ -57,9 +57,9 @@ fn a_person_can_be_addressed_respectfully_or_in_the_familiar_way() {
 fn it_goes_with_what_the_person_reads_at_their_own_table() {
     let c = Config::parse(PROFILE).unwrap();
     assert_eq!(c.seat_of("222").unwrap().reader_formality, Some(Formality::Respectful));
-    // Am Tisch des Gastgebers gilt, was für ihn eingetragen ist: nichts.
+    // At the host's table what is entered for the host applies: nothing.
     assert_eq!(c.seat_of("111").unwrap().reader_formality, None);
-    // Ein Tisch ohne Besitzer hat keine Anrede.
+    // A table without an owner has no form of address.
     let nobody = PROFILE.replace("  owner = \"mina\"\n", "");
     assert_eq!(Config::parse(&nobody).unwrap().seat_of("222").unwrap().reader_formality, None);
 }
@@ -86,12 +86,12 @@ fn it_survives_the_trip_through_the_form() {
     assert_eq!(toml.matches("formality = ").count(), 1, "written only where it is set: {toml}");
     assert!(toml.contains("formality = \"respectful\""));
 
-    // Das Dokument nennt das Feld nur, wo es gesetzt ist: eine ältere Maske,
-    // die es nicht kennt, liest ein Profil ohne Anrede weiter.
+    // The document names the field only where it is set: an older window
+    // that does not know it still reads a profile without a form of address.
     let json = serde_json::to_string(&Document::from(&c)).unwrap();
     assert_eq!(json.matches("\"formality\"").count(), 1, "got {json}");
 
-    // Eine Maske kann es setzen, und ein Dokument ohne das Feld gilt wie bisher.
+    // A window can set it, and a document without the field counts as before.
     let from_form = r#"{
         "model": "m", "host": "100",
         "rooms": [{"seats": [

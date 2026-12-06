@@ -1,9 +1,9 @@
-//! Tests zu den Namen, die der Gastgeber Menschen im Profil gibt, und zur
-//! Tür, die ein Tisch nennt. Kein Netz.
+//! Tests for the names the host gives people in the profile, and for the
+//! door a table names. No network.
 //!
-//! Nemesus am 21.11.2026: „Die Namen, die ich vergebe, gehören in der Windows
-//! Version auf jeden Fall in die Maske. So kann man sofort sehen, für wen man
-//! die Tische gebaut hat."
+//! Nemesus on 21 November 2026 (translated from German): "The names I give
+//! definitely belong in the window in the Windows version. That way one can
+//! see at once whom the tables were built for."
 
 use rusty_fish_house::config::Config;
 use rusty_fish_house::document::{DocPerson, Document};
@@ -11,7 +11,7 @@ use rusty_fish_house::invite::{Due, due};
 use rusty_fish_room::Gender;
 use std::collections::BTreeSet;
 
-/// Zwei Tische, zwei Menschen mit Namen. `robin` steht, wie er übergeben wird.
+/// Two tables, two people with names. `robin` is put in as it is passed.
 fn named(robin: &str) -> String {
     format!(
         r#"
@@ -49,18 +49,18 @@ fn refused(text: &str, expect: &str) {
     assert!(err.contains(expect), "expected {expect:?} in: {err}");
 }
 
-// --- Namen statt Zahlen --------------------------------------------------------
+// --- Names instead of numbers --------------------------------------------------
 
 #[test]
 fn host_and_owner_point_at_people_by_the_names_the_host_gave() {
     let c = Config::parse(&named(ROBIN)).unwrap();
-    // An der Tür zählt weiter die Kennung.
+    // At the door the ID still counts.
     assert_eq!(c.host, "100");
     assert_eq!(c.host_written, "nemo");
     assert_eq!(c.owner_of("111"), Some("100"));
     assert_eq!(c.owner_of("222"), Some("7"));
     assert_eq!(c.name_of("7"), Some("robin"));
-    // Was über den Menschen eingetragen ist, gilt an seinem Tisch und für ihn.
+    // What is entered about the person applies at their table and for them.
     assert_eq!(c.lang_of("222"), Some("Russian"));
     assert_eq!(c.gender_of("7"), Some(Gender::Female));
     assert!(c.serves("111") && c.serves("222"));
@@ -71,22 +71,22 @@ fn a_table_can_be_built_for_someone_whose_id_is_not_known_yet() {
     let c = Config::parse(&named(ROBIN_WITHOUT_ID)).unwrap();
     assert_eq!(c.owner_of("222"), Some("robin"));
     assert_eq!(c.people["robin"].discord, None);
-    // Sprache und Einladung gelten schon.
+    // Language and invitation already apply.
     assert_eq!(c.lang_of("222"), Some("Russian"));
     assert!(c.serves("222"));
-    // Die Mitteilung zur Einladung geht an den Tisch; dafür braucht es keine Kennung.
+    // The announcement of the invitation goes to the table; that needs no ID.
     let (now, _) = due(&c, &BTreeSet::new());
     assert_eq!(now, [Due { person: "robin".to_owned(), channel: "222".to_owned() }]);
 }
 
 #[test]
 fn getting_an_id_later_does_not_announce_the_invitation_a_second_time() {
-    // Benachrichtigt wurde unter dem Namen, als es noch keine Kennung gab.
+    // Notified under the name, when there was no ID yet.
     let told: BTreeSet<String> = ["robin".to_owned()].into();
     let c = Config::parse(&named(ROBIN)).unwrap();
     let (now, kept) = due(&c, &told);
     assert!(now.is_empty(), "got {now:?}");
-    // Von jetzt an gemerkt unter der Kennung.
+    // From now on remembered under the ID.
     assert_eq!(kept, ["7".to_owned()].into());
 }
 
@@ -133,10 +133,10 @@ invited = true
 
 #[test]
 fn what_would_be_ambiguous_or_about_nobody_is_refused() {
-    // Ein Name, den es nicht gibt, wäre ein Tisch für niemanden.
+    // A name that does not exist would be a table for nobody.
     refused(&named(ROBIN).replace("owner = \"robin\"", "owner = \"robn\""), "owner");
     refused(&named(ROBIN).replace("host = \"nemo\"", "host = \"captain\""), "host");
-    // Ein Name aus Ziffern wäre von einer Kennung nicht zu unterscheiden.
+    // A name made of digits could not be told apart from an ID.
     refused(&named("name = \"1234\"\ndiscord = \"7\""), "digits only");
     refused(&named("name = \"nemo\"\ndiscord = \"7\""), "used for two people");
     refused(&named("lang = \"Russian\""), "needs a `name` or a `discord` id");
@@ -157,26 +157,26 @@ fn a_name_is_kept_in_one_line_and_found_again_however_it_was_spaced() {
     assert_eq!(c.owner_of("222"), Some("7"));
 }
 
-// --- Mehrere Profile in einem Fisch ---------------------------------------------
+// --- Several profiles in one fish -----------------------------------------------
 
 #[test]
 fn two_profiles_may_run_together_only_if_no_channel_belongs_to_both() {
     let tea = Config::parse(&named(ROBIN)).unwrap();
-    // Dieselben Menschen, andere Kanäle: das geht nebeneinander.
+    // The same people, other channels: that works side by side.
     let probe = named(ROBIN).replace("\"111\"", "\"333\"").replace("\"222\"", "\"444\"");
     let probe = Config::parse(&probe).unwrap();
     assert_eq!(tea.shared_channel(&probe), None);
     assert_eq!(probe.shared_channel(&tea), None);
 
-    // Ein Kanal in beiden: jede Nachricht dort würde doppelt übersetzt.
+    // A channel in both: every message there would be translated twice.
     let overlap = Config::parse(&named(ROBIN).replace("\"111\"", "\"333\"")).unwrap();
     assert_eq!(tea.shared_channel(&overlap), Some("222"));
     assert_eq!(overlap.shared_channel(&tea), Some("222"));
-    // Ein Profil überschneidet sich mit sich selbst.
+    // A profile overlaps with itself.
     assert!(tea.shared_channel(&tea).is_some());
 }
 
-// --- Das Dokument für die Maske -----------------------------------------------
+// --- The document for the window ----------------------------------------------
 
 #[test]
 fn the_mask_gets_the_names_and_the_file_keeps_them() {
@@ -188,13 +188,13 @@ fn the_mask_gets_the_names_and_the_file_keeps_them() {
     assert_eq!(doc.people[1].name.as_deref(), Some("robin"));
     assert_eq!(doc.people[1].discord.as_deref(), Some("7"));
 
-    // Gespeichert und wieder gelesen ist es dasselbe Profil.
+    // Saved and read again it is the same profile.
     let (toml, again) = doc.check().unwrap();
     assert_eq!(again, config);
     for line in ["host = \"nemo\"", "name = \"robin\"", "discord = \"7\"", "owner = \"robin\""] {
         assert!(toml.contains(line), "the file must say {line:?}:\n{toml}");
     }
-    // Der Tisch nennt seine Tür.
+    // The table names its door.
     assert!(toml.contains("  discord = \"222\""), "got:\n{toml}");
     assert!(!toml.contains("channel ="), "the old word is no longer written:\n{toml}");
 }
@@ -229,7 +229,7 @@ fn a_form_may_still_say_id_and_must_not_name_a_door_that_is_not_built() {
     assert_eq!(doc.rooms[0].seats[0].door, "discord", "without a door, Discord is meant");
     doc.check().unwrap();
 
-    // Bis zum 22.11.2026 stand hier "matrix"; seitdem ist diese Tür gebaut.
+    // Until 22 November 2026 this said "matrix"; since then that door is built.
     let mut elsewhere = doc.clone();
     elsewhere.rooms[0].seats[1].door = "signal".to_owned();
     let err = elsewhere.check().unwrap_err();

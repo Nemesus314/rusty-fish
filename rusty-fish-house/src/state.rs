@@ -1,7 +1,7 @@
-//! Was die Tür über Neustarts hinweg wissen muss: wer zugestimmt hat und bis
-//! wohin jeder Kanal schon verarbeitet ist. Eine kleine JSON-Datei.
+//! What the door must know across restarts: who has consented and up to
+//! where each channel is already processed. A small JSON file.
 //!
-//! Keine Nachrichtentexte: der Fisch speichert kein Gespräch.
+//! No message texts: the fish saves no conversation.
 
 use rusty_fish_room::Tally;
 use serde::{Deserialize, Serialize};
@@ -17,44 +17,44 @@ pub struct Store {
     consented: BTreeSet<String>,
     #[serde(default)]
     last_seen: BTreeMap<String, u64>,
-    /// Das Kontingent des laufenden Tages: Datum, verbrauchte Tokens, Fragen
-    /// je Gast. Kennungen und Zahlen, kein Text.
+    /// The budget of the current day: date, tokens used, questions per guest.
+    /// IDs and numbers, no text.
     #[serde(default)]
     day: String,
     #[serde(default)]
     translation_tokens: u64,
     #[serde(default)]
     questions: BTreeMap<String, u32>,
-    /// Was der Gastgeber heute nachgelegt hat, und ob er über die laufende
-    /// Erschöpfung schon benachrichtigt ist.
+    /// What the host has added today, and whether the host has already been
+    /// notified about the current exhaustion.
     #[serde(default)]
     raised_tokens: u64,
     #[serde(default)]
     host_notified: bool,
-    /// Wem der Fisch schon mitgeteilt hat, dass er eingeladen ist. Nur die
-    /// Kennungen, damit die Mitteilung nach einem Neustart nicht erneut kommt.
+    /// Whom the fish has already told that they are invited. Only the IDs, so
+    /// that the announcement does not come again after a restart.
     ///
-    /// Leer wird das Feld nicht geschrieben: solange niemand eingeladen
-    /// wurde, sieht die Datei aus wie vor dem 20.11.2026, und ein älteres
-    /// Programm, das unbekannte Felder ablehnt, liest sie weiter.
+    /// When empty the field is not written: as long as nobody has been
+    /// invited, the file looks as it did before 20 November 2026, and an older
+    /// program that refuses unknown fields still reads it.
     #[serde(default, skip_serializing_if = "BTreeSet::is_empty")]
     invited_told: BTreeSet<String>,
-    /// Welchem KI-Dienst jemand zugestimmt hat, nach Kennung: der Name des
-    /// Dienstes, so wie die Bitte um Zustimmung ihn nannte.
+    /// Which AI service someone has consented to, by ID: the name of the
+    /// service as the request for consent named it.
     ///
-    /// Seit dem 21.11.2026. Die Bitte sagt, wohin die Sätze gehen; wechselt
-    /// der Gastgeber den Dienst, gilt die Zustimmung dem neuen nicht.
+    /// Since 21 November 2026. The request says where the sentences go; if the
+    /// host changes the service, the consent does not apply to the new one.
     ///
-    /// Wer in `consented` steht, aber nicht hier, hat zugestimmt, bevor der
-    /// Dienst gemerkt wurde (siehe [`Store::settle_service`]). Leer wird das
-    /// Feld nicht geschrieben, aus demselben Grund wie `invited_told`.
+    /// Whoever is in `consented` but not here consented before the service was
+    /// noted (see [`Store::settle_service`]). When empty the field is not
+    /// written, for the same reason as `invited_told`.
     #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
     consented_for: BTreeMap<String, String>,
 }
 
 impl Store {
-    /// Öffnet die Datei. Fehlt sie, beginnt der Fisch leer. Ist sie
-    /// beschädigt, scheitert er laut, statt Zustimmungen still zu vergessen.
+    /// Opens the file. If it is missing, the fish starts empty. If it is
+    /// damaged, the fish fails aloud instead of silently forgetting consents.
     pub fn open(path: &Path) -> Result<Store, String> {
         let mut store = if path.exists() {
             let raw = std::fs::read_to_string(path)
@@ -68,57 +68,57 @@ impl Store {
         Ok(store)
     }
 
-    /// Hat dieser Mensch zugestimmt, dass dieser KI-Dienst seine Sätze liest?
+    /// Has this person consented to this AI service reading their sentences?
     ///
-    /// Eine Zustimmung, zu der kein Dienst gemerkt ist, gilt: sie stammt von
-    /// vor dem 21.11.2026.
+    /// A consent for which no service is noted is valid: it dates from
+    /// before 21 November 2026.
     pub fn has_consented(&self, user: &str, service: &str) -> bool {
         self.consented.contains(user)
             && self.consented_for.get(user).is_none_or(|agreed| agreed == service)
     }
 
-    /// Dieser Mensch stimmt diesem KI-Dienst zu. Eine frühere Zustimmung zu
-    /// einem anderen Dienst ist damit ersetzt: gemerkt wird ein Dienst je Mensch.
+    /// This person consents to this AI service. An earlier consent to another
+    /// service is replaced by that: one service is noted per person.
     pub fn consent(&mut self, user: &str, service: &str) {
         self.consented.insert(user.to_owned());
         self.consented_for.insert(user.to_owned(), service.to_owned());
     }
 
-    /// Trägt zu einer Zustimmung ohne gemerkten Dienst den Dienst nach, der
-    /// jetzt läuft. Wer nicht zugestimmt hat oder schon einen Dienst trägt,
-    /// bleibt, wie er ist.
+    /// Adds to a consent without a noted service the service that is
+    /// running now. Whoever has not consented or already carries a service
+    /// stays as they are.
     ///
-    /// Benannte Grenze: welchem Dienst so jemand damals wirklich zugestimmt
-    /// hat, weiß der Fisch nicht. Er nimmt den ersten, mit dem er diesen
-    /// Menschen nach dem 21.11.2026 schreiben sieht.
+    /// Named limit: which service such a person really consented to back then,
+    /// the fish does not know. It takes the first one with which it sees this
+    /// person write after 21 November 2026.
     pub fn settle_service(&mut self, user: &str, service: &str) {
         if self.consented.contains(user) && !self.consented_for.contains_key(user) {
             self.consented_for.insert(user.to_owned(), service.to_owned());
         }
     }
 
-    /// Letzte verarbeitete Nachricht dieses Kanals.
+    /// Last processed message of this channel.
     pub fn seen(&self, channel: &str) -> Option<u64> {
         self.last_seen.get(channel).copied()
     }
 
-    /// Merkt sich eine verarbeitete Nachricht. Geht nie rückwärts.
+    /// Remembers a processed message. Never goes backwards.
     pub fn saw(&mut self, channel: &str, message: u64) {
         let seen = self.last_seen.entry(channel.to_owned()).or_insert(0);
         *seen = (*seen).max(message);
     }
 
-    /// Wem die Einladung schon mitgeteilt wurde.
+    /// Who has already been told of the invitation.
     pub fn told(&self) -> &BTreeSet<String> {
         &self.invited_told
     }
 
-    /// Ersetzt die Liste derer, denen die Einladung mitgeteilt wurde.
+    /// Replaces the list of those who were told of the invitation.
     pub fn set_told(&mut self, told: BTreeSet<String>) {
         self.invited_told = told;
     }
 
-    /// Der Tageszähler, so wie er zuletzt gespeichert wurde.
+    /// The day's counter as it was last saved.
     pub fn tally(&self) -> Tally {
         Tally {
             day: self.day.clone(),
@@ -129,7 +129,7 @@ impl Store {
         }
     }
 
-    /// Übernimmt den Tageszähler, damit er einen Neustart überlebt.
+    /// Takes over the day's counter so that it survives a restart.
     pub fn set_tally(&mut self, tally: &Tally) {
         self.day = tally.day.clone();
         self.translation_tokens = tally.translation_tokens;
@@ -138,8 +138,8 @@ impl Store {
         self.host_notified = tally.host_notified;
     }
 
-    /// Schreibt die Datei so, dass ein Absturz mittendrin sie nicht zerstört:
-    /// erst daneben schreiben, dann umbenennen.
+    /// Writes the file in such a way that a crash in the middle does not
+    /// destroy it: first write next to it, then rename.
     pub fn save(&self) -> Result<(), String> {
         let json = serde_json::to_string_pretty(self)
             .map_err(|e| format!("cannot write the state: {e}"))?;

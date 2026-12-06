@@ -1,8 +1,8 @@
-//! Tests des Ablaufs einer Nachricht: von der Ankunft bis zu dem, was eine
-//! Tür abzusetzen hat. Keine Tür, kein Netz.
+//! Tests of the course of a message: from its arrival to what a door has to
+//! deliver. No door, no network.
 //!
-//! Bis zum 21.11.2026 stand dieser Ablauf in der Discord-Tür und war nur von
-//! Hand in Discord gemessen.
+//! Until 21 November 2026 this course was in the Discord door and was only
+//! measured by hand in Discord.
 
 use rusty_fish_core::{Model, ModelError, Prompt, Reply};
 use rusty_fish_house::config::Config;
@@ -22,8 +22,8 @@ use std::task::{Context, Poll, Waker};
 const SERVICE: &str = "ai.example";
 const TODAY: &str = "2026-11-21";
 
-/// Attrappe einer KI: antwortet sofort, immer dasselbe, und merkt sich,
-/// was sie gefragt wurde.
+/// Fake of an AI: answers at once, always the same, and remembers what it
+/// was asked.
 struct Fake {
     reply: Result<String, String>,
     tokens: Option<u64>,
@@ -43,7 +43,7 @@ impl Fake {
         self.asked.lock().unwrap().len()
     }
 
-    /// Alles, was die KI je zu lesen bekam, in einem Stück.
+    /// Everything the AI ever got to read, in one piece.
     fn everything_read(&self) -> String {
         self.asked.lock().unwrap().iter().map(|p| format!("{}\n{}\n", p.system, p.user)).collect()
     }
@@ -68,8 +68,8 @@ fn now<F: Future>(f: F) -> F::Output {
     }
 }
 
-/// Zwei Tische: der Gastgeber (100) liest Deutsch an 111, sein Gast (7)
-/// liest an 222 in `guest_lang`.
+/// Two tables: the host (100) reads German at 111, the host's guest (7)
+/// reads at 222 in `guest_lang`.
 fn settings(guest_lang: &str, limit: u64) -> Config {
     Config::parse(&format!(
         r#"
@@ -99,7 +99,8 @@ invited = true
     .unwrap()
 }
 
-/// Ein eigener Ordner je Test, damit sie einander nicht in die Datei schreiben.
+/// A folder of its own per test, so that they do not write into each
+/// other's file.
 fn state_file(test: &str) -> PathBuf {
     let dir = std::env::temp_dir().join(format!("rusty-fish-household-{}-{test}", std::process::id()));
     let _ = std::fs::remove_dir_all(&dir);
@@ -123,7 +124,7 @@ fn handle(house: &mut Household, fake: &Fake, config: &Config, msg: &Arrived<'_>
     now(house.message(fake, &terms(config), msg))
 }
 
-// --- Zustellen und die Lesemarke -----------------------------------------------
+// --- Delivering and the reading mark -------------------------------------------
 
 #[test]
 fn a_message_goes_to_the_other_table_and_moves_the_reading_mark() {
@@ -138,7 +139,7 @@ fn a_message_goes_to_the_other_table_and_moves_the_reading_mark() {
     assert_eq!(delivery.text, "TRANSLATED");
     assert_eq!(delivery.mark, Mark::Translated);
     assert_eq!(delivery.from, Sender::Writer);
-    // Der Gastgeber hat mit dem Start zugestimmt, und das Kontingent reicht.
+    // The host consented by starting, and the budget is enough.
     assert_eq!(steps.ask_consent, None);
     assert_eq!(steps.tell_host, None);
     assert_eq!(house.seen("111"), Some(5));
@@ -152,12 +153,12 @@ fn a_message_that_was_handled_is_not_handled_again() {
     let fake = Fake::new();
 
     assert!(handle(&mut house, &fake, &config, &from_host("eins", 5)).is_some());
-    // Nachholen und Live-Meldung überschneiden sich: dieselbe und eine ältere.
+    // Catching up and the live event overlap: the same one and an older one.
     assert_eq!(handle(&mut house, &fake, &config, &from_host("eins", 5)), None);
     assert_eq!(handle(&mut house, &fake, &config, &from_host("null", 4)), None);
     assert_eq!(fake.calls(), 1, "a second handling would be paid for a second time");
     assert_eq!(house.seen("111"), Some(5));
-    // Die Lesemarke gilt je Kanal.
+    // The reading mark is per channel.
     house.consent("7", SERVICE).unwrap();
     assert!(handle(&mut house, &fake, &config, &from_guest("раз", 3)).is_some());
 }
@@ -180,25 +181,25 @@ fn nothing_counts_as_read_until_the_door_says_save() {
     let path = state_file("save");
     let fake = Fake::new();
 
-    // Die Tür stürzt ab, bevor sie zugestellt und gespeichert hat.
+    // The door crashes before it has delivered and saved.
     let mut house = Household::open(&config, &path).unwrap();
     assert!(handle(&mut house, &fake, &config, &from_host("eins", 5)).is_some());
     drop(house);
 
-    // Der nächste Start weiß von nichts und verarbeitet die Nachricht noch einmal.
+    // The next start knows nothing and processes the message once more.
     let mut house = Household::open(&config, &path).unwrap();
     assert_eq!(house.seen("111"), None);
     assert!(handle(&mut house, &fake, &config, &from_host("eins", 5)).is_some());
     house.save().unwrap();
     drop(house);
 
-    // Nach dem Speichern gilt sie als gelesen.
+    // After saving it counts as read.
     let mut house = Household::open(&config, &path).unwrap();
     assert_eq!(house.seen("111"), Some(5));
     assert_eq!(handle(&mut house, &fake, &config, &from_host("eins", 5)), None);
 }
 
-// --- Die Zustimmung ------------------------------------------------------------
+// --- Consent -------------------------------------------------------------------
 
 #[test]
 fn a_guest_who_writes_on_without_agreeing_is_asked_again() {
@@ -208,17 +209,17 @@ fn a_guest_who_writes_on_without_agreeing_is_asked_again() {
 
     let first = handle(&mut house, &fake, &config, &from_guest("раз", 1)).unwrap();
     assert!(first.ask_consent.is_some());
-    // Solange die Bitte noch im Blick ist, kommt sie nicht wieder.
+    // As long as the request is still in sight, it does not come again.
     for mark in 2..=ASK_AGAIN_AFTER as u64 {
         let steps = handle(&mut house, &fake, &config, &from_guest("ещё", mark)).unwrap();
         assert_eq!(steps.ask_consent, None, "message {mark}");
     }
-    // Danach wieder, mit demselben Wortlaut.
+    // After that again, with the same wording.
     let again =
         handle(&mut house, &fake, &config, &from_guest("и ещё", ASK_AGAIN_AFTER as u64 + 1))
             .unwrap();
     assert_eq!(again.ask_consent, first.ask_consent);
-    // Und nicht gleich noch einmal.
+    // And not once more right away.
     let next =
         handle(&mut house, &fake, &config, &from_guest("и ещё", ASK_AGAIN_AFTER as u64 + 2))
             .unwrap();
@@ -233,7 +234,8 @@ fn what_others_write_also_pushes_the_request_out_of_sight() {
     let fake = Fake::new();
 
     assert!(handle(&mut house, &fake, &config, &from_guest("раз", 1)).unwrap().ask_consent.is_some());
-    // Der Gastgeber schreibt; seine Sätze erscheinen übersetzt am Tisch des Gasts.
+    // The host writes; the host's sentences appear translated at the guest's
+    // table.
     for mark in 1..ASK_AGAIN_AFTER as u64 {
         let steps = handle(&mut house, &fake, &config, &from_host("und noch etwas", mark));
         assert!(steps.is_some());
@@ -253,7 +255,8 @@ fn a_guest_is_asked_at_the_first_sentence_and_until_then_nothing_reaches_the_ai(
     assert_eq!(first.deliveries[0].channel, "111");
     assert_eq!(first.deliveries[0].text, "Привет", "delivered all the same, in the original");
     assert_eq!(first.deliveries[0].mark, Mark::Untranslated(Reason::NoConsent));
-    // Die Bitte steht fest im Programm, in der Sprache des Tisches, und nennt den Dienst.
+    // The request is fixed in the program, in the language of the table, and
+    // names the service.
     assert_eq!(first.ask_consent, Some(consent_text_in(Tongue::Russian, SERVICE)));
 
     let second = handle(&mut house, &fake, &config, &from_guest("Ты тут?", 2)).unwrap();
@@ -276,7 +279,7 @@ fn consent_is_stored_at_once_and_holds_after_a_restart() {
     assert_eq!(steps.ask_consent, None);
     drop(house);
 
-    // Ohne ein `save` der Tür: die Zustimmung hat sich selbst gespeichert.
+    // Without a `save` from the door: the consent has saved itself.
     let mut house = Household::open(&config, &path).unwrap();
     let steps = handle(&mut house, &fake, &config, &from_guest("Привет", 1)).unwrap();
     assert_eq!(steps.deliveries[0].mark, Mark::Translated);
@@ -291,7 +294,7 @@ fn at_a_table_in_a_fourth_language_the_ai_translates_the_request() {
 
     let steps = handle(&mut house, &fake, &config, &from_guest("Bonjour", 1)).unwrap();
     assert_eq!(steps.ask_consent.as_deref(), Some("TRANSLATED"));
-    // Übersetzt wurde die Bitte, nicht die Nachricht des Gasts.
+    // What was translated is the request, not the guest's message.
     assert_eq!(fake.calls(), 1);
     let read = fake.everything_read();
     assert!(read.contains(SERVICE), "the request names the service");
@@ -308,11 +311,11 @@ fn if_the_ai_fails_the_request_comes_in_english_rather_than_not_at_all() {
     assert_eq!(steps.ask_consent, Some(consent_text(SERVICE)));
 }
 
-// --- Das Kontingent und der Hinweis an den Gastgeber ------------------------------
+// --- The budget and the notice to the host ----------------------------------------
 
 #[test]
 fn the_host_hears_once_that_the_budget_is_used_up_and_can_raise_it() {
-    // Zehn Tokens am Tag, und jede Übersetzung kostet zehn.
+    // Ten tokens a day, and every translation costs ten.
     let config = settings("Russian", 10);
     let mut house = Household::open(&config, &state_file("budget")).unwrap();
     let fake = Fake::new();
@@ -321,7 +324,7 @@ fn the_host_hears_once_that_the_budget_is_used_up_and_can_raise_it() {
     assert_eq!(first.deliveries[0].mark, Mark::Translated);
     assert_eq!(first.tell_host, None);
 
-    // Das Gespräch geht weiter, unübersetzt und ehrlich markiert.
+    // The conversation goes on, untranslated and honestly marked.
     let second = handle(&mut house, &fake, &config, &from_host("zwei", 2)).unwrap();
     assert_eq!(second.deliveries[0].text, "zwei");
     match &second.deliveries[0].mark {
@@ -337,7 +340,7 @@ fn the_host_hears_once_that_the_budget_is_used_up_and_can_raise_it() {
     assert_eq!(third.tell_host, None, "once per exhaustion, not under every message");
     assert_eq!(fake.calls(), 1, "an empty budget means no call at all");
 
-    // Der Gastgeber erhöht. Ein zweiter Klick erhöht nicht noch einmal.
+    // The host raises. A second click does not raise once more.
     let (text, saved) = house.raise(&terms(&config));
     assert_eq!((text, saved), (raised_notice(20, 10), Ok(())));
     let (text, saved) = house.raise(&terms(&config));
@@ -346,7 +349,7 @@ fn the_host_hears_once_that_the_budget_is_used_up_and_can_raise_it() {
     let fourth = handle(&mut house, &fake, &config, &from_host("vier", 4)).unwrap();
     assert_eq!(fourth.deliveries[0].mark, Mark::Translated);
 
-    // Wieder leer: nach einer Erhöhung wird die neue Erschöpfung wieder gemeldet.
+    // Empty again: after a raise the new exhaustion is reported again.
     let fifth = handle(&mut house, &fake, &config, &from_host("fünf", 5)).unwrap();
     assert_eq!(fifth.tell_host.map(|n| n.text), Some(budget_notice(20, 10)));
 }
@@ -364,7 +367,7 @@ fn a_click_on_yesterdays_notice_finds_a_fresh_day_and_raises_nothing() {
     assert_eq!((text, saved), (nothing_to_raise(10, 10), Ok(())));
 }
 
-// --- Die Einladung ---------------------------------------------------------------
+// --- The invitation --------------------------------------------------------------
 
 #[test]
 fn an_invitation_stays_due_until_it_has_reached_the_guest() {
@@ -373,14 +376,14 @@ fn an_invitation_stays_due_until_it_has_reached_the_guest() {
     let mut house = Household::open(&config, &path).unwrap();
     let due = [Due { person: "7".to_owned(), channel: "222".to_owned() }];
 
-    // Die Tür konnte nicht zustellen: der nächste Versuch kommt wieder.
+    // The door could not deliver: the next attempt comes again.
     let pending = house.invitations(&config).expect("the guest is invited");
     assert_eq!(pending.due, due);
     house.invitations_told(pending, &[]).unwrap();
     let pending = house.invitations(&config).expect("not reached, so still due");
     assert_eq!(pending.due, due);
 
-    // Zugestellt: danach nie wieder, auch nicht nach einem Neustart.
+    // Delivered: after that never again, not even after a restart.
     house.invitations_told(pending, &["7".to_owned()]).unwrap();
     assert_eq!(house.invitations(&config), None);
     drop(house);
@@ -388,7 +391,7 @@ fn an_invitation_stays_due_until_it_has_reached_the_guest() {
     assert_eq!(house.invitations(&config), None);
 }
 
-// --- Die Zustimmung gilt einem KI-Dienst ---------------------------------------
+// --- Consent is given to one AI service ----------------------------------------
 
 #[test]
 fn consent_is_given_to_one_ai_service_and_a_new_one_asks_again() {
@@ -399,14 +402,15 @@ fn consent_is_given_to_one_ai_service_and_a_new_one_asks_again() {
     assert!(handle(&mut house, &fake, &config, &from_guest("раз", 1)).unwrap().ask_consent.is_none());
     assert_eq!(fake.calls(), 1);
 
-    // Der Gastgeber hat den Dienst gewechselt. Dem neuen hat der Gast nie zugestimmt.
+    // The host has changed the service. The guest never consented to the new
+    // one.
     let other = Terms { config: &config, service: "other.example", today: TODAY };
     let steps = now(house.message(&fake, &other, &from_guest("два", 2))).unwrap();
     assert_eq!(steps.deliveries[0].mark, Mark::Untranslated(Reason::NoConsent));
     assert_eq!(steps.ask_consent, Some(consent_text_in(Tongue::Russian, "other.example")));
     assert_eq!(fake.calls(), 1, "no word may reach a service the guest did not agree to");
 
-    // Nach der Zustimmung zum neuen Dienst geht es weiter.
+    // After consent to the new service it goes on.
     house.consent("7", "other.example").unwrap();
     let steps = now(house.message(&fake, &other, &from_guest("три", 3))).unwrap();
     assert_eq!(steps.deliveries[0].mark, Mark::Translated);
@@ -416,7 +420,8 @@ fn consent_is_given_to_one_ai_service_and_a_new_one_asks_again() {
 fn a_consent_from_before_services_were_noted_counts_for_the_service_then_in_use() {
     let config = settings("Russian", 100_000);
     let path = state_file("old-consent");
-    // So sah die Datei bis zum 21.11.2026 aus: wer, aber nicht wem.
+    // This is what the file looked like until 21 November 2026: who, but not
+    // to whom.
     std::fs::write(&path, r#"{"consented": ["7"], "last_seen": {}}"#).unwrap();
     let fake = Fake::new();
 
@@ -426,7 +431,7 @@ fn a_consent_from_before_services_were_noted_counts_for_the_service_then_in_use(
     house.save().unwrap();
     drop(house);
 
-    // Von da an ist der Dienst gemerkt, und ein Wechsel fragt neu.
+    // From then on the service is noted, and a change asks anew.
     let mut house = Household::open(&config, &path).unwrap();
     let other = Terms { config: &config, service: "other.example", today: TODAY };
     let steps = now(house.message(&fake, &other, &from_guest("два", 2))).unwrap();
@@ -434,7 +439,7 @@ fn a_consent_from_before_services_were_noted_counts_for_the_service_then_in_use(
     assert!(steps.ask_consent.is_some());
 }
 
-// --- Nachreichen nach der Zustimmung -------------------------------------------
+// --- Handing in after consent --------------------------------------------------
 
 #[test]
 fn what_a_guest_wrote_before_agreeing_is_handed_in_translated_after_the_click() {
@@ -442,15 +447,16 @@ fn what_a_guest_wrote_before_agreeing_is_handed_in_translated_after_the_click() 
     let mut house = Household::open(&config, &state_file("held")).unwrap();
     let fake = Fake::new();
 
-    // Der Gast schreibt, bevor er zugestimmt hat: es kommt unübersetzt an.
+    // The guest writes before consenting: it arrives untranslated.
     let first = handle(&mut house, &fake, &config, &from_guest("Привет", 1)).unwrap();
     assert_eq!(first.deliveries[0].mark, Mark::Untranslated(Reason::NoConsent));
     assert_eq!(fake.calls(), 0);
-    // Vor dem Klick wird nichts nachgereicht, und nichts geht an die KI.
+    // Before the click nothing is handed in, and nothing goes to the AI.
     assert!(now(house.held_back(&fake, &terms(&config), "7")).is_empty());
     assert_eq!(fake.calls(), 0, "nothing may reach the AI before consent");
 
-    // Er drückt OK. Jetzt kommt sein Satz übersetzt am Tisch des Gastgebers an.
+    // The guest presses OK. Now the guest's sentence arrives translated at the
+    // host's table.
     house.consent("7", SERVICE).unwrap();
     let handed_in = now(house.held_back(&fake, &terms(&config), "7"));
     assert_eq!(handed_in.len(), 1);
@@ -460,7 +466,7 @@ fn what_a_guest_wrote_before_agreeing_is_handed_in_translated_after_the_click() 
     assert_eq!(handed_in[0].from, Sender::Writer);
     assert!(fake.everything_read().contains("Привет"));
 
-    // Einmal, nicht bei jedem weiteren Aufruf wieder.
+    // Once, not again at every further call.
     assert!(now(house.held_back(&fake, &terms(&config), "7")).is_empty());
     assert_eq!(fake.calls(), 1);
 }
@@ -478,7 +484,7 @@ fn only_the_last_few_sentences_are_handed_in_and_in_the_order_written() {
     house.consent("7", SERVICE).unwrap();
     let handed_in = now(house.held_back(&fake, &terms(&config), "7"));
     assert_eq!(handed_in.len(), rusty_fish_house::household::HELD_PER_PERSON);
-    // Die ältesten zwei sind nicht dabei, und die Reihenfolge ist die des Schreibens.
+    // The oldest two are not among them, and the order is that of writing.
     let read = fake.everything_read();
     assert!(!read.contains(">\none\n<") && !read.contains(">\ntwo\n<"), "got {read}");
     let at = |word: &str| read.find(&format!(">\n{word}\n<")).unwrap_or_else(|| panic!("{word}"));
@@ -489,14 +495,14 @@ fn only_the_last_few_sentences_are_handed_in_and_in_the_order_written() {
 fn what_needs_no_translation_or_cannot_get_one_is_not_delivered_a_second_time() {
     let config = settings("Russian", 100_000);
 
-    // Der Satz stand schon in der Sprache des anderen Tisches.
+    // The sentence was already in the language of the other table.
     let mut house = Household::open(&config, &state_file("held-skip")).unwrap();
     let skip = Fake { reply: Ok("=SKIP=".to_owned()), ..Fake::new() };
     assert!(handle(&mut house, &skip, &config, &from_guest("Hallo", 1)).is_some());
     house.consent("7", SERVICE).unwrap();
     assert!(now(house.held_back(&skip, &terms(&config), "7")).is_empty());
 
-    // Die KI fällt aus: das Original steht dort schon, ein zweites hilft niemandem.
+    // The AI fails: the original is already there, a second one helps nobody.
     let mut house = Household::open(&config, &state_file("held-down")).unwrap();
     let down = Fake::failing();
     assert!(handle(&mut house, &down, &config, &from_guest("Привет", 1)).is_some());
@@ -516,17 +522,17 @@ fn what_was_held_is_never_written_to_the_state_file() {
     assert!(!on_disk.contains("личное"), "the state file must hold no message text");
     drop(house);
 
-    // Nach einem Neustart ist es fort: nachgereicht wird nur aus diesem Lauf.
+    // After a restart it is gone: only what is from this run is handed in.
     let mut house = Household::open(&config, &path).unwrap();
     house.consent("7", SERVICE).unwrap();
     assert!(now(house.held_back(&fake, &terms(&config), "7")).is_empty());
     assert_eq!(fake.calls(), 0);
 }
 
-// --- Wer die KI ansprechen darf ------------------------------------------------
+// --- Who may address the AI ----------------------------------------------------
 
-/// Zwei Fische in einem Raum, gesehen vom Fisch des Menschen `host`: 100 hat
-/// den Tisch 111, 7 hat den Tisch 222, und keiner hat den anderen eingeladen.
+/// Two fish in one room, seen from the fish of the person `host`: 100 has
+/// the table 111, 7 has the table 222, and neither has invited the other.
 fn own_fish_each(host: &str) -> Config {
     Config::parse(&format!(
         r#"
@@ -558,7 +564,7 @@ discord = "7"
 
 #[test]
 fn a_fish_answers_its_host_and_nobody_who_brought_a_fish_of_their_own() {
-    // Der Fisch von 7. Er bedient nur den Tisch 222.
+    // The fish of 7. It serves only the table 222.
     let config = own_fish_each("7");
     assert!(config.may_ask("7", "222"));
     assert!(!config.may_ask("100", "222"), "100 has a fish of their own");
@@ -566,16 +572,16 @@ fn a_fish_answers_its_host_and_nobody_who_brought_a_fish_of_their_own() {
 
     let mut house = Household::open(&config, &state_file("own-fish")).unwrap();
     let fake = Fake::new();
-    // 100 schreibt am Tisch von 7 und nennt den Rufnamen. Das ist für diesen
-    // Fisch eine gewöhnliche Nachricht: keine Frage, kein Wort an die KI, und
-    // deshalb auch keine Bitte um Zustimmung.
+    // 100 writes at the table of 7 and names the call name. For this fish that
+    // is an ordinary message: no question, no word to the AI, and therefore
+    // no request for consent either.
     let visitor = Arrived { channel: "222", author: "100", text: "Fish, wer bist du?", mark: 1 };
     let steps = handle(&mut house, &fake, &config, &visitor).unwrap();
     assert!(steps.deliveries.is_empty(), "got {:?}", steps.deliveries);
     assert_eq!(steps.ask_consent, None);
     assert_eq!(fake.calls(), 0, "the visitor must not spend the host's tokens");
 
-    // Der Gastgeber selbst wird an seinem Tisch gehört.
+    // The host themselves is heard at their table.
     let host = Arrived { channel: "222", author: "7", text: "Fish, wer bist du?", mark: 2 };
     let steps = handle(&mut house, &fake, &config, &host).unwrap();
     assert_eq!(steps.deliveries.len(), 1);
@@ -586,7 +592,7 @@ fn a_fish_answers_its_host_and_nobody_who_brought_a_fish_of_their_own() {
 
 #[test]
 fn an_invited_guest_may_ask_the_hosts_fish_at_every_table_it_serves() {
-    // So ist das Profil für einen eingeladenen Gast: der Gastgeber zahlt.
+    // This is the profile for an invited guest: the host pays.
     let config = Config::parse(&format!(
         "ai_name = \"Fish\"\n{}",
         r#"
@@ -613,13 +619,13 @@ invited = true
     .unwrap();
     assert!(config.may_ask("7", "222") && config.may_ask("7", "111"));
     assert!(config.may_ask("100", "111") && config.may_ask("100", "222"));
-    // Ein Dritter, der nur mitschreibt, gehört nicht dazu.
+    // A third person who only writes along is not one of them.
     assert!(!config.may_ask("999", "111") && !config.may_ask("999", "222"));
 }
 
 #[test]
 fn where_the_fish_cannot_tell_people_apart_everyone_at_the_table_may_ask() {
-    // Ein Profil ohne Besitzer an den Tischen, wie vor dem 20.11.2026.
+    // A profile without owners at the tables, as before 20 November 2026.
     let old = Config::parse(
         r#"
 model = "some-model"
@@ -640,8 +646,8 @@ ai_name = "Fish"
     .unwrap();
     assert!(old.may_ask("999", "111") && old.may_ask("999", "222"));
 
-    // Ein Tisch für einen Eingeladenen, dessen Kennung noch fehlt: wer dort
-    // schreibt, ist vermutlich er.
+    // A table for an invited person whose ID is still missing: whoever
+    // writes there is presumably that person.
     let no_id = Config::parse(
         r#"
 model = "some-model"
@@ -669,7 +675,8 @@ invited = true
     assert!(no_id.may_ask("999", "222"), "at robin's own table");
     assert!(!no_id.may_ask("999", "111"), "but not at the host's");
 
-    // Ohne Rufnamen ist die KI für niemanden ansprechbar, auch nicht für den Gastgeber.
+    // Without a call name the AI can be addressed by nobody, not even by the
+    // host.
     assert!(!own_fish_each("7").may_ask("7", "111"));
     let silent = Config::parse(
         "model = \"m\"\nhost = \"100\"\n[[room]]\n[[room.seat]]\ndiscord = \"111\"\nlang = \"German\"\n[[room.seat]]\ndiscord = \"222\"\nlang = \"Russian\"\n",
@@ -678,7 +685,7 @@ invited = true
     assert!(!silent.may_ask("100", "111"));
 }
 
-// --- Die Namen des Gastgebers bleiben im Profil -------------------------------
+// --- The host's names stay in the profile -------------------------------------
 
 #[test]
 fn the_names_the_host_gave_never_reach_the_ai() {
@@ -715,7 +722,7 @@ invited = true
     let fake = Fake::new();
     house.consent("7", SERVICE).unwrap();
 
-    // Übersetzen in beide Richtungen und eine Frage an die KI.
+    // Translating in both directions and a question to the AI.
     assert!(handle(&mut house, &fake, &config, &from_host("Guten Morgen", 1)).is_some());
     assert!(handle(&mut house, &fake, &config, &from_guest("Доброе утро", 2)).is_some());
     assert!(handle(&mut house, &fake, &config, &from_host("Fish, wie spät ist es?", 3)).is_some());

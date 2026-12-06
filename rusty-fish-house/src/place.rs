@@ -1,37 +1,38 @@
-//! Wo die KI liest: auf dem eigenen Rechner, im eigenen Netz oder bei einem
-//! fremden Dienst. Rein, ohne Netz.
+//! Where the AI reads: on one's own computer, in one's own network or at an
+//! outside service. Pure, no network.
 //!
-//! Entschieden von Nemesus am 21.11.2026 ("ein klares Go"): die Karte eines
-//! Profils sagt, wohin die Sätze gehen. Sein Gedanke dahinter: ein Raum, in
-//! dem kein fremder Dienst mitliest, verdient eine Auszeichnung.
+//! Decided by Nemesus on 21 November 2026 ("a clear go", translated from
+//! German): the card of a profile says where the sentences go. His thought
+//! behind it: a room in which no outside service reads along deserves a
+//! distinction.
 //!
-//! Der Fisch urteilt allein nach der Adresse, an die er schickt. Mehr weiß er
-//! nicht, und mehr behauptet er nicht.
+//! The fish judges by the address it sends to, and by that alone. It knows
+//! no more, and it claims no more.
 //!
-//! Benannte Grenzen:
-//! - Was hinter einer Adresse läuft, sieht der Fisch nicht. Auch ein Programm
-//!   auf dem eigenen Rechner kann weiterreichen, was es bekommt.
-//! - Ob ein Modell quelloffen ist, lässt sich an keiner Adresse ablesen.
-//! - Im Zweifel gilt eine Adresse als fremd. Ein eigener Server im Internet
-//!   oder eine Adresse aus einem privaten Überlagerungsnetz erscheint deshalb
-//!   als fremder Dienst, obwohl er dem Gastgeber gehören kann.
+//! Named limits:
+//! - What runs behind an address the fish does not see. A program on one's
+//!   own computer can also pass on what it gets.
+//! - Whether a model is open source cannot be read from any address.
+//! - In doubt an address counts as outside. A server of one's own on the
+//!   internet or an address from a private overlay network therefore appears
+//!   as an outside service, although it may belong to the host.
 
 use std::net::{IpAddr, Ipv4Addr, Ipv6Addr};
 
-/// Wo der Dienst steht, an den der Fisch schickt, was er übersetzen lässt.
+/// Where the service is to which the fish sends what it wants translated.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Place {
-    /// Dieser Rechner: `localhost` oder eine Adresse, die ihn selbst meint.
+    /// This computer: `localhost` or an address that means the computer itself.
     ThisMachine,
-    /// Das eigene Netz: eine private Adresse oder ein Name, den nur das
-    /// eigene Netz kennt.
+    /// The own network: a private address or a name that only the own network
+    /// knows.
     OwnNetwork,
-    /// Alles andere: ein Dienst draußen.
+    /// Everything else: a service outside.
     Outside,
 }
 
 impl Place {
-    /// Das Wort, unter dem der Ort in der Liste der Profile steht.
+    /// The word under which the place stands in the list of profiles.
     pub fn id(self) -> &'static str {
         match self {
             Place::ThisMachine => "this_machine",
@@ -41,8 +42,8 @@ impl Place {
     }
 }
 
-/// Ordnet die Adresse eines KI-Dienstes ein, etwa `https://api.example/v1`
-/// oder `http://localhost:11434/v1`.
+/// Classifies the address of an AI service, for example
+/// `https://api.example/v1` or `http://localhost:11434/v1`.
 pub fn place_of(address: &str) -> Place {
     let host = host_of(address);
     if host.is_empty() {
@@ -57,8 +58,8 @@ pub fn place_of(address: &str) -> Place {
     if host == "localhost" || host.ends_with(".localhost") {
         return Place::ThisMachine;
     }
-    // Namen, die nur ein eigenes Netz auflöst: ohne Punkt ("nas"), oder mit
-    // einer Endung, die es im Internet nicht gibt.
+    // Names that only a network of one's own resolves: without a dot ("nas"),
+    // or with an ending that does not exist on the internet.
     let own = !host.contains('.')
         || [".local", ".lan", ".internal", ".home.arpa"].iter().any(|end| host.ends_with(end));
     if own { Place::OwnNetwork } else { Place::Outside }
@@ -75,7 +76,7 @@ fn place_of_v4(ip: Ipv4Addr) -> Place {
 }
 
 fn place_of_v6(ip: Ipv6Addr) -> Place {
-    // Eine IPv4-Adresse in IPv6-Schreibweise gilt als das, was sie ist.
+    // An IPv4 address in IPv6 notation counts as what it is.
     if let Some(v4) = ip.to_ipv4_mapped() {
         return place_of_v4(v4);
     }
@@ -83,26 +84,28 @@ fn place_of_v6(ip: Ipv6Addr) -> Place {
     if ip.is_loopback() {
         Place::ThisMachine
     } else if first & 0xfe00 == 0xfc00 || first & 0xffc0 == 0xfe80 {
-        // fc00::/7 sind private Adressen, fe80::/10 gelten nur am selben Kabel.
+        // fc00::/7 are private addresses, fe80::/10 are valid only on the same
+        // cable.
         Place::OwnNetwork
     } else {
         Place::Outside
     }
 }
 
-/// Der Rechnername aus einer Adresse, klein geschrieben: ohne Protokoll, ohne
-/// Anmeldung, ohne Port und ohne Pfad. Eine IPv6-Adresse ohne ihre Klammern.
+/// The hostname from an address, in lower case: without protocol, without
+/// login, without port and without path. An IPv6 address without its
+/// brackets.
 fn host_of(address: &str) -> String {
     let address = address.trim();
     let rest = address.split_once("://").map_or(address, |(_, rest)| rest);
     let authority = rest.split(['/', '?', '#']).next().unwrap_or("");
-    // Was vor einem @ steht, ist eine Anmeldung, kein Rechner.
+    // What stands before an @ is a login, not a computer.
     let host_port = authority.rsplit_once('@').map_or(authority, |(_, host)| host);
     let host = if let Some(inner) = host_port.strip_prefix('[') {
         // [::1]:8080
         inner.split(']').next().unwrap_or("")
     } else if host_port.matches(':').count() == 1 {
-        // name:port. Mehr als ein Doppelpunkt ohne Klammern ist IPv6 ohne Port.
+        // name:port. More than one colon without brackets is IPv6 without a port.
         host_port.split(':').next().unwrap_or("")
     } else {
         host_port

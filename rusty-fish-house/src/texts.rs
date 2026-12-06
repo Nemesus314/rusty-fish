@@ -1,21 +1,21 @@
-//! Was der Fisch selbst sagt: seine festen Texte. Rein, ohne Netz.
+//! What the fish itself says: its fixed texts. Pure, no network.
 //!
-//! Wie ein Text an einer Tür aussieht (eine graue Zeile, ein Knopf, die
-//! Länge einer Nachricht), entscheidet die Tür. Hier steht nur der Wortlaut.
+//! How a text looks at a door (a grey line, a button, the length of a
+//! message) is decided by the door. Here is only the wording.
 
 use crate::config::Door;
 use rusty_fish_room::tongue::Tongue;
 use rusty_fish_room::{BUDGET_USED_UP, Mark, Reason};
 
 // ---------------------------------------------------------------------------
-// Der Hinweis an den Gastgeber, wenn das Übersetzungskontingent leer ist
+// The notice to the host when the translation budget is empty
 //
-// Nemesus am 19.11.2026: „Meine Idee wäre eine Systemnachricht, der nur an den
-// Gastgeber geht. Gleich mit Abfage, ob er es wieder um den selben Betrag
-// erhöhen soll, mit Beitragnennung".
+// Nemesus on 19 November 2026 (translated from German): "My idea would be a
+// system message that goes only to the host. Right away with the question
+// whether it should be raised again by the same amount, naming the amount".
 // ---------------------------------------------------------------------------
 
-/// Eine Zahl mit Tausendertrennern, wie im Englischen üblich: 100,000.
+/// A number with thousands separators, as is usual in English: 100,000.
 pub fn grouped(n: u64) -> String {
     let digits = n.to_string();
     let mut out = String::new();
@@ -28,9 +28,9 @@ pub fn grouped(n: u64) -> String {
     out
 }
 
-/// Die Direktnachricht an den Gastgeber. `allowed` ist, was heute insgesamt
-/// erlaubt war, `step` der eingestellte Tagesbetrag, um den erhöht würde.
-/// Genannt werden Tokens, kein Geld: der Fisch kennt die Preise der Anbieter nicht.
+/// The direct message to the host. `allowed` is what was allowed in total
+/// today, `step` the configured daily amount by which it would be raised.
+/// Tokens are named, not money: the fish does not know the providers' prices.
 pub fn budget_notice(allowed: u64, step: u64) -> String {
     format!(
         "Rusty Fish: today's translation budget of {} tokens is used up. Messages still \
@@ -41,15 +41,15 @@ pub fn budget_notice(allowed: u64, step: u64) -> String {
     )
 }
 
-/// Beschriftung des Knopfs zum Erhöhen, mit Betrag.
+/// Label of the button for raising, with the amount.
 pub fn raise_label(step: u64) -> String {
     format!("Raise by {}", grouped(step))
 }
 
-/// Beschriftung des Knopfs, mit dem der Gastgeber es dabei belässt.
+/// Label of the button with which the host leaves it at that.
 pub const KEEP_LABEL: &str = "Leave it";
 
-/// Bestätigung nach dem Erhöhen, mit dem neuen Tagesstand.
+/// Confirmation after raising, with the new figures for the day.
 pub fn raised_notice(allowed: u64, left: u64) -> String {
     format!(
         "Raised. Today's translation budget is now {} tokens, {} of them are left. \
@@ -59,8 +59,8 @@ pub fn raised_notice(allowed: u64, left: u64) -> String {
     )
 }
 
-/// Antwort, wenn es nichts zu erhöhen gibt: ein zweiter Klick, oder ein neuer
-/// Tag hat inzwischen begonnen.
+/// Answer when there is nothing to raise: a second click, or a new day has
+/// begun in the meantime.
 pub fn nothing_to_raise(allowed: u64, left: u64) -> String {
     format!(
         "Nothing to raise: {} of today's {} tokens are still left.",
@@ -69,48 +69,48 @@ pub fn nothing_to_raise(allowed: u64, left: u64) -> String {
     )
 }
 
-/// Antwort, wenn der Gastgeber es dabei belässt.
+/// Answer when the host leaves it at that.
 pub const KEPT_NOTICE: &str = "Left as it is. Messages keep arriving, untranslated and marked, \
     until the new day begins (UTC).";
 
-/// Antwort an jemanden, der nicht der Gastgeber ist und trotzdem drückt.
+/// Answer to someone who is not the host and presses anyway.
 pub const NOT_THE_HOST: &str = "Only the host can decide this.";
 
-/// Der Name des KI-Dienstes, so wie ein Mensch ihn wiedererkennt: der
-/// Rechnername aus der Adresse, ohne Protokoll und Pfad.
+/// The name of the AI service as a person recognises it: the hostname from
+/// the address, without protocol and path.
 pub fn service_name(base_url: &str) -> String {
     let url = base_url.trim();
     let rest = url.strip_prefix("https://").or_else(|| url.strip_prefix("http://")).unwrap_or(url);
     rest.split('/').next().unwrap_or(rest).to_owned()
 }
 
-/// Der Text, mit dem der Fisch um Zustimmung bittet, auf Englisch. Auf Deutsch
-/// und Russisch gibt es ihn fest ([`consent_text_in`]). Für jede andere Sprache
-/// wird diese Fassung von der KI übersetzt; sie enthält kein Wort eines
-/// Menschen, deshalb darf sie vor der Zustimmung zur KI.
+/// The text with which the fish asks for consent, in English. In German and
+/// Russian it exists as a fixed text ([`consent_text_in`]). For every other
+/// language this version is translated by the AI; it contains no word of a
+/// person, which is why it may go to the AI before consent.
 ///
-/// Entschieden von Nemesus am 19.11.2026 („Ja, ergänzen"): die Bitte sagt,
-/// dass der Gastgeber den KI-Dienst gewählt hat, und nennt ihn. Wer zustimmt,
-/// soll wissen, wohin seine Sätze gehen.
+/// Decided by Nemesus on 19 November 2026 ("Yes, add it", translated from
+/// German): the request says that the host has chosen the AI service, and
+/// names it. Whoever consents should know where their sentences go.
 pub fn consent_text(service: &str) -> String {
     consent_text_at(Door::Discord, Tongue::English, service)
 }
 
-/// Die Wörter, in denen sich die festen Texte je Tür unterscheiden.
+/// The words in which the fixed texts differ from door to door.
 ///
-/// Seit dem 22.11.2026, mit der Matrix-Tür. Bei Discord steht ein Tisch in
-/// einem Kanal auf dem Server des Gastgebers. Bei Matrix ist er ein Raum, und
-/// der Server gehört meist jemand anderem: „der Gastgeber dieses Servers"
-/// würde dort auf den Falschen zeigen. Der Knopf „OK" ist bei Matrix ein
-/// Zeichen unter der Nachricht, das man antippt.
+/// Since 22 November 2026, with the Matrix door. At Discord a table stands
+/// in a channel on the host's server. At Matrix it is a room, and the server
+/// usually belongs to someone else: "the host of this server" would point at
+/// the wrong person there. The "OK" button is, at Matrix, a sign below the
+/// message that one taps.
 struct Words {
-    /// „In diesem Kanal", am Satzanfang.
+    /// "In this channel", at the start of the sentence.
     here: &'static str,
-    /// Wer den KI-Dienst gewählt hat, eingepasst in den Satz der Sprache.
+    /// Who chose the AI service, fitted into the sentence of the language.
     chosen_by: &'static str,
-    /// „Drücke OK".
+    /// "Press OK".
     press: &'static str,
-    /// „dieses Kanals", als Genitiv hinter „Sprache".
+    /// "of this channel", as a genitive after "language".
     of_here: &'static str,
 }
 
@@ -156,43 +156,44 @@ fn words(door: Door, tongue: Tongue) -> Words {
 }
 
 // ---------------------------------------------------------------------------
-// Die festen Texte des Fischs im Chat, in drei Sprachen
+// The fixed texts of the fish in the chat, in three languages
 //
-// Entschieden von Nemesus am 20.11.2026: „Daraus würde dann folgen, dass wir
-// das Ding dreisprachig aufziehen. [...] Deutsch, Englisch(Standard) und
-// Russisch." Gewählt wird nach der Sprache des Tisches, an dem der Text
-// erscheint; jede andere Sprache bekommt Englisch.
+// Decided by Nemesus on 20 November 2026 (translated from German): "From
+// that it would then follow that we set the thing up in three languages.
+// [...] German, English (default) and Russian." The choice follows the
+// language of the table where the text appears; every other language gets
+// English.
 //
-// Ein fester Text braucht keine KI: er kommt auch an, wenn die KI ausfällt
-// oder das Kontingent leer ist, und er kostet nichts.
+// A fixed text needs no AI: it arrives even when the AI fails or the budget
+// is empty, and it costs nothing.
 //
-// Benannte Grenze: das Russische hat noch keine Muttersprachlerin geprüft.
+// Named limit: no native speaker has checked the Russian yet.
 // ---------------------------------------------------------------------------
 
-/// Die ehrliche Kennzeichnung einer Zustellung, die unübersetzt hinausgeht,
-/// in der Sprache des Tisches, an dem sie erscheint: etwa „nicht übersetzt:
-/// das heutige Kontingent für Übersetzungen ist verbraucht". Für alles, was
-/// keine Kennzeichnung braucht, `None`.
+/// The honest marking of a delivery that goes out untranslated, in the
+/// language of the table where it appears: for example "not translated:
+/// today's translation budget is used up". For everything that needs no
+/// marking, `None`.
 ///
-/// Der technische Grund eines Fehlers bleibt, wie der Dienst ihn meldet;
-/// übersetzt ist nur der feste Teil davor. Wie die Zeile aussieht, etwa
-/// klein und grau, entscheidet die Tür.
+/// The technical reason for an error stays as the service reports it; only
+/// the fixed part before it is translated. How the line looks, for example
+/// small and grey, is decided by the door.
 pub fn untranslated_note(mark: &Mark, tongue: Tongue) -> Option<String> {
     let why: String = match mark {
         Mark::Translated | Mark::Original | Mark::Notice => return None,
         Mark::Untranslated(Reason::NoConsent) => no_consent(tongue).to_owned(),
         Mark::Untranslated(Reason::Failed(why)) => match budget_used_up(tongue) {
-            // Erkannt am Grund, den der Zähler selbst setzt, wie in
+            // Recognised by the reason the counter itself sets, as in
             // `rusty_fish_room::budget_ran_out`.
             Some(fixed) if why.contains(BUDGET_USED_UP) => fixed.to_owned(),
-            // Der Grund wird gekürzt, die Nachricht nie.
+            // The reason is shortened, the message never.
             _ => why.chars().take(120).map(|c| if c == '\n' { ' ' } else { c }).collect(),
         },
     };
     Some(format!("{}: {why}", not_translated(tongue)))
 }
 
-/// Der Anfang der grauen Zeile.
+/// The beginning of the grey line.
 fn not_translated(tongue: Tongue) -> &'static str {
     match tongue {
         Tongue::German => "nicht übersetzt",
@@ -201,8 +202,8 @@ fn not_translated(tongue: Tongue) -> &'static str {
     }
 }
 
-/// Der Grund, wenn der Schreibende der KI noch nicht zugestimmt hat. Ohne
-/// „er" oder „sie": der Fisch weiß nicht, wer geschrieben hat.
+/// The reason when the writer has not yet consented to the AI. Without "he"
+/// or "she": the fish does not know who wrote.
 fn no_consent(tongue: Tongue) -> &'static str {
     match tongue {
         Tongue::German => "wer das geschrieben hat, hat der KI-Übersetzung noch nicht zugestimmt",
@@ -211,9 +212,9 @@ fn no_consent(tongue: Tongue) -> &'static str {
     }
 }
 
-/// Der Grund, wenn das Kontingent des Tages verbraucht ist. Für Englisch
-/// `None`: dort bleibt der Grund, wie der Zähler ihn setzt, er ist schon
-/// englisch ([`BUDGET_USED_UP`]).
+/// The reason when the day's budget is used up. For English `None`: there
+/// the reason stays as the counter sets it, it is already English
+/// ([`BUDGET_USED_UP`]).
 fn budget_used_up(tongue: Tongue) -> Option<&'static str> {
     match tongue {
         Tongue::German => Some("das heutige Kontingent für Übersetzungen ist verbraucht"),
@@ -222,29 +223,30 @@ fn budget_used_up(tongue: Tongue) -> Option<&'static str> {
     }
 }
 
-/// Die Bitte um Zustimmung als fester Text, per du, mit dem Namen des
-/// KI-Dienstes. Für jede andere Sprache übersetzt die KI die englische Fassung.
+/// The request for consent as a fixed text, in the familiar form ("du"),
+/// with the name of the AI service. For every other language the AI
+/// translates the English version.
 ///
-/// Die drei Fassungen sagen dasselbe wie [`consent_text`]: wer der Fisch ist,
-/// dass eine KI übersetzt, wessen KI es ist, dass sie mitliest, dass vor der
-/// Zustimmung nichts an sie geht, was bis dahin geschieht, und seit dem
-/// 21.11.2026: dass die letzten Nachrichten nach der Zustimmung nachträglich
-/// übersetzt werden. Wer zustimmt, stimmt damit auch dem zu. Der Knopf heißt
-/// in jeder Sprache „OK".
+/// The three versions say the same as [`consent_text`]: who the fish is,
+/// that an AI translates, whose AI it is, that it reads along, that nothing
+/// goes to it before consent, what happens until then, and since
+/// 21 November 2026: that the last messages are translated after all once
+/// consent is given. Whoever consents also consents to that. The button is
+/// called "OK" in every language.
 ///
-/// Im Russischen ohne Vergangenheitsform des Schreibens: die hätte ein
-/// Geschlecht, und der Fisch weiß nicht, wer liest.
+/// In Russian without a past tense of writing: that would have a gender,
+/// and the fish does not know who is reading.
 pub fn consent_text_in(tongue: Tongue, service: &str) -> String {
     consent_text_at(Door::Discord, tongue, service)
 }
 
-/// Die Bitte um Zustimmung, wie sie an dieser Tür lautet. Für Discord ist es
-/// Wort für Wort [`consent_text_in`]; die Unterschiede stehen in [`Words`].
+/// The request for consent as it reads at this door. For Discord it is word
+/// for word [`consent_text_in`]; the differences are in [`Words`].
 pub fn consent_text_at(door: Door, tongue: Tongue, service: &str) -> String {
     let Words { here, chosen_by, press, .. } = words(door, tongue);
     match tongue {
-        // Bis zum 19.11.2026 hieß es nur „an AI translates in between. To do
-        // that, the AI reads what you write here", ohne zu sagen, wessen KI.
+        // Until 19 November 2026 it only said "an AI translates in between. To do
+        // that, the AI reads what you write here", without saying whose AI.
         Tongue::English => format!(
             "Hello! I am Rusty Fish, a translation bot. {here} everyone writes in their \
              own language, and an AI translates in between. The AI is an outside service chosen \
@@ -273,29 +275,30 @@ pub fn consent_text_at(door: Door, tongue: Tongue, service: &str) -> String {
     }
 }
 
-/// Die Mitteilung an einen eingeladenen Menschen, an seinem Tisch.
+/// The announcement to an invited person, at their table.
 ///
-/// Nemesus am 20.11.2026: „Es sollte auch die Funktion ‚Einladen' geben. Und
-/// dann ein Haken, wer eingeladen wird. Das könnte dann per Systemnachricht
-/// mitgeteilt werden."
+/// Nemesus on 20 November 2026 (translated from German): "There should also
+/// be the function 'Invite'. And then a tick for who is invited. That could
+/// then be announced by system message."
 ///
-/// `host` ist der Anzeigename des Gastgebers, soweit der Fisch ihn kennt.
-/// Kennt er ihn nicht, steht dort niemand mit Namen. Die Mitteilung sagt, wer
-/// einlädt, dass hier erscheint, was die anderen schreiben, in der Sprache
-/// dieses Tisches, und wer die Übersetzung bezahlt.
+/// `host` is the display name of the host, as far as the fish knows it. If
+/// it does not know it, nobody is named there. The announcement says who
+/// invites, that what the others write appears here, in the language of this
+/// table, and who pays for the translation.
 ///
-/// Ohne „er" oder „sie" für den Gastgeber: der Fisch kennt nur dessen Namen.
-/// Im Russischen steht deshalb mit Namen die Gegenwart („приглашает"), ohne
-/// Namen die unpersönliche Form („тебя пригласили").
+/// Without "he" or "she" for the host: the fish knows only the host's name.
+/// In Russian there is therefore the present tense with a name
+/// ("приглашает"), and the impersonal form without a name
+/// ("тебя пригласили").
 pub fn invitation(tongue: Tongue, host: Option<&str>) -> String {
     invitation_at(Door::Discord, tongue, host)
 }
 
-/// Die Mitteilung an einen Eingeladenen, wie sie an dieser Tür lautet. Für
-/// Discord ist es Wort für Wort [`invitation`].
+/// The announcement to an invited person as it reads at this door. For
+/// Discord it is word for word [`invitation`].
 pub fn invitation_at(door: Door, tongue: Tongue, host: Option<&str>) -> String {
-    // Für den, der es liest, ist sein Tisch ein Kanal oder ein Raum; so nennt
-    // ihn auch die Bitte um Zustimmung.
+    // For the one who reads it, their table is a channel or a room; that is
+    // also what the request for consent calls it.
     let of_here = words(door, tongue).of_here;
     match (tongue, shown_name(host)) {
         (Tongue::German, Some(host)) => format!(
@@ -330,15 +333,16 @@ pub fn invitation_at(door: Door, tongue: Tongue, host: Option<&str>) -> String {
     }
 }
 
-/// Was der Fisch an einem Tisch sagt, wenn er ein- oder ausgeschaltet wird.
+/// What the fish says at a table when it is switched on or off.
 ///
-/// Nemesus am 23.11.2026: in einem Matrix-Raum blieb der Fisch in der Liste
-/// der Mitglieder stehen, auch als er aus war; bei matrix.org zeigt niemand,
-/// wer online ist. „Ja, die Systemmeldung ist eine gute Sache. Bitte bauen."
+/// Nemesus on 23 November 2026 (translated from German): in a Matrix room
+/// the fish stayed in the list of members even when it was off; at
+/// matrix.org nobody shows who is online. "Yes, the system message is a good
+/// thing. Please build it."
 ///
-/// Die Zeile beim Ausschalten verspricht nicht, dass später nachgereicht
-/// wird: das hängt davon ab, wie lange der Fisch fort ist und ob er ganz aus
-/// war. Für jede andere Sprache steht die englische Fassung da.
+/// The line on switching off does not promise that anything is handed in
+/// later: that depends on how long the fish is away and whether it was off
+/// completely. For every other language the English version is shown.
 pub fn switched(tongue: Tongue, on: bool) -> &'static str {
     match (tongue, on) {
         (Tongue::English, true) => "Rusty Fish is switched on and translates here.",
@@ -356,12 +360,11 @@ pub fn switched(tongue: Tongue, on: bool) -> &'static str {
     }
 }
 
-/// Der Anzeigename, wie er in einer Mitteilung stehen darf: in einer Zeile
-/// und nicht beliebig lang. Ein leerer Name ist kein Name.
+/// The display name as it may stand in an announcement: on one line and not
+/// of any length. An empty name is no name.
 ///
-/// Ein Anzeigename ist frei gewählt. Ein Zeilenumbruch darin würde die
-/// Mitteilung zerreißen, ein sehr langer Name sie über die Grenze von Discord
-/// schieben.
+/// A display name is freely chosen. A line break in it would tear the
+/// announcement apart, a very long name would push it over Discord's limit.
 fn shown_name(name: Option<&str>) -> Option<String> {
     let one_line = name?.split_whitespace().collect::<Vec<_>>().join(" ");
     if one_line.is_empty() {
@@ -370,8 +373,8 @@ fn shown_name(name: Option<&str>) -> Option<String> {
     Some(one_line.chars().take(80).collect())
 }
 
-/// Teilt einen Text in Stücke von höchstens `limit` Zeichen, so lang, wie
-/// eine Tür sie annimmt. Nichts geht verloren.
+/// Splits a text into pieces of at most `limit` characters, as long as a
+/// door accepts them. Nothing is lost.
 pub fn chunks(text: &str, limit: usize) -> Vec<String> {
     let chars: Vec<char> = text.chars().collect();
     let mut parts = Vec::new();
@@ -380,8 +383,8 @@ pub fn chunks(text: &str, limit: usize) -> Vec<String> {
         let rest = chars.len() - start;
         let mut len = rest.min(limit);
         if rest > limit {
-            // Lieber an einem Zeilenende oder Leerzeichen trennen als mitten im
-            // Wort, solange das Stück dadurch nicht winzig wird.
+            // Rather cut at a line end or a space than in the middle of a word,
+            // as long as that does not make the piece tiny.
             let window = &chars[start..start + limit];
             let cut = window
                 .iter()

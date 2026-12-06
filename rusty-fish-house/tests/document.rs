@@ -1,4 +1,4 @@
-//! Tests des bearbeitbaren Dokuments. Kein Netz, keine Dateien.
+//! Tests of the editable document. No network, no files.
 
 use rusty_fish_house::config::Config;
 use rusty_fish_house::document::{DocLimits, DocPerson, DocRoom, DocSeat, Document};
@@ -7,7 +7,7 @@ fn seat(channel: &str, lang: &str, gender: Option<&str>) -> DocSeat {
     DocSeat { gender: gender.map(str::to_owned), ..DocSeat::new(channel, lang) }
 }
 
-/// Ein Mensch, über den nur die Form eingetragen ist, wie vor dem 20.11.2026.
+/// A person about whom only the form is entered, as before 20 November 2026.
 fn person(id: &str, gender: &str) -> DocPerson {
     DocPerson { gender: Some(gender.to_owned()), ..DocPerson::new(id) }
 }
@@ -59,7 +59,7 @@ fn minimal() -> Document {
 fn a_document_survives_the_trip_through_the_file_format() {
     for doc in [full(), minimal()] {
         let (toml, config) = doc.check().expect("a sound document must be accepted");
-        // Was gespeichert würde, liest der Fisch genau so wieder.
+        // What would be saved is read by the fish exactly the same way again.
         assert_eq!(Config::parse(&toml).unwrap(), config);
         assert_eq!(Document::from(&config), doc, "the trip changed the document:\n{toml}");
     }
@@ -190,7 +190,7 @@ fn the_document_goes_out_as_json_in_the_agreed_shape() {
     assert_eq!(v["provider"], "custom");
 }
 
-// --- Der KI-Dienst im Profil, seit dem 20.11.2026 ---
+// --- The AI service in the profile, since 20 November 2026 ---
 
 #[test]
 fn every_service_survives_the_trip_through_the_file_format() {
@@ -231,8 +231,8 @@ fn an_unknown_service_and_an_own_model_without_address_are_refused() {
     refused(&d, "base_url");
 }
 
-/// Das mitgelieferte Beispiel muss sich als Dokument zeigen und wieder
-/// speichern lassen, sobald es ausgefüllt ist.
+/// The shipped example must be showable as a document and saveable again as
+/// soon as it is filled in.
 #[test]
 fn the_shipped_example_can_be_shown_and_saved_again() {
     let example = include_str!("../../rusty-fish.example.toml")

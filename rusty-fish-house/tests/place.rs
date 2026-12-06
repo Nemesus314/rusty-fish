@@ -1,4 +1,4 @@
-//! Tests dazu, wo die KI liest. Kein Netz: geurteilt wird nur nach der Adresse.
+//! Tests for where the AI reads. No network: only the address is judged.
 
 use rusty_fish_house::config::Config;
 use rusty_fish_house::place::{Place, place_of};
@@ -53,17 +53,17 @@ fn a_private_address_or_a_name_only_the_own_network_knows_is_the_own_network() {
 #[test]
 fn in_doubt_an_address_counts_as_outside() {
     for address in [
-        // Knapp neben den privaten Bereichen.
+        // Just next to the private ranges.
         "http://172.32.0.1",
         "http://192.169.0.1",
         "http://11.0.0.1",
         "http://[2001:db8::1]/v1",
-        // Ein eigener Server im Internet sieht aus wie jeder andere.
+        // A server of one's own on the internet looks like any other.
         "https://ai.example.org/v1",
-        // Ein Name, der nur so tut.
+        // A name that only pretends.
         "https://localhost.example.org/v1",
         "https://192.168.1.20.example.org/v1",
-        // Vor dem @ steht eine Anmeldung, kein Rechner.
+        // Before the @ there is a login, not a computer.
         "https://localhost@api.example.org/v1",
         "",
         "   ",
@@ -92,7 +92,7 @@ fn a_profile_says_where_its_ai_reads() {
   discord = "222"
   lang = "Russian"
 "#;
-    // Ohne Angabe gilt der Vorgabe-Dienst, und der ist draußen.
+    // When nothing is given the default service applies, and that is outside.
     let plain = Config::parse(&format!("model = \"m\"\nhost = \"100\"\n{ROOMS}")).unwrap();
     assert_eq!(plain.ai_place(), Place::Outside);
 
@@ -100,9 +100,9 @@ fn a_profile_says_where_its_ai_reads() {
     let own = Config::parse(&format!("{own}model = \"m\"\nhost = \"100\"\n{ROOMS}")).unwrap();
     assert_eq!(own.ai_place(), Place::ThisMachine);
 
-    // Es zählt die Adresse, die wirklich benutzt wird, nicht der Name des
-    // Dienstes: wer einen bekannten Dienst über eine eigene Adresse anspricht,
-    // schickt dorthin.
+    // What counts is the address that is really used, not the name of the
+    // service: whoever addresses a known service through an address of their
+    // own sends there.
     let detour = "provider = \"openai\"\nbase_url = \"http://192.168.1.20:8000/v1\"\n";
     let detour = Config::parse(&format!("{detour}model = \"m\"\nhost = \"100\"\n{ROOMS}")).unwrap();
     assert_eq!(detour.ai_place(), Place::OwnNetwork);
