@@ -1,16 +1,17 @@
-//! Anbieter für OpenAI und für jeden Dienst, der dasselbe Chat-Format spricht.
+//! Provider for OpenAI and for every service that speaks the same chat format.
 //!
-//! Gewählt ist das Format „chat completions", nicht das neuere eigene Format
-//! von OpenAI, weil andere Anbieter und selbst gehostete Modelle genau dieses
-//! nachbauen. Nemesus am 18.11.2026: „Welche KI übersetzt, möchte ich
-//! auswählen. [...] Ich möchte sie auch wechseln können." Adresse und Modell
-//! sind deshalb Einstellungen, nichts davon ist fest verdrahtet.
+//! The format chosen is "chat completions", not OpenAI's newer format of its
+//! own, because other providers and self-hosted models rebuild exactly this
+//! one. Nemesus on 18 November 2026 (translated from German): "Which AI
+//! translates is something I want to choose. [...] I also want to be able to
+//! switch it." Address and model are therefore settings, none of it is
+//! hard-wired.
 //!
-//! Seit dem 20.11.2026 gibt es ein zweites Drahtformat, „responses". Die
-//! Dokumentation von xAI (Grok) nennt es als ihre Hauptschnittstelle und
-//! zeigte am selben Tag keinen Pfad für chat completions. Beide Formate teilen
-//! Adresse, Schlüssel-Kopf und Fehlerbehandlung, deshalb liegen sie in einem
-//! Anschluss.
+//! Since 20 November 2026 there is a second wire format, "responses". The
+//! documentation of xAI (Grok) names it as its main interface and showed no
+//! path for chat completions on the same day. Both formats share the address,
+//! the key header and the error handling, which is why they live in one
+//! connection.
 
 use rusty_fish_core::{Model, ModelError, Prompt, Reply};
 use serde_json::{Value, json};
@@ -20,35 +21,35 @@ pub use rusty_fish_core::Secret;
 
 pub const OPENAI_BASE_URL: &str = "https://api.openai.com/v1";
 
-/// Wie Auftrag und Antwort auf der Leitung aussehen.
+/// What request and answer look like on the wire.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Wire {
-    /// `POST {base}/chat/completions`: OpenAI, Gemini über seine
-    /// Kompatibilitätsadresse, selbst gehostete Modelle.
+    /// `POST {base}/chat/completions`: OpenAI, Gemini through its
+    /// compatibility address, self-hosted models.
     ChatCompletions,
     /// `POST {base}/responses`: xAI.
     Responses,
 }
 
-/// Ein Anschluss an einen Dienst im OpenAI-Format.
+/// A connection to a service in the OpenAI format.
 #[derive(Debug, Clone)]
 pub struct OpenAi {
     http: reqwest::Client,
     base_url: String,
     model: String,
-    /// Ohne Schlüssel wird kein Authorization-Kopf gesendet. Das ist für ein
-    /// selbst gehostetes Modell gedacht, das keinen verlangt.
+    /// Without a key no Authorization header is sent. That is meant for a
+    /// self-hosted model that does not ask for one.
     key: Option<Secret>,
     wire: Wire,
 }
 
 impl OpenAi {
-    /// Ein Anschluss im Format „chat completions".
+    /// A connection in the format "chat completions".
     pub fn new(base_url: &str, model: &str, key: Option<Secret>) -> Result<Self, ModelError> {
         Self::build(base_url, model, key, Wire::ChatCompletions)
     }
 
-    /// Ein Anschluss im Format „responses".
+    /// A connection in the format "responses".
     pub fn responses(base_url: &str, model: &str, key: Option<Secret>) -> Result<Self, ModelError> {
         Self::build(base_url, model, key, Wire::Responses)
     }
@@ -79,12 +80,11 @@ impl OpenAi {
         }
     }
 
-    /// Welche Modelle dieser Schlüssel sieht. Gemessen statt aus dem Kopf.
+    /// Which models this key sees. Measured instead of from memory.
     ///
-    /// Benannte Grenze: für xAI ist der Pfad `{base}/models` eine Annahme. Die
-    /// am 20.11.2026 gelesene Seite der xAI-Dokumentation nannte keine
-    /// Modellliste, nur dass sich die Schnittstelle mit den Bibliotheken von
-    /// OpenAI benutzen lässt.
+    /// Named limit: for xAI the path `{base}/models` is an assumption. The
+    /// page of the xAI documentation read on 20 November 2026 named no model
+    /// list, only that the interface can be used with OpenAI's libraries.
     pub async fn models(&self) -> Result<Vec<String>, ModelError> {
         let response = self
             .authorized(self.http.get(format!("{}/models", self.base_url)))
@@ -122,7 +122,7 @@ fn network_error(e: reqwest::Error) -> ModelError {
     ModelError(format!("cannot reach the provider: {}", e.without_url()))
 }
 
-/// Was an den Dienst geht. Rein, ohne Netz.
+/// What goes to the service. Pure, without network.
 pub fn request_body(model: &str, prompt: &Prompt) -> Value {
     json!({
         "model": model,
@@ -133,13 +133,14 @@ pub fn request_body(model: &str, prompt: &Prompt) -> Value {
     })
 }
 
-/// Was im Format „responses" an den Dienst geht. Rein, ohne Netz.
+/// What goes to the service in the format "responses". Pure, without network.
 ///
-/// Die Felder stammen aus der Dokumentation von xAI (gelesen am 20.11.2026):
-/// `instructions` ist dort der Weg für den Systemteil, `input` der Text.
-/// `store: false`, weil der Dienst Aufträge und Antworten sonst dreißig Tage
-/// zum späteren Abruf aufbewahrt. Der Fisch ruft nie etwas wieder ab, und was
-/// Menschen einander schreiben, soll nirgends länger liegen als nötig.
+/// The fields come from the documentation of xAI (read on 20 November 2026):
+/// there `instructions` is the way for the system part, `input` the text.
+/// `store: false`, because otherwise the service keeps requests and answers
+/// for thirty days for later retrieval. The fish never retrieves anything
+/// again, and what people write to each other should lie nowhere longer than
+/// necessary.
 pub fn responses_body(model: &str, prompt: &Prompt) -> Value {
     json!({
         "model": model,
@@ -149,20 +150,20 @@ pub fn responses_body(model: &str, prompt: &Prompt) -> Value {
     })
 }
 
-/// Prüft den Status und liefert den Inhalt als JSON. Gemeinsam für alle Antworten.
+/// Checks the status and returns the content as JSON. Shared by all answers.
 fn accepted(status: u16, body: &str) -> Result<Value, ModelError> {
-    // Bei abgelehntem Schlüssel wird nichts vom Dienst wiederholt: manche
-    // Dienste zitieren in ihrer Meldung Teile des Schlüssels.
+    // When the key is rejected, nothing from the service is repeated: some
+    // services quote parts of the key in their message.
     if status == 401 || status == 403 {
         return Err(ModelError(format!("the provider rejected the key (HTTP {status})")));
     }
     let parsed: Option<Value> = serde_json::from_str(body).ok();
     if !(200..300).contains(&status) {
-        // Der Grund steht je nach Dienst als `error.message` oder gleich als
-        // Text in `error`.
-        // Gemessen am 20.11.2026 mit Gemini: dort kam bei HTTP 503 nur „no
-        // reason given" heraus. Google verpackt den Fehler in eine Liste; das
-        // erste Element wird deshalb wie ein gewöhnlicher Fehler gelesen.
+        // Depending on the service, the reason is in `error.message` or
+        // directly as text in `error`.
+        // Measured on 20 November 2026 with Gemini: there HTTP 503 produced
+        // only "no reason given". Google wraps the error in a list; the first
+        // element is therefore read like an ordinary error.
         let root = parsed.as_ref().map(|v| if v.is_array() { &v[0] } else { v });
         let reason = root
             .and_then(|v| v["error"]["message"].as_str().or_else(|| v["error"].as_str()))
@@ -173,11 +174,11 @@ fn accepted(status: u16, body: &str) -> Result<Value, ModelError> {
     parsed.ok_or_else(|| ModelError("the provider's answer is not JSON".to_owned()))
 }
 
-/// Liest die Antwort auf einen Übersetzungsauftrag. Rein, ohne Netz.
+/// Reads the answer to a translation request. Pure, without network.
 pub fn read_completion(status: u16, body: &str) -> Result<Reply, ModelError> {
     let v = accepted(status, body)?;
     let choice = &v["choices"][0];
-    // Fail closed: eine abgeschnittene Übersetzung sähe aus wie eine vollständige.
+    // Fail closed: a cut-off translation would look like a complete one.
     if let Some(reason) = choice["finish_reason"].as_str() {
         if reason != "stop" {
             return Err(ModelError(format!("the answer is incomplete ({reason})")));
@@ -189,16 +190,16 @@ pub fn read_completion(status: u16, body: &str) -> Result<Reply, ModelError> {
     Ok(Reply { text: text.to_owned(), tokens: v["usage"]["total_tokens"].as_u64() })
 }
 
-/// Liest eine Antwort im Format „responses". Rein, ohne Netz.
+/// Reads an answer in the format "responses". Pure, without network.
 ///
-/// Die Form stammt aus der Dokumentation von xAI (gelesen am 20.11.2026): der
-/// Text steht in `output[]` in Einträgen vom Typ `message`, darin in
-/// `content[]` in Stücken vom Typ `output_text`. Einträge vom Typ `reasoning`
-/// sind das Nachdenken des Modells und gehören nicht zur Antwort.
+/// The form comes from the documentation of xAI (read on 20 November 2026):
+/// the text is in `output[]` in entries of type `message`, inside them in
+/// `content[]` in pieces of type `output_text`. Entries of type `reasoning`
+/// are the model's thinking and are not part of the answer.
 pub fn read_response(status: u16, body: &str) -> Result<Reply, ModelError> {
     let v = accepted(status, body)?;
-    // Fail closed: nur „completed" ist eine fertige Antwort. Die Dokumentation
-    // nennt daneben „in_progress" und „incomplete".
+    // Fail closed: only "completed" is a finished answer. Besides it the
+    // documentation names "in_progress" and "incomplete".
     if let Some(state) = v["status"].as_str() {
         if state != "completed" {
             return Err(ModelError(format!("the answer is incomplete ({state})")));
@@ -218,7 +219,7 @@ pub fn read_response(status: u16, body: &str) -> Result<Reply, ModelError> {
     if text.is_empty() {
         return Err(ModelError("the answer contains no text".to_owned()));
     }
-    // Die Dokumentation zeigt den Verbrauch unter zwei Namenspaaren.
+    // The documentation shows the usage under two pairs of names.
     let usage = &v["usage"];
     let sum = |a: &str, b: &str| Some(usage[a].as_u64()? + usage[b].as_u64()?);
     let tokens = usage["total_tokens"]
@@ -228,7 +229,7 @@ pub fn read_response(status: u16, body: &str) -> Result<Reply, ModelError> {
     Ok(Reply { text, tokens })
 }
 
-/// Liest die Liste der Modelle. Rein, ohne Netz.
+/// Reads the list of models. Pure, without network.
 pub fn read_models(status: u16, body: &str) -> Result<Vec<String>, ModelError> {
     let v = accepted(status, body)?;
     let Some(data) = v["data"].as_array() else {

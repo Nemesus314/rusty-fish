@@ -1,4 +1,4 @@
-//! Tests des Formats, ohne Netz und ohne Schlüssel.
+//! Tests of the format, without network and without a key.
 
 use rusty_fish_core::Prompt;
 use rusty_fish_openai::{Secret, read_completion, read_models, request_body};
@@ -15,7 +15,7 @@ fn request_carries_model_and_both_parts_in_order() {
     assert_eq!(body["messages"][0]["content"], "Translate.");
     assert_eq!(body["messages"][1]["role"], "user");
     assert_eq!(body["messages"][1]["content"], "Hallo");
-    // Manche Modelle lehnen eine gesetzte Temperatur ab, also gar keine senden.
+    // Some models refuse a set temperature, so send none at all.
     assert!(body.get("temperature").is_none());
 }
 
@@ -30,7 +30,7 @@ fn reads_text_and_usage() {
 
 #[test]
 fn usage_may_be_missing() {
-    // Selbst gehostete Modelle melden den Verbrauch nicht immer.
+    // Self-hosted models do not always report the usage.
     let body = r#"{"choices":[{"message":{"content":"Привет"},"finish_reason":"stop"}]}"#;
     assert_eq!(read_completion(200, body).unwrap().tokens, None);
 }
@@ -59,7 +59,7 @@ fn a_failure_that_is_not_json_is_still_reported() {
 
 #[test]
 fn a_cut_off_answer_fails_loudly() {
-    // Eine abgeschnittene Übersetzung sähe aus wie eine vollständige.
+    // A cut-off translation would look like a complete one.
     let body = r#"{"choices":[{"message":{"content":"Прив"},"finish_reason":"length"}]}"#;
     assert!(read_completion(200, body).is_err());
 }
@@ -85,7 +85,7 @@ fn a_secret_never_prints() {
     assert!(!shown.contains("very-secret"), "got {shown}");
 }
 
-// --- Das zweite Drahtformat, „responses" (xAI), seit dem 20.11.2026 ---
+// --- The second wire format, "responses" (xAI), since 20 November 2026 ---
 
 use rusty_fish_openai::{read_response, responses_body};
 
@@ -95,7 +95,7 @@ fn a_responses_request_carries_the_system_part_as_instructions() {
     assert_eq!(body["model"], "some-model");
     assert_eq!(body["instructions"], "Translate.");
     assert_eq!(body["input"], "Hallo");
-    // Der Dienst soll das Gespräch nicht zum späteren Abruf aufbewahren.
+    // The service should not keep the conversation for later retrieval.
     assert_eq!(body["store"], false);
     assert!(body.get("temperature").is_none());
 }
@@ -127,7 +127,7 @@ fn usage_of_a_response_is_summed_when_no_total_is_given() {
         {"type":"message","content":[{"type":"output_text","text":"x"}]}],
         "usage":{"input_tokens":30,"output_tokens":5}}"#;
     assert_eq!(read_response(200, body).unwrap().tokens, Some(35));
-    // Ein Beispiel in der Dokumentation zeigte die Namen des Chat-Formats.
+    // One example in the documentation showed the names of the chat format.
     let other = r#"{"status":"completed","output":[
         {"type":"message","content":[{"type":"output_text","text":"x"}]}],
         "usage":{"prompt_tokens":7,"completion_tokens":3}}"#;
@@ -136,7 +136,7 @@ fn usage_of_a_response_is_summed_when_no_total_is_given() {
 
 #[test]
 fn an_unfinished_response_fails_loudly() {
-    // Eine abgeschnittene Übersetzung sähe aus wie eine vollständige.
+    // A cut-off translation would look like a complete one.
     for status in ["incomplete", "in_progress"] {
         let body = format!(
             r#"{{"status":"{status}","output":[{{"type":"message","content":[{{"type":"output_text","text":"Прив"}}]}}]}}"#
@@ -163,8 +163,8 @@ fn a_rejected_key_on_a_response_repeats_nothing() {
 
 #[test]
 fn a_failure_whose_error_is_a_plain_text_is_still_reported() {
-    // Die Form der Fehlerantwort stand nicht in der gelesenen Dokumentation;
-    // beide üblichen Formen werden gelesen.
+    // The form of the error answer was not in the documentation that was
+    // read; both usual forms are read.
     let err = read_response(429, r#"{"error":"You are out of credits."}"#).unwrap_err().0;
     assert!(err.contains("429") && err.contains("out of credits"), "got {err}");
     let err = read_response(429, r#"{"error":{"message":"Slow down."}}"#).unwrap_err().0;
@@ -173,7 +173,7 @@ fn a_failure_whose_error_is_a_plain_text_is_still_reported() {
 
 #[test]
 fn a_failure_wrapped_in_a_list_still_gives_its_reason() {
-    // So meldet Google seine Fehler über die OpenAI-kompatible Adresse.
+    // This is how Google reports its errors through the OpenAI-compatible address.
     let body = r#"[{"error":{"code":503,"message":"The model is overloaded. Please try again later.","status":"UNAVAILABLE"}}]"#;
     let err = read_completion(503, body).unwrap_err().0;
     assert!(err.contains("503"), "got {err}");
