@@ -1,15 +1,15 @@
-//! Profile: mehrere gespeicherte Einstellungen, jede mit ihrem eigenen Zustand.
+//! Profiles: several saved settings, each with its own state.
 //!
-//! Nemesus am 20.11.2026: „Wir könnten Profile speichern. Dann bräuchten wir
-//! Bots nicht mehr clonen. Du öffnest das Win-Programm und bekommst eine Maske
-//! mit allen Profilen. Jedes kannst du editieren und danach speichern.
-//! Gespeicherte Profile kannst du starten."
+//! Nemesus on 20 November 2026 (translated from German): "We could save
+//! profiles. Then we would no longer need to clone bots. You open the Windows
+//! program and get a window with all profiles. Each one you can edit and then
+//! save. Saved profiles you can start."
 //!
-//! Ein Profil ist eine Einstellungsdatei im bekannten Format, `<name>.toml`,
-//! mit ihrer Zustandsdatei `<name>.state.json` daneben. Dieses Programm ist der
-//! einzige Leser und Schreiber dieser Dateien. Eine Oberfläche spricht nur
-//! über die Befehle `rusty-fish profile …` mit ihm und tauscht JSON aus. So
-//! läuft dasselbe Profil später auch auf einem Server ohne Bildschirm.
+//! A profile is a settings file in the known format, `<name>.toml`, with its
+//! state file `<name>.state.json` next to it. This program is the only reader
+//! and writer of these files. A user interface talks to it only through the
+//! commands `rusty-fish profile …` and exchanges JSON. This way the same
+//! profile later also runs on a server without a screen.
 
 use crate::lock;
 use rusty_fish_house::clock::utc_date;
@@ -20,7 +20,7 @@ use rusty_fish_house::texts::service_name;
 use serde_json::{Value, json};
 use std::path::{Path, PathBuf};
 
-/// Der Bot-Eintrag in der Ablage, nach dem die Sperre benannt ist.
+/// The bot entry in the store, after which the lock is named.
 pub const BOT: &str = "discord";
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -40,14 +40,14 @@ pub fn this_os() -> Os {
     }
 }
 
-/// Der Ordner, in dem Rusty Fish seine Dinge ablegt. `get` liest eine
-/// Umgebungsvariable; als Parameter, damit die Tests die Umgebung des
-/// Prozesses nicht verändern müssen.
+/// The folder in which Rusty Fish keeps its things. `get` reads an
+/// environment variable; a parameter, so the tests do not have to change the
+/// environment of the process.
 ///
-/// `RUSTY_FISH_HOME` ersetzt den ganzen Ordner, für Tests und Sonderfälle.
-/// Bewusst ohne eigene Bibliothek: es sind drei Fälle.
+/// `RUSTY_FISH_HOME` replaces the whole folder, for tests and special cases.
+/// Deliberately without a library of its own: there are three cases.
 pub fn home(get: &dyn Fn(&str) -> Option<String>, os: Os) -> Result<PathBuf, String> {
-    // Leer gesetzt zählt als nicht gesetzt.
+    // Set to empty counts as not set.
     let set = |key: &str| get(key).map(|v| v.trim().to_owned()).filter(|v| !v.is_empty());
     if let Some(explicit) = set("RUSTY_FISH_HOME") {
         return Ok(PathBuf::from(explicit));
@@ -61,22 +61,22 @@ pub fn home(get: &dyn Fn(&str) -> Option<String>, os: Os) -> Result<PathBuf, Str
             .map(|config| PathBuf::from(config).join("rusty-fish"))
             .or_else(|| set("HOME").map(|home| PathBuf::from(home).join(".config").join("rusty-fish"))),
     };
-    // Lieber laut scheitern als Profile an einem geratenen Ort ablegen.
+    // Better to fail aloud than to keep profiles in a guessed place.
     found.ok_or_else(|| {
         "cannot tell where to keep the profiles on this system; set RUSTY_FISH_HOME to a folder"
             .to_owned()
     })
 }
 
-/// Namen, die Windows für Geräte reserviert. Eine Datei `con.toml` lässt sich
-/// dort nicht anlegen.
+/// Names that Windows reserves for devices. A file `con.toml` cannot be
+/// created there.
 const DEVICE_NAMES: [&str; 22] = [
     "con", "prn", "aux", "nul", "com1", "com2", "com3", "com4", "com5", "com6", "com7", "com8",
     "com9", "lpt1", "lpt2", "lpt3", "lpt4", "lpt5", "lpt6", "lpt7", "lpt8", "lpt9",
 ];
 
-/// Prüft einen Profilnamen: nur a-z, 0-9, Bindestrich und Unterstrich, 1 bis
-/// 40 Zeichen. Der Name wird ein Dateiname, deshalb so eng.
+/// Checks a profile name: only a-z, 0-9, hyphen and underscore, 1 to 40
+/// characters. The name becomes a file name, hence so narrow.
 pub fn valid_name(name: &str) -> Result<(), String> {
     let allowed = |c: char| c.is_ascii_lowercase() || c.is_ascii_digit() || c == '-' || c == '_';
     if name.is_empty() || name.len() > 40 || !name.chars().all(allowed) {
@@ -91,7 +91,7 @@ pub fn valid_name(name: &str) -> Result<(), String> {
     Ok(())
 }
 
-/// Zeitstempel für Dateinamen im Papierkorb, in UTC: "20261120-070102".
+/// Timestamp for file names in the trash, in UTC: "20261120-070102".
 pub fn stamp(seconds_since_epoch: u64) -> String {
     let date = utc_date(seconds_since_epoch).replace('-', "");
     let of_day = seconds_since_epoch % 86_400;
@@ -102,13 +102,13 @@ fn no_such_profile(name: &str) -> String {
     format!("there is no profile named \"{name}\"")
 }
 
-/// Liest die Kennung eines Eintrags im Papierkorb: den Namen des Profils und
-/// wann es gelöscht wurde, etwa `tea-time-20261120-070102` oder, bei zwei
-/// Löschungen in derselben Sekunde, `tea-time-20261120-070102-2`.
+/// Reads the ID of an entry in the trash: the name of the profile and when
+/// it was deleted, for example `tea-time-20261120-070102` or, with two
+/// deletions in the same second, `tea-time-20261120-070102-2`.
 ///
-/// Die Kennung ist der Dateiname ohne Endung. Sie kommt von außen (aus der
-/// Maske oder vom Terminal); alles, was nicht so aussieht, wird abgelehnt,
-/// damit niemand damit auf eine Datei außerhalb des Papierkorbs zeigt.
+/// The ID is the file name without extension. It comes from outside (from
+/// the window or from the terminal); everything that does not look like this
+/// is refused, so that nobody points with it to a file outside the trash.
 fn trashed(id: &str) -> Result<(String, String), String> {
     let not_one = || format!("{id:?} is no entry of the trash");
     let allowed = |c: char| c.is_ascii_lowercase() || c.is_ascii_digit() || c == '-' || c == '_';
@@ -118,7 +118,7 @@ fn trashed(id: &str) -> Result<(String, String), String> {
     let digits = |part: &str, len: usize| part.len() == len && part.chars().all(|c| c.is_ascii_digit());
     let parts: Vec<&str> = id.split('-').collect();
     let n = parts.len();
-    // Mit Zähler am Ende, oder ohne.
+    // With a counter at the end, or without.
     let stamp_at = if n >= 4
         && digits(parts[n - 3], 8)
         && digits(parts[n - 2], 6)
@@ -146,18 +146,19 @@ fn trashed(id: &str) -> Result<(String, String), String> {
     Ok((name, deleted))
 }
 
-/// Legt einen Ordner des Fischs an, samt allem darüber, was noch fehlt.
+/// Creates a folder of the fish, together with everything above it that is
+/// still missing.
 ///
-/// Unter Unix nur für das Konto des Fischs (0700). In den Profilen und ihrem
-/// Zustand stehen Namen und Kennungen von Menschen; auf einem Server mit
-/// mehreren Konten soll sie niemand sonst lesen. Bis zum 24.11.2026 entstanden
-/// die Ordner dort mit den üblichen Rechten (gemessen: 0755, Dateien 0644),
-/// und nur der Leitfaden riet zu `chmod 700`.
+/// On Unix for the fish's account only (0700). The profiles and their state
+/// hold names and IDs of people; on a server with several accounts nobody
+/// else should read them. Until 24 November 2026 the folders were created
+/// there with the usual permissions (measured: 0755, files 0644), and only
+/// the guide advised `chmod 700`.
 ///
-/// Benannte Grenze: ein Ordner, den es schon gibt, bleibt, wie er ist. Wer
-/// den Fisch mit `RUSTY_FISH_HOME` in einen offenen Ordner setzt, hat ihn
-/// selbst geöffnet; die Ordner darin legt der Fisch trotzdem geschlossen an.
-/// Unter Windows gilt, was der Ordner des Nutzers ohnehin vorgibt.
+/// Named limit: a folder that already exists stays as it is. Whoever puts
+/// the fish into an open folder with `RUSTY_FISH_HOME` has opened it
+/// themselves; the folders inside it the fish still creates closed. On
+/// Windows, what the user's folder prescribes anyway applies.
 pub fn create_private(dir: &Path) -> Result<(), String> {
     #[cfg(unix)]
     let created = {
@@ -169,8 +170,8 @@ pub fn create_private(dir: &Path) -> Result<(), String> {
     created.map_err(|e| format!("cannot create {}: {e}", dir.display()))
 }
 
-/// Schreibt eine Datei so, dass ein Absturz mittendrin keine halbe Datei unter
-/// dem richtigen Namen hinterlässt: erst daneben schreiben, dann umbenennen.
+/// Writes a file so that a crash in the middle leaves no half file under the
+/// right name: first write next to it, then rename.
 fn write_whole(path: &Path, bytes: &[u8]) -> Result<(), String> {
     let mut tmp = path.to_owned().into_os_string();
     tmp.push(".tmp");
@@ -181,7 +182,7 @@ fn write_whole(path: &Path, bytes: &[u8]) -> Result<(), String> {
     done.map_err(|e| format!("cannot write {}: {e}", path.display()))
 }
 
-/// Der Profilordner.
+/// The profile folder.
 #[derive(Debug, Clone)]
 pub struct Folder {
     dir: PathBuf,
@@ -204,7 +205,7 @@ impl Folder {
         self.dir.join(format!("{name}.state.json"))
     }
 
-    /// Alle Profile, als das JSON, das `profile list --json` ausgibt.
+    /// All profiles, as the JSON that `profile list --json` prints.
     pub fn list(&self) -> Result<Value, String> {
         let names = self.names()?;
         let running = lock::running(&self.dir, BOT).map(|r| r.profiles).unwrap_or_default();
@@ -213,23 +214,23 @@ impl Folder {
         Ok(json!({ "dir": self.dir.to_string_lossy(), "profiles": profiles }))
     }
 
-    /// Die Namen aller gespeicherten Profile, sortiert.
+    /// The names of all saved profiles, sorted.
     pub fn names(&self) -> Result<Vec<String>, String> {
         let mut names = Vec::new();
         match std::fs::read_dir(&self.dir) {
             Ok(entries) => {
                 for entry in entries.flatten() {
                     let file = entry.file_name().to_string_lossy().into_owned();
-                    // Ein Profil ist eine Datei `<name>.toml` mit gültigem Namen.
-                    // Alles andere im Ordner (Zustände, Papierkorb, Sperren,
-                    // fremde Dateien) ist keines.
+                    // A profile is a file `<name>.toml` with a valid name.
+                    // Everything else in the folder (states, trash, locks, foreign
+                    // files) is not one.
                     let Some(name) = file.strip_suffix(".toml") else { continue };
                     if valid_name(name).is_ok() && entry.path().is_file() {
                         names.push(name.to_owned());
                     }
                 }
             }
-            // Den Ordner gibt es erst, wenn das erste Profil gespeichert ist.
+            // The folder exists only once the first profile is saved.
             Err(e) if e.kind() == std::io::ErrorKind::NotFound => {}
             Err(e) => return Err(format!("cannot read {}: {e}", self.dir.display())),
         }
@@ -237,8 +238,8 @@ impl Folder {
         Ok(names)
     }
 
-    /// Ein Eintrag der Liste. Ein kaputtes Profil bricht die Liste nicht ab:
-    /// es erscheint mit `ok: false` und dem Grund.
+    /// One entry of the list. A broken profile does not break off the list:
+    /// it appears with `ok: false` and the reason.
     fn entry(&self, name: &str, running: bool) -> Value {
         let path = self.config_path(name);
         let mut entry = json!({
@@ -260,9 +261,9 @@ impl Folder {
             }
         };
 
-        // Dieselben Felder wie im bearbeitbaren Dokument, nicht noch einmal
-        // von Hand aufgezählt. Dazu je Platz, ob dieser Fisch ihn bedient:
-        // das ist berechnet und steht deshalb nur hier, nicht im Dokument.
+        // The same fields as in the editable document, not listed by hand once
+        // more. In addition, per seat, whether this fish serves it: that is
+        // computed and therefore stands only here, not in the document.
         let document = Document::from(&config).with_served(&config);
         if let Ok(Value::Object(fields)) = serde_json::to_value(document) {
             for (key, value) in fields {
@@ -270,9 +271,9 @@ impl Folder {
             }
         }
         entry["ok"] = json!(true);
-        // Wohin die Sätze gehen: der Dienst, wie die Bitte um Zustimmung ihn
-        // nennt, und ob er auf diesem Rechner, im eigenen Netz oder draußen
-        // steht. Berechnet, deshalb nur hier und nicht im Dokument.
+        // Where the sentences go: the service, as the request for consent names
+        // it, and whether it stands on this computer, in one's own network or
+        // outside. Computed, therefore only here and not in the document.
         entry["ai"] = json!({
             "service": service_name(&config.service_address()),
             "place": config.ai_place().id(),
@@ -283,7 +284,7 @@ impl Folder {
             match Store::open(&state) {
                 Ok(store) => {
                     let tally = store.tally();
-                    // Ohne Datum wurde noch nie gezählt.
+                    // Without a date nothing was ever counted.
                     if !tally.day.is_empty() {
                         entry["usage"] = json!({
                             "day": tally.day,
@@ -292,8 +293,8 @@ impl Folder {
                         });
                     }
                 }
-                // Mit beschädigtem Zustand startet der Fisch nicht. Das soll
-                // die Liste sagen, statt es bis zum Start zu verschweigen.
+                // With a damaged state the fish does not start. The list should
+                // say so instead of keeping quiet about it until the start.
                 Err(why) => {
                     entry["ok"] = json!(false);
                     entry["error"] = json!(why);
@@ -303,7 +304,7 @@ impl Folder {
         entry
     }
 
-    /// Das bearbeitbare Dokument eines Profils.
+    /// The editable document of a profile.
     pub fn show(&self, name: &str) -> Result<Document, String> {
         valid_name(name)?;
         let text = self.read_config(name)?;
@@ -312,7 +313,7 @@ impl Folder {
         Ok(document)
     }
 
-    /// Der Text der Einstellungsdatei eines Profils.
+    /// The text of the settings file of a profile.
     pub fn read_config(&self, name: &str) -> Result<String, String> {
         let path = self.config_path(name);
         std::fs::read_to_string(&path).map_err(|e| {
@@ -324,37 +325,37 @@ impl Folder {
         })
     }
 
-    /// Prüft ein Dokument und schreibt es als `<name>.toml`. Erst bei
-    /// bestandener Prüfung wird geschrieben; der Zustand bleibt unberührt.
+    /// Checks a document and writes it as `<name>.toml`. Only when the check
+    /// is passed is anything written; the state stays untouched.
     ///
-    /// Der Name kommt vom Befehl. Ein `name` im Dokument wird überlesen, damit
-    /// „unter neuem Namen speichern" dasselbe Dokument schicken kann.
+    /// The name comes from the command. A `name` in the document is ignored,
+    /// so that "save under a new name" can send the same document.
     pub fn save(&self, name: &str, json: &str) -> Result<(), String> {
         valid_name(name)?;
-        // Eine Wahrheit: das Dokument wird zu TOML und dann gelesen wie jede
-        // Datei. Was der Fisch beim Start ablehnen würde, wird nie gespeichert.
+        // One truth: the document becomes TOML and is then read like any file.
+        // What the fish would refuse at the start is never saved.
         let (toml, _) = Document::from_json(json)?.check()?;
         create_private(&self.dir)?;
         write_whole(&self.config_path(name), toml.as_bytes())
     }
 
-    /// Verschiebt ein Profil samt Zustand in den Papierkorb. Gelöscht wird
-    /// nichts. Liefert den Ort der verschobenen Einstellungsdatei.
+    /// Moves a profile together with its state to the trash. Nothing is
+    /// erased. Returns the place of the moved settings file.
     pub fn delete(&self, name: &str, stamp: &str) -> Result<PathBuf, String> {
         valid_name(name)?;
         let config = self.config_path(name);
         if !config.is_file() {
             return Err(no_such_profile(name));
         }
-        // Einem laufenden Fisch die Dateien wegzunehmen hieße, dass er seinen
-        // Zustand an einen Ort schreibt, den es nicht mehr gibt.
+        // Taking the files away from a running fish would mean that it writes
+        // its state to a place that no longer exists.
         if lock::running(&self.dir, BOT).is_some_and(|r| r.profiles.iter().any(|p| p == name)) {
             return Err(format!("profile \"{name}\" is running; stop it before deleting it"));
         }
 
         let trash = self.trash_dir();
         create_private(&trash)?;
-        // Zwei Löschungen in derselben Sekunde dürfen einander nicht überschreiben.
+        // Two deletions in the same second must not overwrite each other.
         let mut base = format!("{name}-{stamp}");
         let mut n = 1;
         while trash.join(format!("{base}.toml")).exists()
@@ -379,12 +380,12 @@ impl Folder {
         self.dir.join("trash")
     }
 
-    /// Was im Papierkorb liegt, als das JSON, das `profile trash --json`
-    /// ausgibt: das zuletzt Gelöschte zuerst.
+    /// What lies in the trash, as the JSON that `profile trash --json` prints:
+    /// the most recently deleted first.
     ///
-    /// Nemesus am 23.11.2026: „gibt es auch einen Weg, das gelöschte Profil
-    /// vom Papierkorb zurück zu bringen oder endgültig zu löschen?" Bis dahin
-    /// ging beides nur von Hand im Ordner.
+    /// Nemesus on 23 November 2026 (translated from German): "is there also a
+    /// way to bring the deleted profile back from the trash or to delete it
+    /// for good?" Until then both worked only by hand in the folder.
     pub fn trash(&self) -> Result<Value, String> {
         let trash = self.trash_dir();
         let mut found: Vec<(String, String, String, bool)> = Vec::new();
@@ -393,19 +394,19 @@ impl Folder {
                 for entry in entries.flatten() {
                     let file = entry.file_name().to_string_lossy().into_owned();
                     let Some(id) = file.strip_suffix(".toml") else { continue };
-                    // Was nicht aussieht wie von `delete` abgelegt, ist kein
-                    // Eintrag: die Maske soll nichts anbieten, was das
-                    // Programm danach nicht zurückholen kann.
+                    // What does not look as if `delete` put it there is not an
+                    // entry: the window should offer nothing that the program
+                    // cannot bring back afterwards.
                     let Ok((name, deleted)) = trashed(id) else { continue };
                     let state = trash.join(format!("{id}.state.json")).is_file();
                     found.push((id.to_owned(), name, deleted, state));
                 }
             }
-            // Den Ordner gibt es erst, wenn das erste Profil gelöscht ist.
+            // The folder exists only once the first profile is deleted.
             Err(e) if e.kind() == std::io::ErrorKind::NotFound => {}
             Err(e) => return Err(format!("cannot read {}: {e}", trash.display())),
         }
-        // Nach dem Zeitpunkt, das Neueste zuerst; bei gleichem nach Namen.
+        // By the time, the newest first; if equal, by name.
         found.sort_by(|a, b| b.2.cmp(&a.2).then(a.0.cmp(&b.0)));
         let deleted: Vec<Value> = found
             .into_iter()
@@ -416,13 +417,12 @@ impl Folder {
         Ok(json!({ "dir": trash.to_string_lossy(), "deleted": deleted }))
     }
 
-    /// Holt ein gelöschtes Profil samt Zustand aus dem Papierkorb zurück,
-    /// unter seinem alten Namen oder unter `name`. Liefert den Namen, unter
-    /// dem es jetzt steht.
+    /// Brings a deleted profile together with its state back from the trash,
+    /// under its old name or under `name`. Returns the name under which it
+    /// now stands.
     ///
-    /// Es wird verschoben, nicht kopiert: danach liegt es nicht mehr im
-    /// Papierkorb. Ein Profil, das es unter dem Namen schon gibt, wird nie
-    /// ersetzt.
+    /// It is moved, not copied: afterwards it no longer lies in the trash. A
+    /// profile that already exists under the name is never replaced.
     pub fn restore(&self, id: &str, name: Option<&str>) -> Result<String, String> {
         let (old_name, _) = trashed(id)?;
         let name = name.unwrap_or(&old_name);
@@ -437,8 +437,8 @@ impl Folder {
                 "a profile named \"{name}\" already exists; put this one back under another name"
             ));
         }
-        // Erst der Zustand, dann die Einstellungen: ein Profil gilt erst als
-        // da, wenn seine Einstellungsdatei da ist.
+        // First the state, then the settings: a profile counts as there only
+        // once its settings file is there.
         let state = trash.join(format!("{id}.state.json"));
         if state.is_file() {
             std::fs::rename(&state, self.state_path(name))
@@ -449,13 +449,12 @@ impl Folder {
         Ok(name.to_owned())
     }
 
-    /// Löscht ein Profil im Papierkorb endgültig: seine Einstellungen und
-    /// was der Fisch sich dazu gemerkt hat. Das lässt sich nicht
-    /// zurücknehmen.
+    /// Erases a profile in the trash for good: its settings and what the fish
+    /// has remembered about it. That cannot be undone.
     ///
-    /// Benannte Grenze: das Protokoll des Profils im Ordner `logs` bleibt
-    /// liegen. Es gehört zum Namen, nicht zu dieser einen Löschung, und die
-    /// Maske führt es weiter, wenn es wieder ein Profil dieses Namens gibt.
+    /// Named limit: the log of the profile in the folder `logs` stays where it
+    /// is. It belongs to the name, not to this one deletion, and the window
+    /// continues it when there is a profile of this name again.
     pub fn erase(&self, id: &str) -> Result<(), String> {
         trashed(id)?;
         let trash = self.trash_dir();
@@ -471,13 +470,13 @@ impl Folder {
         std::fs::remove_file(&config).map_err(|e| format!("cannot erase {}: {e}", config.display()))
     }
 
-    /// Übernimmt eine vorhandene Einstellungsdatei Byte für Byte als Profil,
-    /// samt der Zustandsdatei daneben, falls es eine gibt.
+    /// Takes an existing settings file byte for byte as a profile, together
+    /// with the state file next to it, if there is one.
     ///
-    /// Byte für Byte, nicht gelesen und neu geschrieben: so bleiben die
-    /// Kommentare der Datei erhalten, bis sie zum ersten Mal aus der Maske
-    /// gespeichert wird. Eine Datei, die der Fisch nicht lesen kann, wird
-    /// trotzdem übernommen und erscheint in der Liste mit ihrem Fehler.
+    /// Byte for byte, not read and rewritten: this way the comments of the
+    /// file are kept until it is saved from the window for the first time. A
+    /// file the fish cannot read is taken all the same and appears in the list
+    /// with its error.
     pub fn import(&self, source: &Path, name: &str) -> Result<(), String> {
         valid_name(name)?;
         if self.config_path(name).exists() || self.state_path(name).exists() {
@@ -485,7 +484,7 @@ impl Folder {
         }
         let settings = std::fs::read(source)
             .map_err(|e| format!("cannot read {}: {e}", source.display()))?;
-        // Der Zustand liegt neben den Einstellungen, wie `run --config` ihn ablegt.
+        // The state lies next to the settings, as `run --config` puts it.
         let source_state = source.with_extension("state.json");
         let state = if source_state.is_file() {
             Some(
@@ -497,31 +496,32 @@ impl Folder {
         };
 
         create_private(&self.dir)?;
-        // Erst der Zustand, dann die Einstellungen: ein Profil gilt erst als
-        // da, wenn seine Einstellungsdatei da ist.
+        // First the state, then the settings: a profile counts as there only
+        // once its settings file is there.
         if let Some(state) = state {
             write_whole(&self.state_path(name), &state)?;
         }
         write_whole(&self.config_path(name), &settings)
     }
 
-    /// Alle Profile mit ihrem Zustand als ein Dokument, für den Umzug auf einen
-    /// anderen Rechner und als Sicherung. Liefert das Dokument und die Zahl der
-    /// Profile darin.
+    /// All profiles with their state as one document, for moving to another
+    /// computer and as a backup. Returns the document and the number of
+    /// profiles in it.
     ///
-    /// Nemesus am 24.11.2026: „Wie wäre es mit einer Import Export Funktion?
-    /// Dann könnte ich alle angelegten Profile mit einem Klick übertragen?"
+    /// Nemesus on 24 November 2026 (translated from German): "How about an
+    /// import export function? Then I could transfer all the profiles I have
+    /// set up with one click?"
     ///
-    /// Im Dokument steht kein Geheimnis und nichts zum Matrix-Konto des
-    /// Fischs: die legt man am neuen Ort neu ab. Entschieden von ihm am selben
-    /// Tag, nachdem eine Fassung mit Geheimnissen besprochen war („dann machen
-    /// wir es, wie du es vorschlägst"). Die Namen der beiden Befehle,
-    /// `profile export` und `profile import` ohne `--name`, hat er bestätigt
-    /// („Ja, so lassen").
+    /// The document holds no secret and nothing about the fish's Matrix
+    /// account: those one stores anew at the new place. Decided by him on the
+    /// same day, after a version with secrets had been discussed ("then we do
+    /// it the way you suggest", translated). The names of the two commands,
+    /// `profile export` and `profile import` without `--name`, he confirmed
+    /// ("Yes, leave it like that", translated).
     ///
-    /// Einstellungen und Zustand stehen als Text darin, Zeichen für Zeichen
-    /// wie in den Dateien: so bleiben die Kommentare einer Einstellungsdatei
-    /// erhalten, wie bei [`Folder::import`]. Der Papierkorb reist nicht mit.
+    /// Settings and state are in it as text, character for character as in
+    /// the files: this way the comments of a settings file are kept, as with
+    /// [`Folder::import`]. The trash does not travel along.
     pub fn export(&self, now: u64) -> Result<(String, usize), String> {
         let names = self.names()?;
         if names.is_empty() {
@@ -546,12 +546,11 @@ impl Folder {
             of_day % 3_600 / 60,
             of_day % 60
         );
-        // Der Kopf steht vorn, damit man einer Datei ansieht, was sie ist und
-        // von wann, ohne durch alle Profile zu blättern. Die Bibliothek würde
-        // die Angaben nach dem Alphabet ordnen und die Profile dazwischenstellen;
-        // deshalb ist die äußere Klammer von Hand gesetzt. In einer JSON-
-        // Zeichenkette steht nie ein Zeilenumbruch, also rückt das Ersetzen
-        // nur das Gerüst ein.
+        // The head comes first, so that one can see from a file what it is and
+        // from when, without leafing through all the profiles. The library would
+        // sort the fields alphabetically and put the profiles in between; that
+        // is why the outer brace is set by hand. A JSON string never contains a
+        // line break, so the replacing only indents the frame.
         let list = serde_json::to_string_pretty(&profiles)
             .map_err(|e| format!("cannot write the profiles down: {e}"))?
             .replace('\n', "\n  ");
@@ -565,19 +564,19 @@ impl Folder {
         Ok((text, names.len()))
     }
 
-    /// Nimmt die Profile eines Dokuments von [`Folder::export`] auf, jedes
-    /// unter seinem Namen.
+    /// Takes up the profiles of a document from [`Folder::export`], each under
+    /// its name.
     ///
-    /// Die Regeln stammen aus Paciolis Ausfuhr, wie Neo sie am 24.11.2026 für
-    /// den Fisch aufgeschrieben hat:
-    /// - Die Fassung muss genau stimmen. Eine spätere wird nicht gelesen: sie
-    ///   müsste geraten werden.
-    /// - Kein stilles Umbenennen und kein stilles Ersetzen. Gibt es einen
-    ///   Namen hier schon, wird dieses Profil abgelehnt und mit seinem Grund
-    ///   genannt; die übrigen werden aufgenommen. Wer ein Profil ersetzen
-    ///   will, löscht es vorher selbst (es geht in den Papierkorb).
-    /// - Erst wird alles geprüft, dann geschrieben: ein Dokument, das sich
-    ///   nicht lesen lässt, verändert nichts.
+    /// The rules come from Pacioli's export, as Neo wrote them down for the
+    /// fish on 24 November 2026:
+    /// - The form has to match exactly. A later one is not read: it would
+    ///   have to be guessed.
+    /// - No silent renaming and no silent replacing. If a name already exists
+    ///   here, this profile is refused and named with its reason; the others
+    ///   are taken up. Whoever wants to replace a profile deletes it
+    ///   themselves first (it goes to the trash).
+    /// - First everything is checked, then written: a document that cannot be
+    ///   read changes nothing.
     pub fn import_all(&self, document: &str) -> Result<Imported, String> {
         let not_one = "this is not a file written by `rusty-fish profile export`";
         let document: Value = serde_json::from_str(document.trim_start_matches('\u{feff}'))
@@ -599,7 +598,7 @@ impl Folder {
         for entry in entries {
             let name = match entry["name"].as_str() {
                 Some(name) => name.to_owned(),
-                // Ohne Namen lässt sich nicht einmal sagen, was abgelehnt wurde.
+                // Without a name one cannot even say what was refused.
                 None => return Err(not_one.to_owned()),
             };
             let why = if let Err(why) = valid_name(&name) {
@@ -631,8 +630,8 @@ impl Folder {
             create_private(&self.dir)?;
         }
         for (name, settings, state) in taken {
-            // Erst der Zustand, dann die Einstellungen: ein Profil gilt erst
-            // als da, wenn seine Einstellungsdatei da ist.
+            // First the state, then the settings: a profile counts as there
+            // only once its settings file is there.
             let written = match state {
                 Some(state) => write_whole(&self.state_path(&name), state.as_bytes()),
                 None => Ok(()),
@@ -651,25 +650,25 @@ impl Folder {
     }
 }
 
-/// Woran der Fisch ein Dokument von `profile export` erkennt.
+/// By what the fish recognises a document of `profile export`.
 pub const EXPORT_FORMAT: &str = "rusty-fish-profiles";
-/// Die Fassung des Dokuments. Eine andere wird nicht gelesen.
+/// The form of the document. Another one is not read.
 pub const EXPORT_VERSION: u64 = 1;
-/// Größer wird eine Datei mit Profilen nicht; alles darüber wird nicht erst
-/// in den Speicher gelesen.
+/// A file of profiles does not get bigger than this; anything above is not
+/// read into memory in the first place.
 pub const EXPORT_LIMIT: u64 = 16 * 1024 * 1024;
 
-/// Was beim Einlesen eines Dokuments mit mehreren Profilen geschah.
+/// What happened when a document with several profiles was read.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Imported {
-    /// Die Namen der Profile, die jetzt da sind.
+    /// The names of the profiles that are there now.
     pub created: Vec<String>,
-    /// Die abgelehnten, jedes mit seinem Grund.
+    /// The refused ones, each with its reason.
     pub refused: Vec<(String, String)>,
 }
 
 impl Imported {
-    /// Als das JSON, das `profile import --json` ausgibt.
+    /// As the JSON that `profile import --json` prints.
     pub fn json(&self) -> Value {
         let refused: Vec<Value> =
             self.refused.iter().map(|(name, why)| json!({ "name": name, "why": why })).collect();
@@ -677,16 +676,15 @@ impl Imported {
     }
 }
 
-/// Ob dieser Text ein Dokument von `profile export` ist, in welcher Fassung
-/// auch immer.
+/// Whether this text is a document of `profile export`, in whatever form.
 pub fn is_export(text: &str) -> bool {
     serde_json::from_str::<Value>(text.trim_start_matches('\u{feff}'))
         .is_ok_and(|document| document["format"] == EXPORT_FORMAT)
 }
 
-/// Schreibt eine neue Datei und ersetzt dabei nie eine vorhandene. Unter Unix
-/// nur für dieses Konto lesbar (0600): in einer Datei mit Profilen stehen
-/// Namen und Kennungen von Menschen.
+/// Writes a new file and never replaces an existing one in doing so. On Unix
+/// readable for this account only (0600): a file of profiles holds names and
+/// IDs of people.
 pub fn write_new(path: &Path, bytes: &[u8]) -> Result<(), String> {
     use std::io::Write;
     let mut options = std::fs::OpenOptions::new();
@@ -736,8 +734,8 @@ mod tests {
         "people": [{"id": "100", "gender": "male"}]
     }"#;
 
-    /// In den Profilen stehen Namen und Kennungen von Menschen. Auf einem
-    /// Server mit mehreren Konten soll sie niemand sonst lesen.
+    /// The profiles hold names and IDs of people. On a server with several
+    /// accounts nobody else should read them.
     #[test]
     #[cfg(unix)]
     fn the_folders_the_fish_creates_are_for_its_account_only() {
@@ -757,8 +755,8 @@ mod tests {
         drop(held);
         clean(&f);
 
-        // Ein Ordner, den es schon gab, bleibt, wie er ist; was der Fisch
-        // darin anlegt, ist trotzdem nur für ihn.
+        // A folder that already existed stays as it is; what the fish creates
+        // inside it is still for the fish only.
         let f = temp("open-home");
         let home = f.dir().parent().unwrap().to_path_buf();
         std::fs::create_dir_all(&home).unwrap();
@@ -769,12 +767,12 @@ mod tests {
         clean(&f);
     }
 
-    /// Eine Einstellungsdatei, wie jemand sie von Hand schreibt: mit
-    /// Kommentar und mit den Zeilenenden von Windows.
+    /// A settings file as someone writes it by hand: with a comment and with
+    /// the line endings of Windows.
     const BY_HAND: &str = "# tea in the evening\r\nmodel = \"some-model\"\r\nhost = \"100\"\r\n\r\n[[room]]\r\n  [[room.seat]]\r\n  discord = \"111\"\r\n  lang = \"German\"\r\n  [[room.seat]]\r\n  discord = \"222\"\r\n  lang = \"Russian\"\r\n";
 
-    /// Ein Ordner mit drei Profilen: eines aus der Maske, eines von Hand
-    /// geschrieben, eines mit Zustand.
+    /// A folder with three profiles: one from the window, one written by hand,
+    /// one with state.
     fn three(name: &str) -> Folder {
         let f = temp(name);
         f.save("rooms", DOC).unwrap();
@@ -798,7 +796,7 @@ mod tests {
         assert_eq!(head["written"], "2027-01-15T08:00:00Z");
         assert_eq!(head["program"], env!("CARGO_PKG_VERSION"));
         assert!(is_export(&document));
-        // Der Kopf steht vorn, vor den Profilen.
+        // The head comes first, before the profiles.
         assert!(
             document.starts_with(
                 "{\n  \"format\": \"rusty-fish-profiles\",\n  \"version\": 1,\n  \"written\": \"2027-01-15T08:00:00Z\",\n"
@@ -807,7 +805,7 @@ mod tests {
             &document[..120]
         );
 
-        // Der andere Rechner: dort gibt es noch nicht einmal den Ordner.
+        // The other computer: there not even the folder exists yet.
         let there = temp("export-there");
         let imported = there.import_all(&document).unwrap();
         assert_eq!(imported.created, ["evening", "rooms", "tea"]);
@@ -819,15 +817,15 @@ mod tests {
                 "{name}"
             );
         }
-        // Von Hand Geschriebenes bleibt Zeichen für Zeichen, samt Kommentar.
+        // What was written by hand stays character for character, comment included.
         assert_eq!(std::fs::read_to_string(there.config_path("evening")).unwrap(), BY_HAND);
-        // Der Zustand reist mit, wo es einen gibt, und nur dort.
+        // The state travels along where there is one, and only there.
         assert_eq!(
             std::fs::read(there.state_path("tea")).unwrap(),
             std::fs::read(here.state_path("tea")).unwrap()
         );
         assert!(!there.state_path("rooms").exists());
-        // Und zurück: dasselbe Dokument noch einmal.
+        // And back: the same document once more.
         assert_eq!(there.export(1_800_000_000).unwrap().0, document);
         clean(&here);
         clean(&there);
@@ -848,13 +846,13 @@ mod tests {
         let (name, why) = &imported.refused[0];
         assert_eq!(name, "tea");
         assert!(why.contains("already exists here"), "got {why}");
-        // Das Profil hier ist, wie es war, und hat den fremden Zustand nicht bekommen.
+        // The profile here is as it was and has not received the foreign state.
         assert_eq!(std::fs::read(there.config_path("tea")).unwrap(), before);
         assert!(!there.state_path("tea").exists());
-        // Kein Profil unter einem ausgedachten Namen.
+        // No profile under a made-up name.
         assert_eq!(there.names().unwrap(), ["evening", "rooms", "tea"]);
 
-        // Ein zweites Mal wird nichts mehr aufgenommen, und nichts geht kaputt.
+        // A second time nothing more is taken up, and nothing breaks.
         let again = there.import_all(&document).unwrap();
         assert!(again.created.is_empty());
         assert_eq!(again.refused.len(), 3);
@@ -863,7 +861,8 @@ mod tests {
             json!({"name": "evening", "why": "a profile of this name already exists here; delete it first to replace it"})
         );
 
-        // Wer ersetzen will, löscht vorher selbst; das alte liegt im Papierkorb.
+        // Whoever wants to replace deletes first themselves; the old one lies in
+        // the trash.
         there.delete("tea", "20261124-010203").unwrap();
         let replaced = there.import_all(&document).unwrap();
         assert_eq!(replaced.created, ["tea"]);
@@ -894,10 +893,10 @@ mod tests {
         }
         let no_list = "{\"format\": \"rusty-fish-profiles\", \"version\": 1}";
         assert!(there.import_all(no_list).is_err());
-        // Nichts davon hat etwas angelegt, nicht einmal den Ordner.
+        // None of this has created anything, not even the folder.
         assert!(!there.dir().exists());
 
-        // Ein vorangestelltes BOM (etwa aus der PowerShell) gehört nicht dazu.
+        // A BOM put in front (for example from PowerShell) is not part of it.
         let with_bom = format!("\u{feff}{document}");
         assert!(is_export(&with_bom));
         assert_eq!(there.import_all(&with_bom).unwrap().created.len(), 3);
@@ -930,7 +929,7 @@ mod tests {
         assert_eq!(there.names().unwrap(), ["fine"]);
         assert!(!there.dir().parent().unwrap().join("outside.toml").exists());
 
-        // Ein Eintrag ohne Namen: dann ist es keine solche Datei.
+        // An entry without a name: then it is not such a file.
         let nameless = json!({"format": "rusty-fish-profiles", "version": 1, "profiles": [{"settings": ""}]});
         assert!(there.import_all(&nameless.to_string()).is_err());
         clean(&there);
@@ -954,7 +953,7 @@ mod tests {
         let why = write_new(&file, b"second").unwrap_err();
         assert!(why.contains("already exists"), "got {why}");
         assert_eq!(std::fs::read(&file).unwrap(), b"first");
-        // In der Datei stehen Namen und Kennungen von Menschen.
+        // The file holds names and IDs of people.
         #[cfg(unix)]
         {
             use std::os::unix::fs::PermissionsExt;
@@ -977,7 +976,7 @@ mod tests {
         let by_name = |name: &str| {
             v["profiles"].as_array().unwrap().iter().find(|p| p["name"] == name).unwrap().clone()
         };
-        // Der Dienst heißt, wie die Bitte um Zustimmung ihn nennt.
+        // The service is called what the request for consent calls it.
         assert_eq!(by_name("outside")["ai"], json!({"service": "api.openai.com", "place": "outside"}));
         assert_eq!(
             by_name("own")["ai"],
@@ -986,7 +985,7 @@ mod tests {
         clean(&f);
     }
 
-    // --- Namen ---------------------------------------------------------
+    // --- Names ---------------------------------------------------------
 
     #[test]
     fn names_that_make_safe_file_names_pass() {
@@ -1013,7 +1012,7 @@ mod tests {
         assert!(valid_name("com10").is_ok());
     }
 
-    // --- Ordner --------------------------------------------------------
+    // --- Folder --------------------------------------------------------
 
     fn env<'a>(pairs: &'a [(&'a str, &'a str)]) -> impl Fn(&str) -> Option<String> + 'a {
         move |key| pairs.iter().find(|(k, _)| *k == key).map(|(_, v)| (*v).to_owned())
@@ -1049,7 +1048,7 @@ mod tests {
         for os in [Os::Windows, Os::MacOs, Os::Other] {
             assert_eq!(home(&set, os).unwrap(), PathBuf::from("/elsewhere"));
         }
-        // Leer gesetzt zählt als nicht gesetzt.
+        // Set to empty counts as not set.
         let empty = env(&[("RUSTY_FISH_HOME", " "), ("HOME", "/h")]);
         assert_eq!(home(&empty, Os::Other).unwrap(), PathBuf::from("/h").join(".config").join("rusty-fish"));
     }
@@ -1065,11 +1064,11 @@ mod tests {
     #[test]
     fn stamps_sort_by_time_and_fit_in_a_file_name() {
         assert_eq!(stamp(0), "19700101-000000");
-        // 20.11.2026, 07:01:02 UTC
+        // 20 November 2026, 07:01:02 UTC
         assert_eq!(stamp(1_795_158_062), "20261120-070102");
     }
 
-    // --- Speichern und Zeigen -------------------------------------------
+    // --- Saving and showing ---------------------------------------------
 
     #[test]
     fn a_saved_profile_can_be_shown_again() {
@@ -1078,14 +1077,14 @@ mod tests {
         assert!(f.config_path("tea").exists());
 
         let doc = f.show("tea").unwrap();
-        // Der Name kommt vom Befehl, nicht aus dem Dokument.
+        // The name comes from the command, not from the document.
         assert_eq!(doc.name.as_deref(), Some("tea"));
         assert_eq!(doc.model, "some-model");
         assert_eq!(doc.ai_names, ["Fish", "Фиш"]);
         assert_eq!(doc.limits.translation_tokens_per_day, 5000);
         assert_eq!(doc.rooms[0].seats[1].gender.as_deref(), Some("female"));
 
-        // Was auf der Platte liegt, liest der Fisch wie jede Einstellungsdatei.
+        // What lies on the disk the fish reads like any settings file.
         let text = std::fs::read_to_string(f.config_path("tea")).unwrap();
         Config::parse(&text).unwrap();
         clean(&f);
@@ -1106,18 +1105,18 @@ mod tests {
     #[test]
     fn a_document_that_would_not_start_is_not_written() {
         let f = temp("refuse");
-        // Neu: es entsteht keine Datei.
+        // New: no file comes into being.
         let err = f.save("tea", &DOC.replace("\"host\": \"100\"", "\"host\": \"me\"")).unwrap_err();
         assert!(err.contains("host"), "got {err}");
         assert!(!f.config_path("tea").exists());
 
-        // Vorhanden: die alte Fassung bleibt Byte für Byte stehen.
+        // Existing: the old version stays byte for byte.
         f.save("tea", DOC).unwrap();
         let before = std::fs::read(f.config_path("tea")).unwrap();
         assert!(f.save("tea", "{ not json").is_err());
         assert!(f.save("tea", &DOC.replace("\"222\"", "\"111\"")).is_err());
         assert_eq!(std::fs::read(f.config_path("tea")).unwrap(), before);
-        // Es bleibt auch keine halbe Datei daneben liegen.
+        // No half file is left lying next to it either.
         let leftovers: Vec<_> = std::fs::read_dir(f.dir())
             .unwrap()
             .map(|e| e.unwrap().file_name().to_string_lossy().into_owned())
@@ -1145,7 +1144,7 @@ mod tests {
         clean(&f);
     }
 
-    // --- Liste -----------------------------------------------------------
+    // --- List ------------------------------------------------------------
 
     #[test]
     fn an_empty_or_missing_folder_lists_nothing() {
@@ -1162,7 +1161,7 @@ mod tests {
         f.save("tea", DOC).unwrap();
         f.save("coffee", &DOC.replace("some-model", "other-model")).unwrap();
         std::fs::write(f.config_path("broken"), "model = \"m\"\nhots = \"1\"\n").unwrap();
-        // Was kein Profil ist, wird übergangen.
+        // What is not a profile is passed over.
         std::fs::write(f.dir().join("notes.txt"), "x").unwrap();
         std::fs::write(f.dir().join("Bad Name.toml"), "x").unwrap();
 
@@ -1193,7 +1192,7 @@ mod tests {
         assert_eq!(tea["rooms"][0]["seats"][1]["gender"], "female");
         assert_eq!(tea["people"][0]["discord"], "100");
         assert_eq!(tea["people"][0]["gender"], "male");
-        // Ohne Zustandsdatei gibt es keinen Verbrauch zu zeigen.
+        // Without a state file there is no usage to show.
         assert!(tea["usage"].is_null());
         assert_eq!(tea["running"], false);
         clean(&f);
@@ -1212,7 +1211,7 @@ mod tests {
         let usage = &v["profiles"][0]["usage"];
         assert_eq!(usage["day"], "2026-11-20");
         assert_eq!(usage["translation_tokens"], 1234);
-        // Tagesbetrag 5000 plus 5000 nachgelegt.
+        // Daily amount 5000 plus 5000 added on top.
         assert_eq!(usage["allowed_today"], 10000);
         clean(&f);
     }
@@ -1226,7 +1225,7 @@ mod tests {
         let tea = &v["profiles"][0];
         assert_eq!(tea["ok"], false);
         assert!(tea["error"].as_str().unwrap().contains("damaged"));
-        // Die Einstellungen selbst sind lesbar und bleiben sichtbar.
+        // The settings themselves are readable and stay visible.
         assert_eq!(tea["model"], "some-model");
         clean(&f);
     }
@@ -1247,9 +1246,9 @@ mod tests {
         clean(&f);
     }
 
-    // --- Tische, Muttersprachen, Einladungen (seit dem 20.11.2026) ---------
+    // --- Tables, mother tongues, invitations (since 20 November 2026) ------
 
-    /// Gastgeber 42 mit eigenem Tisch, 9 eingeladen, 11 mit eigenem Fisch.
+    /// Host 42 with a table of their own, 9 invited, 11 with a fish of their own.
     const TABLES: &str = r#"{
         "model": "some-model",
         "host": "42",
@@ -1277,7 +1276,7 @@ mod tests {
         assert_eq!(served, [&json!(true), &json!(true), &json!(false)]);
         let owners: Vec<&Value> = seats.iter().map(|s| &s["owner"]).collect();
         assert_eq!(owners, [&json!("42"), &json!("9"), &json!("11")]);
-        // Die Menschen stehen da, wie sie eingetragen wurden, mit allen Feldern.
+        // The people are there as they were entered, with all fields.
         assert_eq!(
             tea["people"],
             json!([
@@ -1296,12 +1295,12 @@ mod tests {
         let v = serde_json::to_value(f.show("tea").unwrap()).unwrap();
         let seat = &v["rooms"][0]["seats"][1];
         assert_eq!(seat["owner"], "9");
-        // Am Platz steht, was eingetragen wurde, nicht die Muttersprache des Besitzers.
+        // At the seat stands what was entered, not the mother tongue of the owner.
         assert_eq!(seat["lang"], "Russian");
         assert!(!seat.as_object().unwrap().contains_key("served"), "only the list says so");
         assert_eq!(v["people"][1]["invited"], true);
         assert_eq!(v["people"][1]["neutral"], json!(["English"]));
-        // Was `show` ausgibt, nimmt `save` unverändert wieder an.
+        // What `show` prints, `save` accepts again unchanged.
         let before = std::fs::read(f.config_path("tea")).unwrap();
         f.save("tea", &v.to_string()).unwrap();
         assert_eq!(std::fs::read(f.config_path("tea")).unwrap(), before);
@@ -1310,9 +1309,9 @@ mod tests {
 
     #[test]
     fn an_entry_of_the_list_can_be_saved_again_without_its_computed_part() {
-        // `served` ist berechnet. Kommt es zurück, wird es überlesen. Die
-        // übrigen Felder der Liste (Pfad, Verbrauch, ...) gehören nicht zum
-        // Dokument und werden weiter laut abgelehnt.
+        // `served` is computed. If it comes back, it is ignored. The other
+        // fields of the list (path, usage, ...) do not belong to the document
+        // and are still refused aloud.
         let f = temp("listback");
         f.save("tea", TABLES).unwrap();
         let before = std::fs::read(f.config_path("tea")).unwrap();
@@ -1332,7 +1331,7 @@ mod tests {
     fn a_profile_from_before_the_tables_reads_as_it_always_did() {
         let f = temp("oldprofile");
         std::fs::create_dir_all(f.dir()).unwrap();
-        // So schrieb das Programm ein Profil vor dem 20.11.2026.
+        // This is how the program wrote a profile before 20 November 2026.
         let old = "provider = \"openai\"\nmodel = \"some-model\"\nhost = \"100\"\n\n[limits]\n\
                    translation_tokens_per_day = 5000\nquestions_per_guest_per_day = 2\n\n[[room]]\n\
                    pass_through = [\"English\"]\ncontext_lines = 6\n\n  [[room.seat]]\n  \
@@ -1356,7 +1355,7 @@ mod tests {
         let doc = f.show("tea").unwrap();
         assert_eq!(doc.rooms[0].seats[1].gender.as_deref(), Some("female"));
         assert_eq!(doc.rooms[0].seats[1].owner, None);
-        // Wird es unverändert gespeichert, bedeutet es dasselbe wie zuvor.
+        // If it is saved unchanged, it means the same as before.
         let before = Config::parse(old).unwrap();
         f.save("tea", &serde_json::to_string(&doc).unwrap()).unwrap();
         let after = Config::parse(&std::fs::read_to_string(f.config_path("tea")).unwrap()).unwrap();
@@ -1364,7 +1363,7 @@ mod tests {
         clean(&f);
     }
 
-    // --- Löschen ---------------------------------------------------------
+    // --- Deleting --------------------------------------------------------
 
     #[test]
     fn deleting_moves_profile_and_state_to_the_trash() {
@@ -1380,12 +1379,12 @@ mod tests {
         assert_eq!(moved, trash.join("tea-20261120-070102.toml"));
         assert_eq!(std::fs::read(&moved).unwrap(), config_bytes);
         assert!(trash.join("tea-20261120-070102.state.json").exists());
-        // Der Papierkorb ist kein Profil.
+        // The trash is not a profile.
         assert_eq!(f.list().unwrap()["profiles"].as_array().unwrap().len(), 0);
         clean(&f);
     }
 
-    // --- der Papierkorb, seit dem 23.11.2026 -------------------------------
+    // --- the trash, since 23 November 2026 ---------------------------------
 
     #[test]
     fn the_trash_lists_what_was_deleted_the_latest_first() {
@@ -1397,10 +1396,10 @@ mod tests {
         std::fs::write(f.state_path("tea"), "{}").unwrap();
         f.delete("tea", "20261120-070102").unwrap();
         f.delete("tea-time", "20261121-080000").unwrap();
-        // Ein zweites Profil gleichen Namens, in derselben Sekunde gelöscht.
+        // A second profile of the same name, deleted in the same second.
         f.save("tea", DOC).unwrap();
         f.delete("tea", "20261120-070102").unwrap();
-        // Was nicht von `delete` stammt, ist kein Eintrag.
+        // What does not come from `delete` is not an entry.
         std::fs::write(f.dir().join("trash").join("notes.toml"), "x").unwrap();
         std::fs::write(f.dir().join("trash").join("readme.txt"), "x").unwrap();
 
@@ -1432,10 +1431,10 @@ mod tests {
         assert_eq!(f.restore("tea-20261120-070102", None).unwrap(), "tea");
         assert_eq!(std::fs::read(f.config_path("tea")).unwrap(), config);
         assert_eq!(std::fs::read(f.state_path("tea")).unwrap(), state);
-        // Verschoben, nicht kopiert: der Papierkorb ist danach leer.
+        // Moved, not copied: the trash is empty afterwards.
         assert_eq!(f.trash().unwrap()["deleted"], json!([]));
         assert_eq!(f.names().unwrap(), ["tea"]);
-        // Ein zweites Mal gibt es nichts zurückzuholen.
+        // A second time there is nothing to bring back.
         let err = f.restore("tea-20261120-070102", None).unwrap_err();
         assert!(err.contains("nothing named \"tea-20261120-070102\" in the trash"), "got {err}");
         clean(&f);
@@ -1446,15 +1445,15 @@ mod tests {
         let f = temp("trash-taken");
         f.save("tea", DOC).unwrap();
         f.delete("tea", "20261120-070102").unwrap();
-        // Inzwischen gibt es wieder ein Profil dieses Namens.
+        // Meanwhile there is a profile of this name again.
         f.save("tea", DOC).unwrap();
         let err = f.restore("tea-20261120-070102", None).unwrap_err();
         assert!(err.contains("a profile named \"tea\" already exists"), "got {err}");
         assert!(err.contains("under another name"), "the message says what to do: {err}");
-        // Unter einem anderen Namen geht es.
+        // Under another name it works.
         assert_eq!(f.restore("tea-20261120-070102", Some("tea-old")).unwrap(), "tea-old");
         assert_eq!(f.names().unwrap(), ["tea", "tea-old"]);
-        // Ein Name, den das Programm nicht annimmt, auch hier nicht.
+        // A name the program does not accept, not here either.
         f.delete("tea-old", "20261122-090000").unwrap();
         assert!(f.restore("tea-old-20261122-090000", Some("Tea Old")).is_err());
         clean(&f);
@@ -1473,7 +1472,7 @@ mod tests {
         let trash = f.dir().join("trash");
         assert!(!trash.join("tea-20261120-070102.toml").exists());
         assert!(!trash.join("tea-20261120-070102.state.json").exists());
-        // Der andere Eintrag bleibt.
+        // The other entry stays.
         let left = f.trash().unwrap();
         assert_eq!(left["deleted"].as_array().unwrap().len(), 1);
         assert_eq!(left["deleted"][0]["name"], "probe");
@@ -1486,8 +1485,8 @@ mod tests {
     fn only_entries_of_the_trash_can_be_put_back_or_erased() {
         let f = temp("trash-ids");
         f.save("tea", DOC).unwrap();
-        // Ein gespeichertes Profil ist kein Eintrag des Papierkorbs, und kein
-        // Weg führt aus dem Ordner hinaus.
+        // A saved profile is not an entry of the trash, and no path leads out of
+        // the folder.
         for id in [
             "tea",
             "../tea",
@@ -1516,7 +1515,7 @@ mod tests {
         let err = f.delete("tea", "s").unwrap_err();
         assert!(err.contains("running"), "got {err}");
         assert!(f.config_path("tea").exists());
-        // Ein anderes Profil darf währenddessen weg.
+        // Another profile may go in the meantime.
         f.delete("coffee", "s").unwrap();
         drop(held);
         f.delete("tea", "s").unwrap();
@@ -1531,7 +1530,7 @@ mod tests {
         clean(&f);
     }
 
-    // --- Übernehmen ------------------------------------------------------
+    // --- Importing -------------------------------------------------------
 
     #[test]
     fn importing_copies_settings_and_state_byte_for_byte() {
@@ -1539,7 +1538,7 @@ mod tests {
         let outside = f.dir().parent().unwrap().join("outside");
         std::fs::create_dir_all(&outside).unwrap();
         let source = outside.join("rusty-fish.toml");
-        // Mit Kommentar und Windows-Zeilenenden: nichts davon darf sich ändern.
+        // With a comment and Windows line endings: none of it may change.
         let settings = "# mein Kommentar\r\nmodel = \"m\"\r\nhost = \"1\"\r\n\r\n[[room]]\r\n[[room.seat]]\r\nchannel = \"111\"\r\nlang = \"German\"\r\n[[room.seat]]\r\nchannel = \"222\"\r\nlang = \"Russian\"\r\n";
         std::fs::write(&source, settings).unwrap();
         std::fs::write(outside.join("rusty-fish.state.json"), r#"{"consented":["7"]}"#).unwrap();
@@ -1547,7 +1546,7 @@ mod tests {
         f.import(&source, "tea").unwrap();
         assert_eq!(std::fs::read(f.config_path("tea")).unwrap(), settings.as_bytes());
         assert_eq!(std::fs::read(f.state_path("tea")).unwrap(), br#"{"consented":["7"]}"#);
-        // Die Quelle bleibt, wo sie ist.
+        // The source stays where it is.
         assert!(source.exists());
         assert_eq!(f.show("tea").unwrap().model, "m");
         clean(&f);

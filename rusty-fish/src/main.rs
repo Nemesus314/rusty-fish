@@ -1,10 +1,10 @@
-//! Rusty Fish, das Programm: Schlüssel verwalten, einen Text zur Probe
-//! übersetzen, Profile verwalten, den Fisch an Matrix anmelden, die Türen
-//! öffnen (Discord und Matrix, siehe `doors`).
+//! Rusty Fish, the program: manage keys, translate a text as a trial, manage
+//! profiles, log the fish in to Matrix, open the doors (Discord and Matrix,
+//! see `doors`).
 //!
-//! Eine Oberfläche spricht nur über diese Befehle mit dem Programm. Wo sie
-//! etwas weiterverarbeitet, gibt es `--json`; Fehler stehen als Text auf der
-//! Fehlerausgabe, und das Programm endet dann mit Code 1.
+//! A user interface talks to the program only through these commands. Where
+//! it processes something further, there is `--json`; errors are written as
+//! text on the error output, and the program then ends with code 1.
 
 mod awake;
 mod botlink;
@@ -149,12 +149,13 @@ enum Command {
     Invite,
 }
 
-/// Die Beschreibung des Programms, wie sie im Repository steht.
+/// The description of the program as it stands in the repository.
 ///
-/// Nemesus am 20.11.2026: „Wir sollten noch einen Text mit einer genauen
-/// Beschreibung der Anwendung hinterlegen. [...] Auf Wunsch kann dann [ein
-/// Gast] ihre KI ihres Vertrauens damit füttern". Der Text ist ins Programm
-/// eingebaut, damit er zu genau diesem Stand gehört und nicht zu einem anderen.
+/// Nemesus on 20 November 2026 (translated from German): "We should also
+/// store a text with an exact description of the application. [...] If they
+/// wish, [a guest] can then feed it to the AI they trust". The text is built
+/// into the program so that it belongs to exactly this state and not to
+/// another one.
 const GUIDE: &str = include_str!("../../GUIDE.md");
 
 fn guide() -> String {
@@ -193,8 +194,8 @@ enum KeyAction {
     },
 }
 
-/// Der Umschlag; siehe `envelope`. Die Namen des Befehls und seiner zwei
-/// Schritte hat Nemesus am 25.11.2026 gewählt.
+/// The envelope; see `envelope`. Nemesus chose the names of the command and
+/// of its two steps on 25 November 2026.
 #[derive(Subcommand)]
 enum EnvelopeAction {
     /// Write all profiles, the bot token and the API keys into one file,
@@ -228,7 +229,7 @@ enum EnvelopeAction {
     },
 }
 
-/// Wo die Geheimnisse liegen sollen; siehe `keys`.
+/// Where the secrets should lie; see `keys`.
 #[derive(Clone, Copy, ValueEnum)]
 enum Kept {
     /// In files in the fish's own folder; for a Linux server
@@ -332,8 +333,8 @@ enum ProfileAction {
     },
 }
 
-/// Die Anrede für den Probe-Befehl, damit sich der Hinweis an die KI mit
-/// einem echten Modell messen lässt.
+/// The form of address for the trial command, so that the hint to the AI can
+/// be measured with a real model.
 #[derive(Clone, Copy, ValueEnum)]
 enum HowFormal {
     Familiar,
@@ -349,8 +350,8 @@ impl HowFormal {
     }
 }
 
-/// Grammatisches Geschlecht für den Probe-Befehl, damit sich der Hinweis an
-/// die KI mit einem echten Modell messen lässt.
+/// Grammatical gender for the trial command, so that the hint to the AI can
+/// be measured with a real model.
 #[derive(Clone, Copy, ValueEnum)]
 enum Who {
     Female,
@@ -366,9 +367,9 @@ impl Who {
     }
 }
 
-/// Die Geheimnisse, die der Fisch kennt. Jedes liegt für sich in der Ablage:
-/// eines je KI-Dienst und der Token des Bots. Welche es gibt, sagt
-/// [`secrets::entries`]; ein Test hält diese Liste und die Befehlszeile gleich.
+/// The secrets the fish knows. Each lies in the store by itself: one per AI
+/// service and the token of the bot. Which ones exist is said by
+/// [`secrets::entries`]; a test keeps this list and the command line the same.
 #[derive(Clone, Copy, ValueEnum)]
 enum Which {
     /// API key for ChatGPT (OpenAI)
@@ -386,7 +387,7 @@ enum Which {
 }
 
 impl Which {
-    /// Name des Eintrags in der Ablage.
+    /// Name of the entry in the store.
     fn entry(self) -> &'static str {
         match self {
             Which::Openai => Provider::OpenAi.id(),
@@ -417,16 +418,16 @@ async fn main() -> ExitCode {
 async fn run(command: Command) -> Result<(), String> {
     match command {
         Command::Key { action: KeyAction::Set { which, stdin } } => {
-            // Das Geheimnis geht direkt in die Ablage des Systems. Es steht in
-            // keinem Argument, keiner Datei und keiner Ausgabe. Mit --stdin
-            // reicht eine Oberfläche es durch, ohne dass es je auf einer
-            // Befehlszeile erscheint, wo andere Programme es lesen könnten.
+            // The secret goes straight into the system's credential store. It is
+            // in no argument, no file and no output. With --stdin a user interface
+            // passes it through without it ever appearing on a command line, where
+            // other programs could read it.
             let typed = if stdin {
                 let mut line = String::new();
                 std::io::stdin()
                     .read_line(&mut line)
                     .map_err(|e| format!("cannot read from standard input: {e}"))?;
-                // Ein vorangestelltes BOM gehört nicht zum Geheimnis.
+                // A BOM put in front does not belong to the secret.
                 line.trim_start_matches('\u{feff}').to_owned()
             } else {
                 rpassword::prompt_password(format!("{} (input stays hidden): ", which.label()))
@@ -443,8 +444,8 @@ async fn run(command: Command) -> Result<(), String> {
         Command::Key { action: KeyAction::Store { place } } => {
             let home = home()?;
             match place {
-                // Nie von selbst: die Dateien gelten erst, wenn jemand sie
-                // verlangt hat, und die Meldung sagt, was sie nicht leisten.
+                // Never by itself: the files are in force only once someone has
+                // asked for them, and the message says what they do not provide.
                 Some(Kept::File) => {
                     let dir = keys::keep_in_files(&home)?;
                     println!("From now on the secrets are kept in files in {}.", dir.display());
@@ -548,9 +549,10 @@ async fn run(command: Command) -> Result<(), String> {
                 informal,
                 reader_formality: formality.map(HowFormal::formality),
             };
-            // Zum Messen: derselbe Weg wie im Kern, Schritt für Schritt, mit
-            // einem Satz mehr im Auftrag. Seit dem 23.11.2026, für die Frage,
-            // ob ein Hinweis zur Anrede eine Übersetzung verlässlich ändert.
+            // For measuring: the same path as in the core, step by step, with one
+            // more sentence in the prompt. Since 23 November 2026, for the question
+            // whether a hint about the form of address reliably changes a
+            // translation.
             let outcome = if hint.is_some() || tokens {
                 let mut prompt = build_prompt(&request);
                 if let Some(hint) = hint.as_deref().map(str::trim).filter(|h| !h.is_empty()) {
@@ -575,9 +577,9 @@ async fn run(command: Command) -> Result<(), String> {
         Command::Languages { json } => {
             let languages = rusty_fish_core::languages::LANGUAGES;
             if json {
-                // Für die Maske: der Name, der ins Profil kommt, andere Namen
-                // zum Finden, und ob die Sprache eine Höflichkeitsstufe
-                // verlangt.
+                // For the window: the name that goes into the profile, other names
+                // for finding it, and whether the language asks for a level of
+                // politeness.
                 let list: Vec<serde_json::Value> = languages
                     .iter()
                     .map(|language| {
@@ -620,21 +622,22 @@ async fn run(command: Command) -> Result<(), String> {
             Ok(())
         }
         Command::Run { config, profile, all } => {
-            // Wo die Einstellungen und ihr Zustand liegen: im Profilordner oder,
-            // wie von Anfang an, in einer frei gewählten Datei mit dem Zustand
-            // daneben.
+            // Where the settings and their state lie: in the profile folder or, as
+            // from the beginning, in a freely chosen file with the state next to
+            // it.
             let folder = folder();
-            // Erst alles prüfen, dann verbinden: fehlt etwas, scheitert der
-            // Fisch, bevor er sich bei Discord zeigt.
+            // Check everything first, then connect: if something is missing, the
+            // fish fails before it shows itself to Discord.
             let mut first = Vec::new();
-            // Welche Profile dieser Fisch von Anfang an bedient, mit Namen.
+            // Which profiles this fish serves from the start, by name.
             let mut profile = profile;
             if all {
-                // Alle gespeicherten Profile. Eines, das sich nicht laden
-                // lässt, sagt warum und bleibt weg; die anderen laufen.
+                // All saved profiles. One that cannot be loaded says why and stays
+                // away; the others run.
                 //
-                // Nemesus am 21.11.2026: „Stattdessen bauen wir nur einen
-                // Button. An und Aus. Schaltet alle Profile ein oder aus."
+                // Nemesus on 21 November 2026 (translated from German): "Instead
+                // we build only one button. On and off. Switches all profiles on
+                // or off."
                 let folder = folder.clone()?;
                 for name in folder.names()? {
                     match load_profile(&folder, &name) {
@@ -649,8 +652,8 @@ async fn run(command: Command) -> Result<(), String> {
                     return Err("there is no profile that can be started".to_owned());
                 }
             } else if profile.is_empty() {
-                // Wie von Anfang an: eine frei gewählte Datei mit dem Zustand
-                // daneben.
+                // As from the beginning: a freely chosen file with the state next
+                // to it.
                 let path = config.unwrap_or_else(|| PathBuf::from("rusty-fish.toml"));
                 let text = std::fs::read_to_string(&path)
                     .map_err(|e| format!("cannot read {}: {e}", path.display()))?;
@@ -659,64 +662,64 @@ async fn run(command: Command) -> Result<(), String> {
                 let folder = folder.clone()?;
                 for name in &profile {
                     first.push(load_profile(&folder, name).map_err(|why| {
-                        // Bei einem einzelnen Profil bleibt die Meldung, wie sie war.
+                        // With a single profile the message stays as it was.
                         if profile.len() == 1 { why } else { format!("profile \"{name}\": {why}") }
                     })?);
                 }
             }
-            // Ein Fisch je Rechner: die Sperre gilt bis zum Ende dieses Laufs,
-            // auch für einen Start mit --config, denn Bot und Matrix-Konto sind
-            // dieselben. Seit dem 21.11.2026 bedient dieser eine Fisch mehrere
-            // Profile; welche, steht in der Notiz zur Sperre, und die Maske
-            // liest sie. Die Sperre heißt weiter nach dem Bot-Eintrag, damit
-            // ein älteres Programm sie achtet.
+            // One fish per computer: the lock holds until the end of this run,
+            // also for a start with --config, because bot and Matrix account are
+            // the same. Since 21 November 2026 this one fish serves several
+            // profiles; which ones is written in the note for the lock, and the
+            // window reads it. The lock is still named after the bot entry, so
+            // that an older program respects it.
             let who =
                 lock::Running { profiles: profile.clone(), pid: std::process::id(), started: now() };
             let held = match &folder {
                 Ok(folder) => Some(lock::acquire(folder.dir(), profiles::BOT, &who)?),
-                // Nur bei --config erreichbar; mit --profile ist der Ordner oben
-                // schon Pflicht. Lieber ohne Sperre laufen als gar nicht.
+                // Reachable only with --config; with --profile the folder is already
+                // required above. Better to run without a lock than not at all.
                 Err(why) => {
                     eprintln!("rusty-fish: warning: {why}");
                     eprintln!("rusty-fish: warning: running without the one-fish lock");
                     None
                 }
             };
-            // Solange der Fisch läuft, soll sich der Rechner nicht von selbst
-            // schlafen legen: ein schlafender PC übersetzt nicht. Verstellt
-            // wird nichts, und mit dem Ende des Programms gilt es nicht mehr.
+            // While the fish is running, the computer should not go to sleep by
+            // itself: a sleeping PC does not translate. Nothing is changed, and
+            // with the end of the program it no longer holds.
             if awake::keep() {
                 eprintln!("rusty-fish: keeping this PC from going to sleep by itself while the fish is on");
             }
 
-            // Ein Profil, das im Lauf dazukommt oder sich ändert, wird so
-            // nachgeladen. Welche Tür es bedient, sagen seine Tische.
+            // A profile that is added during the run or changes is loaded this
+            // way. Which door it serves is said by its tables.
             let load = move |name: &str| folder.clone().and_then(|f| load_profile(&f, name));
             doors::run(first, all, load, held, home()?).await
         }
     }
 }
 
-/// Der Ordner, in dem der Fisch seine Dinge ablegt.
+/// The folder in which the fish keeps its things.
 fn home() -> Result<PathBuf, String> {
     profiles::home(&|key| std::env::var(key).ok(), profiles::this_os())
 }
 
-/// Die Befehle rund um das Matrix-Konto des Fischs.
+/// The commands around the fish's Matrix account.
 async fn matrix(action: MatrixAction) -> Result<(), String> {
     let home = home()?;
     let store = doors::matrix_store(&home);
     match action {
         MatrixAction::Login { user, homeserver, stdin, recovery_key } => {
-            // Die Ablage der Geräteschlüssel wird neu angelegt; ein laufender
-            // Fisch hielte sie offen.
+            // The store of the device keys is created anew; a running fish would
+            // hold it open.
             if doors::fish_is_running(&home) {
                 return Err("the fish is running; switch it off before logging in to Matrix".to_owned());
             }
-            // Erst die Kennung prüfen, dann nach dem Passwort fragen.
+            // Check the ID first, then ask for the password.
             let user = rusty_fish_matrix::session::user_id(&user)?;
-            // Das Passwort steht in keinem Argument, keiner Datei und keiner
-            // Ausgabe, wie jedes Geheimnis hier. Es wird einmal gebraucht.
+            // The password is in no argument, no file and no output, like every
+            // secret here. It is needed once.
             let typed = if stdin {
                 let mut line = String::new();
                 std::io::stdin()
@@ -731,8 +734,8 @@ async fn matrix(action: MatrixAction) -> Result<(), String> {
             if password.is_empty() {
                 return Err("nothing entered, nothing done".to_owned());
             }
-            // Der Wiederherstellungsschlüssel ist ein Geheimnis wie das
-            // Passwort: derselbe Weg hinein, einmal gebraucht, nie aufbewahrt.
+            // The recovery key is a secret like the password: the same way in,
+            // used once, never kept.
             let recovery = if stdin {
                 let mut line = String::new();
                 std::io::stdin()
@@ -777,8 +780,8 @@ async fn matrix(action: MatrixAction) -> Result<(), String> {
                 Some(secret) => Some(rusty_fish_matrix::session::Access::parse(secret.expose())?),
                 None => None,
             };
-            // Ohne --ask bleibt der Befehl ohne Netz: er sagt, was hier
-            // gespeichert ist. Mit --ask sagt er dazu, was der Server zeigt.
+            // Without --ask the command stays without network: it says what is
+            // stored here. With --ask it adds what the server shows.
             let device = match (&access, ask) {
                 (Some(access), true) => Some(rusty_fish_matrix::session::device(access).await),
                 _ => None,
@@ -832,14 +835,14 @@ async fn matrix(action: MatrixAction) -> Result<(), String> {
                 println!("Matrix: nothing to log out of.");
                 return Ok(());
             };
-            // Ein Zugang, der sich nicht lesen lässt, wird trotzdem vergessen.
+            // An access that cannot be read is forgotten all the same.
             let told = match rusty_fish_matrix::session::Access::parse(secret.expose()) {
                 Ok(access) => rusty_fish_matrix::session::logout(&access, &store).await,
                 Err(_) => rusty_fish_matrix::session::clear(&store).map(|()| None),
             };
-            // Der Zugang wird in jedem Fall vergessen. Bliebe er nach einem
-            // Fehler stehen, hielte sich der Fisch weiter für angemeldet und
-            // böte kein neues Anmelden an (so geschehen am 22.11.2026).
+            // The access is forgotten in any case. If it stayed after an error,
+            // the fish would go on thinking it is logged in and would offer no
+            // new login (this happened on 22 November 2026).
             keys::forget(secrets::MATRIX)?;
             match told {
                 Ok(told) => {
@@ -848,8 +851,8 @@ async fn matrix(action: MatrixAction) -> Result<(), String> {
                         println!("Note: {note}.");
                     }
                 }
-                // Die Ablage ist ohne den Zugang wertlos: ihr Kennwort stand
-                // darin. Die nächste Anmeldung leert sie.
+                // The store is worthless without the access: its password was in
+                // it. The next login empties it.
                 Err(why) => {
                     println!("Logged out of Matrix.");
                     println!(
@@ -863,7 +866,7 @@ async fn matrix(action: MatrixAction) -> Result<(), String> {
     }
 }
 
-/// Die Befehle rund um gespeicherte Profile. Kein Netz, keine Geheimnisse.
+/// The commands around saved profiles. No network, no secrets.
 fn profile(action: ProfileAction) -> Result<(), String> {
     let folder = folder()?;
     match action {
@@ -909,9 +912,9 @@ fn profile(action: ProfileAction) -> Result<(), String> {
             std::io::stdin()
                 .read_to_string(&mut document)
                 .map_err(|e| format!("cannot read the profile from standard input: {e}"))?;
-            // Ein vorangestelltes BOM (etwa aus einer PowerShell-Pipe) ist kein
-            // Teil des Dokuments. Gemessen am 20.11.2026: ohne das Abstreifen
-            // lehnte das Programm so eine Eingabe als kein JSON ab.
+            // A BOM put in front (for example from a PowerShell pipe) is not part
+            // of the document. Measured on 20 November 2026: without stripping it,
+            // the program refused such an input as not being JSON.
             folder.save(&name, document.trim_start_matches('\u{feff}'))?;
             println!("Profile \"{name}\" saved.");
             Ok(())
@@ -959,8 +962,8 @@ fn profile(action: ProfileAction) -> Result<(), String> {
                 "Note: the file holds the names and ids of the people in them, readable by \
                  whoever has it. It holds no secrets and nothing of the Matrix account."
             );
-            // Was der laufende Fisch von jetzt an lernt, steht nicht mehr in
-            // der Datei: wer umzieht, schaltet ihn vorher aus.
+            // What the running fish learns from now on is no longer in the file:
+            // whoever moves switches it off first.
             if lock::running(folder.dir(), profiles::BOT).is_some() {
                 println!(
                     "Note: the fish is running here. What it learns from now on (who agreed, \
@@ -971,8 +974,8 @@ fn profile(action: ProfileAction) -> Result<(), String> {
             Ok(())
         }
         ProfileAction::Import { path, name: Some(name), .. } => {
-            // Eine Datei mit mehreren Profilen würde so als ein kaputtes
-            // Profil übernommen; lieber sagen, wie es gemeint ist.
+            // A file with several profiles would be taken this way as one broken
+            // profile; better to say how it is meant.
             if std::fs::read_to_string(&path).is_ok_and(|text| profiles::is_export(&text)) {
                 return Err(format!(
                     "{} holds several profiles, each under its own name; leave out `--name`",
@@ -994,8 +997,8 @@ fn profile(action: ProfileAction) -> Result<(), String> {
             }
             let document = std::fs::read_to_string(&path).map_err(cannot)?;
             let imported = folder.import_all(&document).map_err(|why| {
-                // Eine einzelne Einstellungsdatei ist kein Fehler der Datei:
-                // ihr fehlt nur der Name.
+                // A single settings file is not a fault of the file: it only lacks
+                // the name.
                 if why.starts_with("this is not a file") {
                     format!("{why}. For a single settings file, give `--name NAME`")
                 } else {
@@ -1028,9 +1031,8 @@ fn profile(action: ProfileAction) -> Result<(), String> {
     }
 }
 
-/// Eine Zeile von der Standardeingabe, ohne ihr Zeilenende und ohne ein
-/// vorangestelltes BOM. Leerzeichen bleiben: sie können zu einem Kennwort
-/// gehören.
+/// One line from standard input, without its line ending and without a BOM
+/// put in front. Spaces stay: they can belong to a password.
 fn line_from_stdin() -> Result<String, String> {
     let mut line = String::new();
     std::io::stdin()
@@ -1039,7 +1041,7 @@ fn line_from_stdin() -> Result<String, String> {
     Ok(line.trim_start_matches('\u{feff}').trim_end_matches(['\r', '\n']).to_owned())
 }
 
-/// Die Befehle rund um den Umschlag.
+/// The commands around the envelope.
 fn envelope_action(action: EnvelopeAction) -> Result<(), String> {
     use zeroize::Zeroize;
     let hidden = |prompt: &str| {
@@ -1047,8 +1049,8 @@ fn envelope_action(action: EnvelopeAction) -> Result<(), String> {
     };
     match action {
         EnvelopeAction::Write { path, stdin, json } => {
-            // Vor der Frage nach dem Kennwort: wer es zweimal getippt hat,
-            // soll nicht danach erfahren, dass der Name vergeben ist.
+            // Before asking for the password: whoever has typed it twice should
+            // not learn afterwards that the name is taken.
             if path.exists() {
                 return Err(format!(
                     "{} already exists; choose another name, nothing is replaced",
@@ -1058,8 +1060,8 @@ fn envelope_action(action: EnvelopeAction) -> Result<(), String> {
             let folder = folder()?;
             let names = folder.names()?;
             let mut secrets = Vec::new();
-            // Was man einfügt, reist mit. Der Zugang zu Matrix nie: er ist
-            // ein Gerät, und dasselbe Gerät darf nicht an zwei Orten laufen.
+            // What one pastes travels along. The access to Matrix never: it is a
+            // device, and the same device must not run in two places.
             for entry in secrets::entries() {
                 if let Some(secret) = keys::load(entry)? {
                     secrets.push((entry.to_owned(), secret.expose().to_owned()));
@@ -1070,10 +1072,9 @@ fn envelope_action(action: EnvelopeAction) -> Result<(), String> {
                             secret"
                     .to_owned());
             }
-            // Das Kennwort steht in keinem Argument, keiner Datei und keiner
-            // Ausgabe. Zweimal, auch von einer Oberfläche: ein Tippfehler in
-            // dem Kennwort, das die einzige Kopie schützt, ist nicht zu
-            // bemerken und nicht zu heilen.
+            // The password is in no argument, no file and no output. Twice, also
+            // from a user interface: a typing mistake in the password that
+            // protects the only copy cannot be noticed and cannot be mended.
             let (mut password, mut again) = if stdin {
                 (line_from_stdin()?, line_from_stdin()?)
             } else {
@@ -1127,8 +1128,8 @@ fn envelope_action(action: EnvelopeAction) -> Result<(), String> {
             );
             if matrix_left_out {
                 println!(
-                    // Mit dem Grund, auf sein Wort vom 25.11.2026: „ein kleiner
-                    // Nebensatz, der begründet, warum nicht."
+                    // With the reason, at his word of 25 November 2026 (translated):
+                    // "a small subordinate clause that gives the reason why not."
                     "Note: the fish's Matrix account is not in it, because its login is a device \
                      with keys of its own, and one device cannot run in two places. Log the fish \
                      in again where you read the file, with `rusty-fish matrix login`."
@@ -1153,8 +1154,8 @@ fn envelope_action(action: EnvelopeAction) -> Result<(), String> {
                 ));
             }
             let text = std::fs::read_to_string(&path).map_err(cannot)?;
-            // Die Datei ohne Geheimnisse ist kein Umschlag; lieber sagen,
-            // womit man sie liest, als nach einem Kennwort fragen.
+            // The file without secrets is not an envelope; better to say what to
+            // read it with than to ask for a password.
             if profiles::is_export(&text) {
                 return Err(format!(
                     "{} is written by `rusty-fish profile export` and has no password; read it \
@@ -1183,8 +1184,8 @@ fn envelope_action(action: EnvelopeAction) -> Result<(), String> {
                 &keys::store,
             )
             .map_err(|why| {
-                // Die Profile sind dann schon da; die Meldung sagt es, damit
-                // niemand glaubt, es sei nichts geschehen.
+                // The profiles are already there by then; the message says so, so
+                // that nobody believes nothing happened.
                 if imported.created.is_empty() {
                     why
                 } else {
@@ -1242,21 +1243,21 @@ fn envelope_action(action: EnvelopeAction) -> Result<(), String> {
     }
 }
 
-/// Der Profilordner dieses Rechners.
+/// The profile folder of this computer.
 fn folder() -> Result<Folder, String> {
     Ok(Folder::at(home()?.join("profiles")))
 }
 
-/// Lädt ein gespeichertes Profil so weit, dass die Tür es bedienen kann.
+/// Loads a saved profile far enough that the door can serve it.
 fn load_profile(folder: &Folder, name: &str) -> Result<DoorProfile<AnyModel>, String> {
     profiles::valid_name(name)?;
     let text = folder.read_config(name)?;
     serve(Some(name.to_owned()), &text, folder.state_path(name))
 }
 
-/// Aus dem Text eines Profils wird, was die Tür braucht: die geprüften
-/// Einstellungen und die KI, die für dieses Profil übersetzt. Dienst, Adresse
-/// und Schlüssel kommen aus dem Profil.
+/// The text of a profile becomes what the door needs: the checked settings
+/// and the AI that translates for this profile. Service, address and key come
+/// from the profile.
 fn serve(
     name: Option<String>,
     text: &str,
@@ -1266,8 +1267,8 @@ fn serve(
     let key = key_for(config.provider)?;
     let base_url = config.service_address();
     let model = connect(config.provider, Some(&base_url), &config.model, key)?;
-    // Der Name des Dienstes kommt aus der Adresse, die wirklich benutzt wird,
-    // damit die Bitte um Zustimmung nichts anderes nennt.
+    // The name of the service comes from the address that is really used, so
+    // that the request for consent names nothing else.
     let service = rusty_fish_house::texts::service_name(&base_url);
     Ok(DoorProfile { name, config, state_path, model, service, shared: None })
 }
@@ -1280,9 +1281,9 @@ fn pretty(value: &serde_json::Value) -> String {
     serde_json::to_string_pretty(value).unwrap_or_else(|_| value.to_string())
 }
 
-/// Der Schlüssel für einen Dienst aus der Ablage. Fehlt er, obwohl der Dienst
-/// einen braucht, sagt die Meldung, wie man ihn ablegt. Ein eigenes Modell
-/// darf ohne Schlüssel laufen.
+/// The key for a service from the store. If it is missing although the
+/// service needs one, the message says how to store it. An own model may run
+/// without a key.
 fn key_for(provider: Provider) -> Result<Option<Secret>, String> {
     match keys::load(provider.id())? {
         Some(key) => Ok(Some(key)),
@@ -1291,11 +1292,11 @@ fn key_for(provider: Provider) -> Result<Option<Secret>, String> {
     }
 }
 
-/// Der Anschluss für die Befehle `models` und `translate`.
+/// The connection for the commands `models` and `translate`.
 fn service(provider: &str, base_url: Option<&str>, model: &str) -> Result<AnyModel, String> {
     let provider = Provider::parse(provider)?;
-    // Auf der Befehlszeile heißt die Adresse `--base-url`; die Meldung aus den
-    // Einstellungen würde hier ein Feld nennen, das es an dieser Stelle nicht gibt.
+    // On the command line the address is called `--base-url`; the message from
+    // the settings would name a field here that does not exist in this place.
     let own = base_url.map(str::trim).filter(|url| !url.is_empty());
     if own.is_none() && provider.base_url().is_none() {
         return Err(format!(
@@ -1328,8 +1329,8 @@ mod tests {
         }
     }
 
-    /// Kennungen von Discord sind lange Ziffernfolgen. Die Beschreibung geht an
-    /// fremde KIs; eine echte Kennung hat darin nichts verloren.
+    /// IDs from Discord are long sequences of digits. The description goes to
+    /// foreign AIs; a real ID has no business in it.
     #[test]
     fn the_guide_contains_no_discord_id() {
         let longest = guide()
@@ -1340,22 +1341,22 @@ mod tests {
         assert!(longest < 10, "the guide contains a number of {longest} digits");
     }
 
-    /// Nemesus am 22.11.2026 zum Auftrag der Matrix-Tür: ehrlich schreiben,
-    /// dass die Verschlüsselung von Matrix nur bis zum Fisch reicht und der
-    /// Satz danach an den KI-Dienst des Gastgebers geht.
+    /// Nemesus on 22 November 2026 on the brief for the Matrix door: write
+    /// honestly that the encryption of Matrix reaches only as far as the fish
+    /// and that the sentence then goes to the host's AI service.
     #[test]
     fn the_guide_says_how_far_the_encryption_of_matrix_reaches() {
-        // Der Leitfaden ist umbrochen; verglichen wird ohne die Umbrüche.
+        // The guide is wrapped; the comparison is made without the line breaks.
         let text = guide().split_whitespace().collect::<Vec<_>>().join(" ");
         assert!(text.contains("That encryption reaches only as far as the fish."));
         assert!(text.contains("the host's AI service reads every sentence the fish translates"));
         assert!(text.contains("rusty-fish matrix login --user @name:server"));
     }
 
-    /// Nemesus am 24.11.2026: er hatte einmal eine KI zum Teilen angeboten,
-    /// und die erste Frage eines Gasts konnte sie nicht beantworten: „Wer ist
-    /// Nemesus." Der Leitfaden sagt es jetzt, und er sagt der KI, dass sie
-    /// nichts dazuerfindet.
+    /// Nemesus on 24 November 2026: he had once offered an AI for sharing, and
+    /// it could not answer the first question of a guest: "Who is Nemesus."
+    /// (translated from German). The guide says it now, and it tells the AI
+    /// that it invents nothing in addition.
     #[test]
     fn the_guide_says_who_made_the_fish_and_asks_for_nothing_invented() {
         let text = guide().split_whitespace().collect::<Vec<_>>().join(" ");
@@ -1364,9 +1365,10 @@ mod tests {
         assert!(text.contains("Do not add anything about him that is not written here."));
     }
 
-    /// Entschieden von Nemesus am 24.11.2026: die AGPL 3, „Version 3 oder
-    /// später", mit beiden Namen im Vermerk. Der Wortlaut liegt unverändert im
-    /// Repository, und der Leitfaden nennt Lizenz und Urheber.
+    /// Decided by Nemesus on 24 November 2026: the AGPL 3, "version 3 or
+    /// later" (translated from German), with both names in the notice. The
+    /// wording lies unchanged in the repository, and the guide names licence
+    /// and author.
     #[test]
     fn the_license_is_the_agpl_3_and_the_guide_says_so() {
         let license = include_str!("../../LICENSE");
@@ -1383,9 +1385,9 @@ mod tests {
         assert!(text.contains("Copyright (C) 2026 Christian Ermisch (Nemesus)."));
     }
 
-    /// Die Datei für systemd liegt dem Linux-Paket bei, und der Leitfaden
-    /// zeigt dieselbe zum Abschreiben. Zwei Fassungen, die auseinanderlaufen,
-    /// wären schlimmer als keine.
+    /// The file for systemd comes with the Linux package, and the guide shows
+    /// the same one for copying. Two versions that drift apart would be worse
+    /// than none.
     #[test]
     fn the_file_for_systemd_is_the_one_the_guide_shows() {
         let text = guide();

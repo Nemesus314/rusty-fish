@@ -1,25 +1,24 @@
-//! Schlüsselablage. Die eine Stelle, die je Betriebssystem anders ist, deshalb
-//! gekapselt: Windows-Anmeldeinformationsverwaltung, macOS-Schlüsselbund,
-//! Secret Service unter Linux.
+//! Credential store. The one place that differs per operating system, hence
+//! encapsulated: Windows Credential Manager, macOS Keychain, Secret Service
+//! on Linux.
 //!
-//! Vorbild ist Pacioli: kein echter Schlüssel im Klartext in einer Datei oder
-//! Datenbank des Dienstes, und der Dienst sieht ihn nur im Moment des Aufrufs.
+//! The model is Pacioli: no real key in plain text in a file or database of
+//! the service, and the service sees it only at the moment of the call.
 //!
-//! Seit dem 24.11.2026 gibt es davon eine benannte Ausnahme, entschieden von
-//! Nemesus („Ja, Weg A"): ein Linux-Server ohne Desktop hat keinen Secret
-//! Service (gemessen: „No default store has been set", und kein Fisch
-//! startet). Dort kann man den Fisch seine Geheimnisse in Dateien in seinem
-//! eigenen Ordner halten lassen, nur für sein Konto lesbar, im Klartext. Das
-//! geschieht nie von selbst, nur auf `rusty-fish key store file`, und nur
-//! unter Unix; unter Windows bleibt alles, wie es war.
+//! Since 24 November 2026 there is one named exception to this, decided by
+//! Nemesus ("Yes, way A", translated from German): a Linux server without a
+//! desktop has no Secret Service (measured: "No default store has been set",
+//! and no fish starts). There one can let the fish keep its secrets in files
+//! in its own folder, readable only for its account, in plain text. That
+//! never happens by itself, only on `rusty-fish key store file`, and only on
+//! Unix; on Windows everything stays as it was.
 //!
-//! Benannte Grenzen der Dateien:
-//! - Geschützt sind sie allein durch die Rechte der Dateien. Wer auf dem
-//!   Server root ist, wer ein Backup des Ordners hat oder die Platte, liest
-//!   sie. Verschlüsselt ist nichts.
-//! - Ein Server, der ohne einen Menschen neu starten soll, muss seine
-//!   Geheimnisse selbst aufschließen können; das gälte auf jedem anderen Weg
-//!   ebenso.
+//! Named limits of the files:
+//! - They are protected by the permissions of the files alone. Whoever is
+//!   root on the server, whoever has a backup of the folder or the disk,
+//!   reads them. Nothing is encrypted.
+//! - A server that should restart without a person must be able to unlock
+//!   its secrets itself; that would hold on any other way just the same.
 
 use keyring::v1::{Entry, Error};
 use rusty_fish_core::Secret;
@@ -27,50 +26,51 @@ use std::path::{Path, PathBuf};
 
 const SERVICE: &str = "rusty-fish";
 
-/// Der Ordner im Ordner des Fischs, in dem die Dateien liegen. Dass es ihn
-/// gibt, ist zugleich der Vermerk, dass die Dateien gelten: so gilt es für
-/// das Terminal und für den Dienst gleich, anders als eine Umgebungsvariable,
-/// die an einer der beiden Stellen fehlen kann. Den Namen des Ordners und den
-/// des Befehls (`key store file`) hat Nemesus am 24.11.2026 bestätigt („Ja, so
-/// lassen").
+/// The folder inside the fish's folder in which the files lie. That it
+/// exists is at the same time the mark that the files are in force: this way
+/// it holds for the terminal and for the service alike, unlike an
+/// environment variable, which can be missing in one of the two places.
+/// Nemesus confirmed the name of the folder and that of the command
+/// (`key store file`) on 24 November 2026 ("Yes, leave it like that",
+/// translated from German).
 #[cfg(any(unix, test))]
 pub const FOLDER: &str = "secrets";
 
-/// Wo die Geheimnisse liegen.
+/// Where the secrets lie.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum Place {
-    /// In der Ablage des Systems.
+    /// In the system's credential store.
     System,
-    /// In Dateien in diesem Ordner.
+    /// In files in this folder.
     #[cfg(unix)]
     Files(PathBuf),
 }
 
-/// Wo die Geheimnisse dieses Fischs liegen.
+/// Where the secrets of this fish lie.
 pub fn place() -> Place {
-    // Lässt sich der Ordner des Fischs nicht bestimmen, gibt es dort auch
-    // keinen Vermerk.
+    // If the fish's folder cannot be determined, there is no mark there
+    // either.
     match crate::profiles::home(&|key| std::env::var(key).ok(), crate::profiles::this_os()) {
         Ok(home) => place_in(&home),
         Err(_) => Place::System,
     }
 }
 
-/// Wie [`place`], für einen gegebenen Ordner des Fischs.
+/// Like [`place`], for a given folder of the fish.
 #[cfg(unix)]
 pub fn place_in(home: &Path) -> Place {
     let dir = home.join(FOLDER);
     if dir.is_dir() { Place::Files(dir) } else { Place::System }
 }
 
-/// Außerhalb von Unix gibt es nur die Ablage des Systems, was auch immer im
-/// Ordner des Fischs liegt.
+/// Outside Unix there is only the system's credential store, whatever lies
+/// in the fish's folder.
 #[cfg(not(unix))]
 pub fn place_in(_home: &Path) -> Place {
     Place::System
 }
 
-/// Der Ort eines Geheimnisses in Meldungen: „… stored in {}."
+/// The place of a secret in messages: "… stored in {}."
 pub fn described(place: &Place) -> String {
     match place {
         Place::System => "this system's credential store".to_owned(),
@@ -79,9 +79,9 @@ pub fn described(place: &Place) -> String {
     }
 }
 
-/// Von nun an liegen die Geheimnisse in Dateien im Ordner des Fischs. Liefert
-/// den Ordner. Was in der Ablage des Systems liegt, bleibt dort und wird
-/// nicht mehr gesehen.
+/// From now on the secrets lie in files in the fish's folder. Returns the
+/// folder. What lies in the system's credential store stays there and is no
+/// longer seen.
 #[cfg(unix)]
 pub fn keep_in_files(home: &Path) -> Result<PathBuf, String> {
     files::open(&home.join(FOLDER))
@@ -93,9 +93,9 @@ pub fn keep_in_files(_home: &Path) -> Result<PathBuf, String> {
         .to_owned())
 }
 
-/// Von nun an liegen die Geheimnisse wieder in der Ablage des Systems. Solange
-/// noch eine Datei da ist, geschieht nichts: ein Geheimnis verschwindet nur
-/// mit `key forget` oder beim Abmelden von Matrix, nie nebenbei.
+/// From now on the secrets lie in the system's credential store again. As
+/// long as a file is still there, nothing happens: a secret disappears only
+/// with `key forget` or when logging out of Matrix, never in passing.
 #[cfg(unix)]
 pub fn keep_in_system(home: &Path) -> Result<(), String> {
     files::close(&home.join(FOLDER))
@@ -128,7 +128,7 @@ pub fn load(provider: &str) -> Result<Option<Secret>, String> {
     }
 }
 
-/// Liefert `false`, wenn es nichts zu löschen gab.
+/// Returns `false` if there was nothing to delete.
 pub fn forget(provider: &str) -> Result<bool, String> {
     match place() {
         Place::System => match entry(provider)?.delete_credential() {
@@ -146,9 +146,9 @@ fn entry(provider: &str) -> Result<Entry, String> {
         .map_err(|e| format!("cannot open the credential store: {e}{}", way_out()))
 }
 
-/// Was man tun kann, wenn es keine Ablage des Systems gibt. So scheitert ein
-/// Linux-Server ohne Desktop, und die Meldung der Ablage allein sagt nicht,
-/// wie es weitergeht.
+/// What one can do when there is no credential store of the system. This is
+/// how a Linux server without a desktop fails, and the message of the store
+/// alone does not say how to go on.
 fn way_out() -> &'static str {
     if cfg!(all(unix, not(target_os = "macos"))) {
         ". On a server without a desktop there is none; `rusty-fish key store file` keeps the \
@@ -158,7 +158,7 @@ fn way_out() -> &'static str {
     }
 }
 
-/// Die Dateien: je Eintrag eine, benannt wie der Eintrag.
+/// The files: one per entry, named like the entry.
 #[cfg(unix)]
 mod files {
     use rusty_fish_core::Secret;
@@ -167,13 +167,13 @@ mod files {
     use std::os::unix::fs::{DirBuilderExt, OpenOptionsExt, PermissionsExt};
     use std::path::{Path, PathBuf};
 
-    /// Nur das Konto des Fischs darf in den Ordner sehen.
+    /// Only the fish's account may look into the folder.
     const FOLDER_MODE: u32 = 0o700;
-    /// Nur das Konto des Fischs darf die Datei lesen und schreiben.
+    /// Only the fish's account may read and write the file.
     const FILE_MODE: u32 = 0o600;
 
-    /// Legt den Ordner an, nur für dieses Konto. Gibt es ihn schon, werden
-    /// seine Rechte so gesetzt.
+    /// Creates the folder, for this account only. If it already exists, its
+    /// permissions are set this way.
     pub fn open(dir: &Path) -> Result<PathBuf, String> {
         let cannot = |e: std::io::Error| format!("cannot create {}: {e}", dir.display());
         DirBuilder::new().recursive(true).mode(FOLDER_MODE).create(dir).map_err(cannot)?;
@@ -181,7 +181,7 @@ mod files {
         Ok(dir.to_path_buf())
     }
 
-    /// Nimmt den Ordner fort, wenn kein Geheimnis mehr darin liegt.
+    /// Takes the folder away if no secret lies in it any more.
     pub fn close(dir: &Path) -> Result<(), String> {
         if !dir.is_dir() {
             return Ok(());
@@ -190,7 +190,7 @@ mod files {
         let mut left = Vec::new();
         for entry in std::fs::read_dir(dir).map_err(cannot)? {
             let name = entry.map_err(cannot)?.file_name().to_string_lossy().into_owned();
-            // Ein liegengebliebener Entwurf ist kein Geheimnis, das jemand vermisst.
+            // A draft left behind is not a secret that anyone misses.
             if is_draft(&name) {
                 let _ = std::fs::remove_file(dir.join(&name));
             } else {
@@ -213,8 +213,8 @@ mod files {
         let path = path(dir, entry)?;
         let draft = dir.join(format!(".{entry}.tmp"));
         let cannot = |e: std::io::Error| format!("cannot store the key in {}: {e}", path.display());
-        // Erst daneben, dann umbenennen: niemand liest ein halbes Geheimnis,
-        // und die Datei ist vom ersten Augenblick an nur für dieses Konto da.
+        // First next to it, then rename: nobody reads half a secret, and the
+        // file is there for this account only from the first moment on.
         let _ = std::fs::remove_file(&draft);
         let written = OpenOptions::new()
             .write(true)
@@ -240,8 +240,8 @@ mod files {
             Err(e) if e.kind() == ErrorKind::NotFound => return Ok(None),
             Err(e) => return Err(cannot(e)),
         };
-        // Wie ssh es mit seinen Schlüsseln hält: eine Datei, in die andere
-        // sehen können, wird nicht benutzt, und die Meldung sagt, was zu tun ist.
+        // As ssh does with its keys: a file that others can look into is not
+        // used, and the message says what to do.
         if mode & 0o077 != 0 {
             return Err(format!(
                 "{} can be read by other accounts of this system; run `chmod 600 {}` first",
@@ -250,8 +250,8 @@ mod files {
             ));
         }
         let text = std::fs::read_to_string(&path).map_err(cannot)?;
-        // Wer die Datei von Hand geschrieben hat, hat meist einen Zeilenumbruch
-        // am Ende; der gehört nicht zum Geheimnis.
+        // Whoever wrote the file by hand usually has a line break at the end;
+        // that does not belong to the secret.
         let secret = text.trim_end_matches(['\r', '\n']);
         Ok((!secret.is_empty()).then(|| Secret::new(secret.to_owned())))
     }
@@ -265,9 +265,9 @@ mod files {
         }
     }
 
-    /// Die Datei eines Eintrags. Die Namen der Einträge stehen fest und sind
-    /// schlichte Wörter; alles andere wird abgelehnt, damit nie ein Name aus
-    /// dem Ordner hinausführt.
+    /// The file of an entry. The names of the entries are fixed and are plain
+    /// words; everything else is refused, so that a name never leads out of
+    /// the folder.
     fn path(dir: &Path, entry: &str) -> Result<PathBuf, String> {
         let plain = !entry.is_empty()
             && entry.chars().all(|c| c.is_ascii_alphanumeric() || c == '-' || c == '_');
@@ -282,9 +282,10 @@ mod files {
     }
 }
 
-/// Diese beiden Tests fassen die echte Ablage des Systems an und laufen nur
-/// auf Wunsch, nacheinander in zwei getrennten Prozessen. Erst so zeigt sich,
-/// dass der Eintrag den Prozess überlebt und nicht nur im Speicher lag.
+/// These two tests touch the real credential store of the system and run
+/// only on request, one after the other in two separate processes. Only this
+/// way does it show that the entry survives the process and did not just lie
+/// in memory.
 ///
 /// cargo test -p rusty-fish -- --ignored selftest_1
 /// cargo test -p rusty-fish -- --ignored selftest_2
@@ -320,8 +321,8 @@ mod tests {
         let _ = std::fs::remove_dir_all(home);
     }
 
-    /// Unter Windows bleibt alles, wie es war: dort gibt es die Dateien nicht,
-    /// auch wenn jemand den Ordner von einem Server herüberkopiert hat.
+    /// On Windows everything stays as it was: the files do not exist there,
+    /// even if someone has copied the folder over from a server.
     #[test]
     #[cfg(not(unix))]
     fn outside_unix_there_are_no_secrets_in_files() {
@@ -334,7 +335,8 @@ mod tests {
     }
 }
 
-/// Die Dateien, in leeren Wegwerf-Ordnern. Nur unter Unix: dort gibt es sie.
+/// The files, in empty throwaway folders. Only on Unix: that is where they
+/// exist.
 #[cfg(all(test, unix))]
 mod file_tests {
     use super::*;
@@ -358,12 +360,12 @@ mod file_tests {
         let dir = keep_in_files(&home).unwrap();
         assert_eq!(dir, home.join(FOLDER));
         assert_eq!(place_in(&home), Place::Files(dir.clone()));
-        // Ein zweites Mal schadet nicht.
+        // A second time does no harm.
         assert_eq!(keep_in_files(&home).unwrap(), dir);
         keep_in_system(&home).unwrap();
         assert_eq!(place_in(&home), Place::System);
         assert!(!dir.exists());
-        // Zurück geht auch, wenn nie etwas da war.
+        // Going back also works when nothing was ever there.
         keep_in_system(&home).unwrap();
         let _ = std::fs::remove_dir_all(home);
     }
@@ -375,7 +377,7 @@ mod file_tests {
         assert!(files::load(&dir, "custom").unwrap().is_none());
         files::store(&dir, "custom", "not-a-real-key").unwrap();
         assert_eq!(files::load(&dir, "custom").unwrap().unwrap().expose(), "not-a-real-key");
-        // Ein neues ersetzt das alte, und kein Entwurf bleibt liegen.
+        // A new one replaces the old one, and no draft is left behind.
         files::store(&dir, "custom", "another-word").unwrap();
         assert_eq!(files::load(&dir, "custom").unwrap().unwrap().expose(), "another-word");
         let kept: Vec<_> = std::fs::read_dir(&dir).unwrap().flatten().map(|e| e.file_name()).collect();
@@ -393,7 +395,7 @@ mod file_tests {
         files::store(&dir, "discord", "not-a-real-token").unwrap();
         assert_eq!(mode(&dir), 0o700);
         assert_eq!(mode(&dir.join("discord")), 0o600);
-        // Auch ein Ordner, den es schon gab und in den andere sehen konnten.
+        // Also a folder that already existed and that others could look into.
         std::fs::set_permissions(&dir, std::fs::Permissions::from_mode(0o755)).unwrap();
         keep_in_files(&home).unwrap();
         assert_eq!(mode(&dir), 0o700);
@@ -424,7 +426,7 @@ mod file_tests {
         std::fs::write(&file, "not-a-real-key\r\n").unwrap();
         std::fs::set_permissions(&file, std::fs::Permissions::from_mode(0o600)).unwrap();
         assert_eq!(files::load(&dir, "xai").unwrap().unwrap().expose(), "not-a-real-key");
-        // Eine leere Datei ist kein Geheimnis.
+        // An empty file is not a secret.
         std::fs::write(&file, "\n").unwrap();
         assert!(files::load(&dir, "xai").unwrap().is_none());
         let _ = std::fs::remove_dir_all(home);
@@ -440,7 +442,7 @@ mod file_tests {
             assert!(files::forget(&dir, name).is_err(), "{name:?} was accepted");
         }
         assert!(!home.join("outside").exists());
-        // Jeder Eintrag, den der Fisch kennt, ist ein solcher Name.
+        // Every entry the fish knows is such a name.
         for entry in crate::secrets::entries().into_iter().chain([crate::secrets::MATRIX]) {
             files::store(&dir, entry, "x").unwrap();
         }
@@ -460,7 +462,7 @@ mod file_tests {
         assert!(files::load(&dir, "discord").unwrap().is_some());
         files::forget(&dir, "discord").unwrap();
         files::forget(&dir, "matrix").unwrap();
-        // Ein liegengebliebener Entwurf hält den Weg zurück nicht auf.
+        // A draft left behind does not hold up the way back.
         std::fs::write(dir.join(".discord.tmp"), "x").unwrap();
         keep_in_system(&home).unwrap();
         assert_eq!(place_in(&home), Place::System);

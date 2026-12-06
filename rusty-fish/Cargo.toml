@@ -8,11 +8,11 @@ license.workspace = true
 authors.workspace = true
 
 [dependencies]
-# Für den Umschlag (`envelope`): aus dem Kennwort wird der Schlüssel. Ohne die
-# Zusätze des Bausteins; mit ihnen kämen zwei weitere mit (gemessen am
-# 25.11.2026 in der Sonde). Neu sind damit `argon2` und `blake2`; die
-# Verschlüsselung, Base64, die Zufallszahlen und das Löschen aus dem Speicher
-# brachte der Fisch über die Matrix-Tür schon mit.
+# For the envelope (`envelope`): the password becomes the key. Without the
+# crate's extras; with them two more crates would come along (measured on
+# 25 November 2026 in the probe). New with this are `argon2` and `blake2`; the
+# encryption, Base64, the random numbers and the wiping from memory the fish
+# already brought along through the Matrix door.
 argon2 = { version = "0.6.0", default-features = false, features = ["alloc", "zeroize"] }
 base64 = "0.23.1"
 chacha20poly1305 = "0.11.0"

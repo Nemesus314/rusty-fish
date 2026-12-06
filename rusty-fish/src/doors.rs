@@ -1,35 +1,35 @@
-//! Die Türen eines laufenden Fischs.
+//! The doors of a running fish.
 //!
-//! Seit dem 22.11.2026 hat der Fisch zwei Türen, Discord und Matrix. An
-//! welcher ein Profil steht, sagen seine Tische. Der Fisch öffnet eine Tür,
-//! sobald er ein Profil an ihr bedient, und beide laufen nebeneinander in
-//! einem Programm. Hier steht, wer von beiden was zu hören bekommt: ein Profil
-//! geht an seine Türen, „stop" an alle.
+//! Since 22 November 2026 the fish has two doors, Discord and Matrix. At
+//! which one a profile stands is said by its tables. The fish opens a door as
+//! soon as it serves a profile at it, and both run side by side in one
+//! program. Here it is written which of the two gets to hear what: a profile
+//! goes to its doors, "stop" to all of them.
 //!
-//! Seit dem 23.11.2026 kann ein Profil Tische an beiden Türen haben: der
-//! gemischte Raum. Die Türen wissen weiter nichts voneinander. Das Programm
-//! öffnet für so ein Profil einen Haushalt, gibt ihn beiden Türen mit und
-//! legt die Leitung zwischen ihnen (siehe `rusty_fish_house::between`).
-//! Starten, Anhalten und Neuladen gehen an beide.
+//! Since 23 November 2026 a profile can have tables at both doors: the mixed
+//! room. The doors still know nothing of each other. For such a profile the
+//! program opens one household, hands it to both doors and lays the line
+//! between them (see `rusty_fish_house::between`). Starting, stopping and
+//! reloading go to both.
 //!
-//! Ein Profil an zwei Türen läuft an beiden oder gar nicht. Ein halber Raum,
-//! in dem die eine Seite schreibt und an der anderen nichts ankommt, wäre
-//! schlimmer als keiner:
-//! - Fehlt einer Tür der Zugang, startet das Profil nicht und sagt, was fehlt.
-//! - Lehnt eine Tür das Profil ab oder schließt sie, während die andere es
-//!   bedient, hält das Programm es auch dort an und sagt es.
+//! A profile at two doors runs at both or not at all. Half a room, in which
+//! one side writes and nothing arrives at the other, would be worse than
+//! none:
+//! - If a door lacks its access, the profile does not start and says what is
+//!   missing.
+//! - If a door refuses the profile, or closes while the other one serves it,
+//!   the program stops it there too and says so.
 //!
-//! Benannte Grenzen:
-//! - Wird ein Profil an zwei Türen neu geladen, nimmt jede Tür es für sich neu
-//!   auf, die eine einen Augenblick vor der anderen. Eine Nachricht, die genau
-//!   dazwischen ankommt, kann noch nach den alten Einstellungen laufen.
-//! - Ein Profil, das an einer Tür nicht aufgenommen werden konnte, wird an
-//!   der anderen angehalten, auch wenn es dort für sich laufen könnte.
-//! - Schließt eine Tür gerade, weil ihr letztes Profil angehalten wurde, kann
-//!   ein Profil, das im selben Augenblick für sie gestartet wird, verloren
-//!   gehen. Die Programmausgabe nennt es dann nicht als bedient; ein zweiter
-//!   Start nimmt es auf. Stand es an zwei Türen, wird es an der anderen
-//!   angehalten.
+//! Named limits:
+//! - When a profile at two doors is reloaded, each door takes it up anew for
+//!   itself, the one a moment before the other. A message that arrives
+//!   exactly in between can still run by the old settings.
+//! - A profile that could not be taken up at one door is stopped at the
+//!   other, even if it could run there on its own.
+//! - If a door is closing because its last profile was stopped, a profile
+//!   that is started for it at the same moment can get lost. The program
+//!   output then does not name it as served; a second start takes it up. If
+//!   it stood at two doors, it is stopped at the other.
 
 use crate::keys;
 use crate::lock::Held;
@@ -50,19 +50,19 @@ use std::sync::Arc;
 use tokio::sync::Mutex;
 use tokio::sync::mpsc::{UnboundedReceiver, UnboundedSender, unbounded_channel};
 
-/// Ein Profil, fertig geladen für seine Türen.
+/// A profile, fully loaded for its doors.
 pub type Loaded = Profile<AnyModel>;
 
-/// Was eine laufende Tür am Ende meldet.
+/// What a running door reports at the end.
 type Running = Pin<Box<dyn Future<Output = Result<(), String>> + Send>>;
 
-/// Wie das Programm eine Tür öffnet. Im Programm sind es die echten Türen
-/// mit ihrem Zugang aus der Schlüsselablage; in den Tests Attrappen.
+/// How the program opens a door. In the program these are the real doors
+/// with their access from the credential store; in the tests, fakes.
 trait Entrance<M> {
-    /// Kann diese Tür geöffnet werden? Wenn nicht, sagt die Meldung, was fehlt.
+    /// Can this door be opened? If not, the message says what is missing.
     fn ready(&self, door: Door) -> Result<(), String>;
 
-    /// Lässt die Tür laufen, bis sie zu ist.
+    /// Lets the door run until it is closed.
     fn run(
         &self,
         door: Door,
@@ -74,7 +74,7 @@ trait Entrance<M> {
     ) -> Running;
 }
 
-/// Die echten Türen.
+/// The real doors.
 struct Real {
     home: PathBuf,
 }
@@ -123,20 +123,20 @@ impl Entrance<AnyModel> for Real {
     }
 }
 
-/// Der Bot-Token für Discord aus der Schlüsselablage.
+/// The bot token for Discord from the credential store.
 fn discord_token() -> Result<Secret, String> {
     keys::load(BOT)?.ok_or_else(|| {
         format!("{} not stored; run `rusty-fish key set {BOT}` first", secrets::label(BOT))
     })
 }
 
-/// Wo die Geräteschlüssel des Fischs für Matrix liegen: in seinem eigenen
-/// Ordner, neben den Profilen und nicht darin.
+/// Where the fish's device keys for Matrix lie: in its own folder, next to
+/// the profiles and not inside them.
 pub fn matrix_store(home: &Path) -> PathBuf {
     home.join("matrix")
 }
 
-/// Der Zugang zum Matrix-Konto aus der Schlüsselablage.
+/// The access to the Matrix account from the credential store.
 pub fn matrix_access() -> Result<Access, String> {
     let secret = keys::load(secrets::MATRIX)?.ok_or_else(|| {
         "the fish is not logged in to Matrix; run `rusty-fish matrix login --user @name:server` \
@@ -146,54 +146,54 @@ pub fn matrix_access() -> Result<Access, String> {
     Access::parse(secret.expose())
 }
 
-/// Was dem laufenden Fisch zustößt.
+/// What happens to the running fish.
 enum Event {
-    /// Ihm wird etwas gesagt, von der Maske oder im Terminal.
+    /// It is told something, by the window or in the terminal.
     Said(Input),
-    /// Eine Tür meldet, welche Profile sie jetzt bedient.
+    /// A door reports which profiles it serves now.
     Serving(Door, Vec<String>),
-    /// Eine Tür ist zu.
+    /// A door is closed.
     Ended(Door, Result<(), String>),
-    /// Eine Tür hat ein Profil abgelehnt, das auch an einer anderen steht.
+    /// A door has refused a profile that also stands at another one.
     Refused(Refused),
 }
 
-/// Eine offene Tür: die Leitung zu ihr, und was sie gerade bedient.
+/// An open door: the line to it, and what it is serving right now.
 struct Open<M> {
     door: Door,
     to: UnboundedSender<Command<M>>,
     serving: Vec<String>,
 }
 
-/// Der laufende Fisch: seine offenen Türen und was zwischen ihnen liegt.
+/// The running fish: its open doors and what lies between them.
 struct Fish<M, E> {
     entrance: E,
     events: UnboundedSender<Event>,
     doors: Vec<Open<M>>,
-    /// Die Leitungen von Tür zu Tür, für Profile an mehr als einer.
+    /// The lines from door to door, for profiles at more than one.
     lines: Arc<Lines>,
-    /// Die laufenden Profile, die an mehr als einer Tür stehen, mit ihren
-    /// Türen. Schließt eine davon, gehen sie auch an den anderen.
+    /// The running profiles that stand at more than one door, with their
+    /// doors. If one of them closes, they leave at the others too.
     mixed: Vec<(Option<String>, Vec<Door>)>,
 }
 
-/// Ob ein Profil dazukommt oder ein laufendes ersetzt.
+/// Whether a profile is added or replaces a running one.
 #[derive(Clone, Copy, PartialEq, Eq)]
 enum How {
     Start,
     Restart,
 }
 
-/// Lässt den Fisch laufen, bis er angehalten wird oder seine letzte Tür zu ist.
+/// Lets the fish run until it is stopped or its last door is closed.
 ///
-/// - `first`: die Profile, mit denen er beginnt, jedes für seine Türen.
-/// - `lenient`: wie bei „alle Profile": was sich nicht starten lässt, sagt
-///   warum und bleibt weg, und der Rest läuft. Streng (`false`) hält der
-///   Fisch an, sobald eine Tür scheitert: der Aufrufer hat genau diese
-///   Profile verlangt.
-/// - `load`: lädt ein Profil nach, wenn es im Lauf dazukommt oder sich ändert.
-/// - `held`: die Sperre dieses Laufs; in ihrer Notiz steht, welche Profile
-///   bedient werden, und die Maske liest sie.
+/// - `first`: the profiles it begins with, each for its doors.
+/// - `lenient`: as with "all profiles": what cannot be started says why and
+///   stays away, and the rest runs. Strict (`false`), the fish stops as soon
+///   as a door fails: the caller asked for exactly these profiles.
+/// - `load`: loads a profile later, when it is added during the run or
+///   changes.
+/// - `held`: the lock of this run; its note says which profiles are served,
+///   and the window reads it.
 pub async fn run(
     first: Vec<Loaded>,
     lenient: bool,
@@ -211,7 +211,7 @@ pub async fn run(
     serve(Real { home }, first, lenient, load, note, stop::listen()).await
 }
 
-/// Der Lauf selbst, mit den Türen, die `entrance` öffnet.
+/// The run itself, with the doors that `entrance` opens.
 async fn serve<M, E>(
     entrance: E,
     first: Vec<Profile<M>>,
@@ -230,9 +230,9 @@ where
     let mut fish =
         Fish { entrance, events: events.clone(), doors: Vec::new(), lines, mixed: Vec::new() };
 
-    // Erst alles prüfen, dann verbinden: fehlt ein Zugang, scheitert der
-    // Fisch, bevor er sich irgendwo zeigt. Ein Profil an zwei Türen braucht
-    // beide Zugänge.
+    // Check everything first, then connect: if an access is missing, the fish
+    // fails before it shows itself anywhere. A profile at two doors needs both
+    // accesses.
     let mut waiting: Vec<(Door, Vec<Profile<M>>)> = Vec::new();
     for profile in first {
         let label = label_of(profile.name.as_deref());
@@ -256,8 +256,8 @@ where
         return Err("there is no profile that can be started".to_owned());
     }
 
-    // Was dem Fisch gesagt wird und was seine Türen ablehnen, kommt in
-    // dieselbe Reihe wie das, was sie sonst melden.
+    // What the fish is told and what its doors refuse goes into the same
+    // queue as what they report otherwise.
     tokio::spawn({
         let events = events.clone();
         async move {
@@ -298,13 +298,13 @@ where
                         eprintln!("rusty-fish: the {} door is closed: {why}", door.label());
                     }
                     failed.get_or_insert(why.clone());
-                    // Streng: eine gescheiterte Tür hält den ganzen Fisch an.
+                    // Strict: a failed door stops the whole fish.
                     if !lenient && !stopping {
                         stopping = true;
                         fish.tell_all(|| Command::StopAll);
                     }
                 }
-                // Was auch an dieser Tür stand, geht an den anderen mit.
+                // What also stood at this door leaves at the others with it.
                 if !stopping {
                     fish.stop_orphans(door, ended.as_ref().err());
                 }
@@ -314,7 +314,7 @@ where
                 }
             }
             Event::Refused(refusal) => {
-                // Die Tür hat ihren Grund schon gesagt.
+                // The door has already said its reason.
                 let name = Some(refusal.profile.clone());
                 if let Some(doors) = fish.forget(&name) {
                     let why = format!(
@@ -333,8 +333,8 @@ where
             }
             Event::Said(Input::Stop(name)) => {
                 fish.forget(&Some(name.clone()));
-                // An die Türen, die es bedienen. Weiß es keine, sollen es
-                // alle hören: jede sagt dann, dass es bei ihr nicht lief.
+                // To the doors that serve it. If none knows it, all should
+                // hear it: each then says that it was not running there.
                 if !fish.tell_serving(&name) {
                     fish.tell_all(|| Command::Stop(name.clone()));
                 }
@@ -345,9 +345,9 @@ where
                     eprintln!("rusty-fish: [{name}] cannot start: {why}");
                 }
             }
-            // Lässt sich das geänderte Profil nicht laden, oder fehlt einer
-            // seiner Türen der Zugang, läuft das bisherige weiter: lieber der
-            // alte Stand als keiner.
+            // If the changed profile cannot be loaded, or one of its doors lacks
+            // its access, the previous one keeps running: better the old state
+            // than none.
             Event::Said(Input::Restart(name)) => {
                 let restarted = load(&name).and_then(|profile| fish.place(profile, How::Restart));
                 if let Err(why) = restarted {
@@ -358,7 +358,7 @@ where
     }
 
     match failed {
-        // Nach einem gewollten Anhalten ist das Ende einer Tür kein Fehler.
+        // After a wanted stop the end of a door is not an error.
         Some(why) if !stopping || !lenient => Err(why),
         _ => Ok(()),
     }
@@ -369,12 +369,12 @@ where
     M: Clone + Send + 'static,
     E: Entrance<M>,
 {
-    /// Macht aus einem Profil, was jede seiner Türen bekommt. Steht es an
-    /// einer, ist es das Profil selbst. Steht es an mehreren, bekommt jede
-    /// dasselbe Profil mit demselben Haushalt.
+    /// Turns a profile into what each of its doors gets. If it stands at one,
+    /// it is the profile itself. If it stands at several, each gets the same
+    /// profile with the same household.
     ///
-    /// Scheitert, bevor irgendeine Tür etwas hört, wenn eine der Türen nicht
-    /// geöffnet werden kann: die Meldung sagt, was fehlt.
+    /// Fails before any door hears anything if one of the doors cannot be
+    /// opened: the message says what is missing.
     fn split(&mut self, profile: Profile<M>) -> Result<Vec<(Door, Profile<M>)>, String> {
         let doors = profile.config.doors.clone();
         for door in &doors {
@@ -393,7 +393,7 @@ where
                 }
             })?;
         }
-        // Ob es bisher an mehreren Türen lief, gilt mit diesem Stand neu.
+        // Whether it ran at several doors so far is decided anew with this state.
         if doors.len() < 2 {
             self.forget(&profile.name);
             return Ok(vec![(profile.config.door, profile)]);
@@ -418,8 +418,8 @@ where
             .collect())
     }
 
-    /// Öffnet eine Tür mit ihren ersten Profilen. Alles Weitere meldet die
-    /// Tür selbst als Ereignis.
+    /// Opens a door with its first profiles. Everything further the door
+    /// reports itself as an event.
     fn open(&mut self, door: Door, first: Vec<Profile<M>>, lenient: bool) {
         let (to, commands) = unbounded_channel();
         let handed = self.lines.open(door);
@@ -438,13 +438,13 @@ where
         self.doors.push(Open { door, to, serving: Vec::new() });
     }
 
-    /// Gibt ein Profil im Lauf an seine Türen: neu dazu, oder an Stelle des
-    /// laufenden gleichen Namens.
+    /// Hands a profile to its doors during the run: newly added, or in place
+    /// of the running one of the same name.
     fn place(&mut self, profile: Profile<M>, how: How) -> Result<(), String> {
         let name = profile.name.clone();
         let parts = self.split(profile)?;
-        // Steht das Profil nach der Änderung nicht mehr an einer Tür, geht es
-        // dort.
+        // If the profile no longer stands at a door after the change, it leaves
+        // there.
         if let (How::Restart, Some(name)) = (how, name.as_deref()) {
             for open in &self.doors {
                 let stays = parts.iter().any(|(door, _)| *door == open.door);
@@ -468,14 +468,14 @@ where
         Ok(())
     }
 
-    /// Dieses Profil gilt nicht mehr als eines, das an mehreren Türen läuft.
-    /// Liefert die Türen, an denen es stand, wenn es eines war.
+    /// This profile no longer counts as one that runs at several doors.
+    /// Returns the doors it stood at, if it was one.
     fn forget(&mut self, name: &Option<String>) -> Option<Vec<Door>> {
         let at = self.mixed.iter().position(|(mixed, _)| mixed == name)?;
         Some(self.mixed.remove(at).1)
     }
 
-    /// Eine Tür ist zu. Was auch an ihr stand, wird an den anderen angehalten.
+    /// A door is closed. What also stood at it is stopped at the others.
     fn stop_orphans(&mut self, closed: Door, failed: Option<&String>) {
         let why = format!(
             "the {} door is closed{}, and a profile with tables at two doors runs at both or not \
@@ -493,8 +493,8 @@ where
             let doors = self.forget(&name).unwrap_or_default();
             match &name {
                 Some(name) => self.halt(name, &doors, closed, &why),
-                // Ohne Namen lässt sich ein einzelnes Profil nicht anhalten;
-                // es ist dann das einzige, und der Fisch hält an.
+                // Without a name a single profile cannot be stopped; it is then
+                // the only one, and the fish stops.
                 None => {
                     self.tell_all(|| Command::StopAll);
                     if !self.doors.is_empty() {
@@ -505,8 +505,8 @@ where
         }
     }
 
-    /// Sagt „stop NAME" den Türen, die dieses Profil bedienen. Liefert, ob
-    /// es eine gehört hat.
+    /// Says "stop NAME" to the doors that serve this profile. Returns whether
+    /// one heard it.
     fn tell_serving(&self, name: &str) -> bool {
         let mut told = false;
         for open in &self.doors {
@@ -518,11 +518,11 @@ where
         told
     }
 
-    /// Hält ein Profil an den Türen an, an denen es stand, außer der einen,
-    /// die es nicht mehr bedient. Nicht danach, was die Türen als bedient
-    /// gemeldet haben: eine Meldung kann noch unterwegs sein. Den Grund sagt
-    /// die Tür selbst, als letzte Zeile zu diesem Profil; so steht er in der
-    /// Maske an seiner Karte und nicht vor einem „serving", das ihn wegwischt.
+    /// Stops a profile at the doors it stood at, except the one that no
+    /// longer serves it. Not by what the doors have reported as served: a
+    /// report can still be on its way. The door itself says the reason, as
+    /// the last line about this profile; this way it stands in the window at
+    /// its card and not before a "serving" that wipes it away.
     fn halt(&self, name: &str, doors: &[Door], except: Door, why: &str) {
         for open in &self.doors {
             if open.door != except && doors.contains(&open.door) {
@@ -531,15 +531,15 @@ where
         }
     }
 
-    /// Sagt allen offenen Türen dasselbe.
+    /// Says the same to all open doors.
     fn tell_all(&self, command: impl Fn() -> Command<M>) {
         for open in &self.doors {
             let _ = open.to.send(command());
         }
     }
 
-    /// Welche Profile der Fisch jetzt bedient, über alle Türen hinweg. Eines
-    /// an zwei Türen steht einmal da.
+    /// Which profiles the fish serves now, across all doors. One at two doors
+    /// is listed once.
     fn serving(&self) -> Vec<String> {
         let mut names: Vec<String> = Vec::new();
         for name in self.doors.iter().flat_map(|open| open.serving.iter()) {
@@ -551,16 +551,16 @@ where
     }
 }
 
-/// Ob gerade ein Fisch läuft. Die Ablage der Geräteschlüssel darf dann
-/// niemand anderes anfassen.
+/// Whether a fish is running right now. Then nobody else may touch the
+/// store of the device keys.
 pub fn fish_is_running(home: &Path) -> bool {
     crate::lock::running(&home.join("profiles"), profiles::BOT).is_some()
 }
 
 #[cfg(test)]
 mod tests {
-    //! Der Lauf mit Attrappen an Stelle der Türen: kein Netz, kein Konto,
-    //! keine Schlüsselablage. Geprüft wird, was das Programm den Türen sagt.
+    //! The run with fakes in place of the doors: no network, no account, no
+    //! credential store. What is tested is what the program says to the doors.
 
     use super::*;
     use rusty_fish_house::config::Config;
@@ -569,7 +569,7 @@ mod tests {
     use std::time::Duration;
     use tokio::sync::Notify;
 
-    /// Ein Gespräch an zwei Türen.
+    /// A conversation at two doors.
     const TEA: &str = r#"
 model = "m"
 host = "nemo"
@@ -589,8 +589,8 @@ name = "nemo"
 discord = "100"
 "#;
 
-    /// Dasselbe Profil, nachdem der Gastgeber den Matrix-Tisch durch einen
-    /// Discord-Kanal ersetzt hat.
+    /// The same profile after the host has replaced the Matrix table with a
+    /// Discord channel.
     const TEA_AT_DISCORD: &str = r#"
 model = "m"
 host = "100"
@@ -633,17 +633,17 @@ host = "@nemo:localhost"
   lang = "English"
 "#;
 
-    /// Attrappen an Stelle der Türen. Sie merken sich, was ihnen gesagt wird.
+    /// Fakes in place of the doors. They remember what they are told.
     #[derive(Clone, Default)]
     struct Fakes {
         log: Arc<Lock<Vec<String>>>,
-        /// Türen ohne Zugang.
+        /// Doors without access.
         missing: Arc<Lock<Vec<Door>>>,
-        /// Profile, die eine Tür ablehnt.
+        /// Profiles that a door refuses.
         refusing: Arc<Lock<Vec<(Door, String)>>>,
-        /// Die Haushalte, die den Türen mitgegeben wurden.
+        /// The households that were handed to the doors.
         houses: Arc<Lock<Vec<(Door, String, Arc<Mutex<Household>>)>>>,
-        /// Lässt eine Tür scheitern, als wäre ihre Verbindung abgerissen.
+        /// Makes a door fail as if its connection had broken off.
         breaks: Arc<Lock<HashMap<Door, Arc<Notify>>>>,
     }
 
@@ -660,7 +660,7 @@ host = "@nemo:localhost"
             self.breaks.lock().unwrap().entry(door).or_default().clone()
         }
 
-        /// Nimmt ein Profil auf oder lehnt es ab, wie eine echte Tür.
+        /// Takes up a profile or refuses it, like a real door.
         fn take(&self, door: Door, how: &str, profile: Profile<()>, serving: &mut Vec<String>) {
             let name = profile.name.clone().unwrap_or_default();
             if self.refusing.lock().unwrap().contains(&(door, name.clone())) {
@@ -752,8 +752,8 @@ host = "@nemo:localhost"
         }
     }
 
-    /// Ein laufender Fisch im Test: was ihm gesagt wird, was er als bedient
-    /// notiert, und wie er endet.
+    /// A running fish in the test: what it is told, what it notes as served,
+    /// and how it ends.
     struct Run {
         fakes: Fakes,
         say: UnboundedSender<Input>,
@@ -806,7 +806,7 @@ host = "@nemo:localhost"
     }
 
     impl Run {
-        /// Wartet, bis die Türen dies alles gehört haben, in beliebiger Folge.
+        /// Waits until the doors have heard all of this, in any order.
         async fn until(&self, lines: &[&str]) {
             for _ in 0..500 {
                 let log = self.fakes.log();
@@ -841,7 +841,7 @@ host = "@nemo:localhost"
         let run = start("one", Fakes::default(), &[("plain", AT_DISCORD)], false);
         run.until(&["Discord starts plain alone"]).await;
         run.until_noted(&["plain"]).await;
-        // Ein zweites kommt im Lauf dazu und öffnet seine eigene Tür.
+        // A second one is added during the run and opens its own door.
         run.files.lock().unwrap().insert("rooms".to_owned(), AT_MATRIX.to_owned());
         run.say.send(Input::Start("rooms".to_owned())).unwrap();
         run.until(&["Matrix starts rooms alone"]).await;
@@ -863,10 +863,10 @@ host = "@nemo:localhost"
             assert_eq!(houses.len(), 2);
             assert!(Arc::ptr_eq(&houses[0].2, &houses[1].2), "both doors hold the same household");
         }
-        // In der Notiz für die Maske steht es einmal.
+        // In the note for the window it is listed once.
         run.until_noted(&["tea"]).await;
 
-        // Neu laden kommt an beiden an, mit einem frischen gemeinsamen Haushalt.
+        // Reloading arrives at both, with a fresh shared household.
         run.say.send(Input::Restart("tea".to_owned())).unwrap();
         run.until(&["Discord restarts tea shared", "Matrix restarts tea shared"]).await;
         {
@@ -876,7 +876,7 @@ host = "@nemo:localhost"
             assert!(!Arc::ptr_eq(&houses[0].2, &houses[2].2), "reloading opens the state anew");
         }
 
-        // Anhalten auch.
+        // Stopping too.
         run.say.send(Input::Stop("tea".to_owned())).unwrap();
         run.until(&["Discord stops tea", "Matrix stops tea"]).await;
         assert_eq!(run.end().await, Ok(()));
@@ -887,18 +887,18 @@ host = "@nemo:localhost"
         let fakes = Fakes::default();
         fakes.missing.lock().unwrap().push(Door::Matrix);
 
-        // Streng: der Fisch startet nicht und sagt, was fehlt.
+        // Strict: the fish does not start and says what is missing.
         let run = start("access-strict", fakes.clone(), &[("tea", TEA)], false);
         let why = run.end().await.unwrap_err();
         assert!(why.contains("no access to Matrix"), "got {why}");
         assert!(why.contains("tables at Discord and Matrix"), "got {why}");
         assert!(fakes.log().is_empty(), "no door heard of it: {:?}", fakes.log());
 
-        // Nachsichtig: das Profil bleibt ganz weg, die anderen laufen.
+        // Lenient: the profile stays away entirely, the others run.
         let run = start("access-lenient", fakes.clone(), &[("tea", TEA), ("plain", AT_DISCORD)], true);
         run.until(&["Discord starts plain alone"]).await;
         run.until_noted(&["plain"]).await;
-        // Auch im Lauf: kein halber Start.
+        // During the run too: no half start.
         run.say.send(Input::Start("tea".to_owned())).unwrap();
         run.say.send(Input::StopAll).unwrap();
         assert_eq!(run.end().await, Ok(()));
@@ -915,13 +915,13 @@ host = "@nemo:localhost"
         run.files.lock().unwrap().insert("tea".to_owned(), TEA.to_owned());
         run.say.send(Input::Start("tea".to_owned())).unwrap();
         run.until(&["Discord starts tea shared", "Matrix refuses tea", "Discord stops tea"]).await;
-        // Den Grund sagt die Tür, die es anhält: so steht er an der Karte.
+        // The door that stops it says the reason: this way it stands at the card.
         run.until(&[concat!(
             "Discord halts tea: the Matrix door cannot serve it (refused by the test), ",
             "and a profile with tables at two doors runs at both or not at all"
         )])
             .await;
-        // Die anderen Profile laufen weiter.
+        // The other profiles keep running.
         run.until_noted(&["plain", "rooms"]).await;
         run.say.send(Input::StopAll).unwrap();
         assert_eq!(run.end().await, Ok(()));
@@ -940,11 +940,11 @@ host = "@nemo:localhost"
             "and a profile with tables at two doors runs at both or not at all"
         )])
             .await;
-        // Was nur an der anderen Tür steht, läuft weiter.
+        // What stands only at the other door keeps running.
         run.until_noted(&["plain"]).await;
         assert!(!fakes.log().contains(&"Discord stops plain".to_owned()));
         run.say.send(Input::StopAll).unwrap();
-        // Nach einem gewollten Anhalten ist die gescheiterte Tür kein Fehler.
+        // After a wanted stop the failed door is not an error.
         assert_eq!(run.end().await, Ok(()));
     }
 
@@ -954,11 +954,11 @@ host = "@nemo:localhost"
         let run = start("leaves", Fakes::default(), &first, true);
         run.until(&["Discord starts tea shared", "Matrix starts tea shared"]).await;
         run.until_noted(&["tea", "rooms"]).await;
-        // Der Gastgeber ersetzt den Matrix-Tisch durch einen Discord-Kanal.
+        // The host replaces the Matrix table with a Discord channel.
         run.files.lock().unwrap().insert("tea".to_owned(), TEA_AT_DISCORD.to_owned());
         run.say.send(Input::Restart("tea".to_owned())).unwrap();
         run.until(&["Matrix stops tea", "Discord restarts tea alone"]).await;
-        // Bricht danach die Matrix-Tür, betrifft es dieses Profil nicht mehr.
+        // If the Matrix door breaks after that, it no longer concerns this profile.
         run.fakes.breaker(Door::Matrix).notify_one();
         run.until(&["Matrix breaks"]).await;
         run.until_noted(&["tea"]).await;

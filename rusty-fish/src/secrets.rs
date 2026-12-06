@@ -1,32 +1,33 @@
-//! Welche Geheimnisse der Fisch kennt und wie sie heißen.
+//! Which secrets the fish knows and what they are called.
 //!
-//! Je KI-Dienst ein Eintrag in der Ablage, benannt nach der Kennung des
-//! Dienstes, dazu der Token des Discord-Bots. Die Namen kommen aus der Liste
-//! der Dienste und werden hier nicht noch einmal abgetippt.
+//! One entry in the store per AI service, named after the ID of the service,
+//! plus the token of the Discord bot. The names come from the list of
+//! services and are not typed out a second time here.
 //!
-//! Seit dem 22.11.2026 liegt dort auch der Zugang zum Matrix-Konto des Fischs.
-//! Er ist kein Geheimnis, das man einfügt: er entsteht bei der Anmeldung
-//! (`rusty-fish matrix login`) und vergeht bei der Abmeldung. Deshalb steht er
-//! nicht unter den Einträgen von `key set`, wohl aber in der Auskunft, was liegt.
+//! Since 22 November 2026 the access to the fish's Matrix account lies there
+//! too. It is not a secret that one pastes: it comes into being at login
+//! (`rusty-fish matrix login`) and goes away at logout. That is why it is not
+//! among the entries of `key set`, but it is in the report of what is stored.
 //!
-//! Entschieden von Nemesus am 20.11.2026: „Die Möglichkeit, die KIs im Profil
-//! zu wechseln sollte jedoch erhalten bleiben." Mit nur einem Eintrag für den
-//! KI-Schlüssel hätte jeder Wechsel den Schlüssel des vorigen Dienstes ersetzt.
+//! Decided by Nemesus on 20 November 2026 (translated from German): "The
+//! option to switch AIs in the profile should stay, though." With only one
+//! entry for the AI key, every switch would have replaced the key of the
+//! previous service.
 
 use crate::profiles::BOT;
 use rusty_fish_providers::Provider;
 use serde_json::Value;
 
-/// Der Eintrag, unter dem der Zugang zum Matrix-Konto des Fischs liegt.
+/// The entry under which the access to the fish's Matrix account lies.
 pub const MATRIX: &str = "matrix";
 
-/// Die Einträge, die man einfügt: erst der Bot, dann die Dienste in der
-/// Reihenfolge der Liste.
+/// The entries one pastes: first the bot, then the services in the order of
+/// the list.
 pub fn entries() -> Vec<&'static str> {
     std::iter::once(BOT).chain(Provider::ALL.iter().map(|p| p.id())).collect()
 }
 
-/// Wie ein Eintrag in Meldungen heißt.
+/// What an entry is called in messages.
 pub fn label(entry: &str) -> String {
     if entry == BOT {
         return "Discord bot token".to_owned();
@@ -36,14 +37,14 @@ pub fn label(entry: &str) -> String {
     }
     match Provider::parse(entry) {
         Ok(provider) => format!("{} API key", provider.label()),
-        // Kommt nicht vor, solange die Befehlszeile nur bekannte Einträge
-        // annimmt; lieber den Namen zeigen als nichts.
+        // Does not happen as long as the command line accepts only known
+        // entries; better to show the name than nothing.
         Err(_) => format!("{entry} secret"),
     }
 }
 
-/// Was `key status --json` ausgibt: zu jedem Eintrag, ob etwas liegt. `stored`
-/// fragt die Ablage; als Parameter, damit die Tests sie nicht anfassen.
+/// What `key status --json` prints: for each entry, whether something is
+/// stored. `stored` asks the store; a parameter, so the tests do not touch it.
 pub fn status(stored: &dyn Fn(&str) -> Result<bool, String>) -> Result<Value, String> {
     let mut status = serde_json::Map::new();
     for entry in entries().into_iter().chain([MATRIX]) {
@@ -52,8 +53,8 @@ pub fn status(stored: &dyn Fn(&str) -> Result<bool, String>) -> Result<Value, St
     Ok(Value::Object(status))
 }
 
-/// Die Meldung, wenn der Schlüssel eines Dienstes fehlt. Sie nennt den Befehl,
-/// mit dem man ihn ablegt.
+/// The message when the key of a service is missing. It names the command
+/// that stores it.
 pub fn missing(provider: Provider) -> String {
     format!(
         "{} not stored; run `rusty-fish key set {}` first",
@@ -73,7 +74,7 @@ mod tests {
 
     #[test]
     fn the_old_entry_names_are_unchanged() {
-        // Unter diesen beiden Namen liegen schon Geheimnisse in der Ablage.
+        // Secrets already lie in the store under these two names.
         assert!(entries().contains(&"openai"));
         assert!(entries().contains(&"discord"));
     }
@@ -91,7 +92,7 @@ mod tests {
     fn the_status_names_every_entry() {
         let status = status(&|entry| Ok(entry == "openai" || entry == "discord")).unwrap();
         let object = status.as_object().unwrap();
-        // Sechs, die man einfügt, und der Zugang zu Matrix.
+        // Six that one pastes, and the access to Matrix.
         assert_eq!(object.len(), 7);
         assert_eq!(status["openai"], true);
         assert_eq!(status["discord"], true);
@@ -102,7 +103,7 @@ mod tests {
 
     #[test]
     fn the_matrix_access_is_reported_but_never_pasted() {
-        // Er entsteht bei der Anmeldung; `key set` kennt ihn nicht.
+        // It comes into being at login; `key set` does not know it.
         assert!(!entries().contains(&MATRIX));
         let status = status(&|entry| Ok(entry == MATRIX)).unwrap();
         assert_eq!(status[MATRIX], true);

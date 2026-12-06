@@ -1,51 +1,52 @@
-//! Der Umschlag: alle Profile samt Bot-Token und KI-Schlüsseln in einer Datei,
-//! verschlossen mit einem Kennwort. Für den Umzug auf einen anderen Rechner
-//! und als Sicherung, nie zum Weitergeben an andere.
+//! The envelope: all profiles together with bot token and AI keys in one
+//! file, sealed with a password. For moving to another computer and as a
+//! backup, never for handing on to others.
 //!
-//! Nemesus am 25.11.2026, nachdem „Share rooms" nur ein halbes Profil vom PC
-//! nach Linux Mint gebracht hatte: „Die Import / Export Funktion scheint mir
-//! essentiell. Das sollten wir gleich in Angriff nehmen." Den Export ohne
-//! Geheimnisse (`profile export`) hatte er am 24.11.2026 für sich verworfen:
-//! „Noch einmal irgendeinen Mist eintragen."
+//! Nemesus on 25 November 2026 (translated from German), after "Share rooms"
+//! had brought only half a profile from the PC to Linux Mint: "The import /
+//! export function seems essential to me. We should tackle that right away."
+//! The export without secrets (`profile export`) he had dismissed for himself
+//! on 24 November 2026 (translated): "Entering some rubbish all over again."
 //!
-//! Entschieden von ihm am 25.11.2026:
-//! - Eine Datei, keine Zwischenablage.
-//! - Das Verfahren: Argon2id und XChaCha20-Poly1305 („ja" zum dritten von drei
-//!   gemessenen). Die Sonde dazu liegt neben dem Repository, in
-//!   `sonden\umzug-sonde`, mit allen Zahlen in `BEFUND.md`: zwei neue Bausteine
-//!   (`argon2`, `blake2`) statt 47 beim offenen Format age; Schreiben oder
-//!   Öffnen rund 0,15 s am PC und rund 0,3 s in Linux Mint mit einem
-//!   Prozessor; hin und zurück zwischen Windows und Mint Byte für Byte gleich.
-//! - Die Namen: der Befehl `envelope` mit `write` und `read`, die Endung
-//!   `.rustyfish`, in der Maske „Export…" und „Import…". Die Endung schlägt
-//!   die Maske vor, mit dem Datum des Tages; dieses Programm nimmt jeden Namen.
-//! - Auf dem Umschlag steht nichts über den Inhalt. Sein Gedanke: der Mensch
-//!   benennt die Datei selbst, der Vorschlag trägt das Datum; wer exportiert
-//!   oder importiert, weiß, was er tut.
+//! Decided by him on 25 November 2026:
+//! - One file, no clipboard.
+//! - The method: Argon2id and XChaCha20-Poly1305 ("yes" to the third of three
+//!   measured). The probe for it is kept outside this repository, with all
+//!   the numbers in its findings: two new crates (`argon2`, `blake2`) instead
+//!   of 47 with the open format age; writing or opening about 0.15 s on the
+//!   PC and about 0.3 s in Linux Mint with one processor; there and back
+//!   between Windows and Mint the same byte for byte.
+//! - The names: the command `envelope` with `write` and `read`, the extension
+//!   `.rustyfish`, in the window "Export…" and "Import…". The window suggests
+//!   the extension, with the date of the day; this program takes any name.
+//! - Nothing about the contents is written on the envelope. His thought: the
+//!   person names the file themselves, the suggestion carries the date;
+//!   whoever exports or imports knows what they are doing.
 //!
-//! Die Regeln stammen aus Paciolis Ausfuhr, wie Neo sie am 24.11.2026 für den
-//! Fisch aufgeschrieben hat (`D:\Instanzen\NEO\AN-FISCHLEIN-2026-11-24.md`):
-//! - Die Ableitung steht im Kopf und wird beim Öffnen gelesen, nicht
-//!   angenommen. Fehlt sie, wird nicht geraten.
-//! - Zwölf Zeichen, erzwungen, keine Regel über die Zusammensetzung; gezählt
-//!   in Zeichen, nicht in Bytes.
-//! - Kein Rückfall auf Schwächeres, und die Zahlen im Kopf haben eine
-//!   Untergrenze.
-//! - Die erste Zeile muss genau stimmen.
-//! - Ein falsches Kennwort heißt: nichts wurde verändert.
-//! - Kein stilles Ersetzen: weder eine vorhandene Datei noch ein Profil noch
-//!   ein Geheimnis, das am Ziel schon liegt.
+//! The rules come from Pacioli's export, as Neo wrote them down on
+//! 24 November 2026 (in a note written for the fish and kept outside this
+//! repository):
+//! - The derivation is written in the head and is read when opening, not
+//!   assumed. If it is missing, nothing is guessed.
+//! - Twelve characters, enforced, no rule about the composition; counted in
+//!   characters, not in bytes.
+//! - No fallback to something weaker, and the numbers in the head have a
+//!   lower bound.
+//! - The first line has to match exactly.
+//! - A wrong password means: nothing was changed.
+//! - No silent replacing: neither an existing file nor a profile nor a secret
+//!   that already lies at the destination.
 //!
-//! Benannte Grenzen:
-//! - Der Zugang zum Matrix-Konto reist nie mit. Er ist ein Gerät mit eigenen
-//!   Schlüsseln, und dasselbe Gerät darf nicht an zwei Orten laufen. Am neuen
-//!   Ort meldet man den Fisch neu an.
-//! - Die Datei öffnet nur dieses Programm. Ihre Form steht dafür vollständig
-//!   im Leitfaden.
-//! - Ein vergessenes Kennwort ist endgültig.
-//! - Auf einem Linux-Server liegen die Geheimnisse nach dem Einlesen wieder
-//!   im Klartext in Dateien (`key store file`): der Umschlag unterwegs ist
-//!   dann stärker geschützt als das Ziel.
+//! Named limits:
+//! - The access to the Matrix account never travels along. It is a device
+//!   with keys of its own, and the same device must not run in two places.
+//!   At the new place one logs the fish in anew.
+//! - Only this program opens the file. In return its form is described
+//!   completely in the guide.
+//! - A forgotten password is final.
+//! - On a Linux server the secrets lie in plain text in files again after
+//!   reading (`key store file`): the envelope on its way is then better
+//!   protected than the destination.
 
 use argon2::{Algorithm, Argon2, Params, Version};
 use base64::{Engine, engine::general_purpose::STANDARD};
@@ -55,40 +56,39 @@ use rusty_fish_house::clock::utc_date;
 use serde_json::{Value, json};
 use zeroize::Zeroize;
 
-/// Die erste Zeile der Datei. Eine andere Fassung wird nicht gelesen: sie
-/// müsste geraten werden.
+/// The first line of the file. Another form is not read: it would have to be
+/// guessed.
 const FIRST_LINE: &str = "RUSTY-FISH-ENVELOPE 1";
 
-/// Woran der Fisch den Inhalt eines Umschlags erkennt, und seine Fassung.
+/// By what the fish recognises the contents of an envelope, and their form.
 const BODY_FORMAT: &str = "rusty-fish-envelope";
 const BODY_VERSION: u64 = 1;
 
-/// Ab dieser Länge gilt ein Kennwort, gezählt in Zeichen.
+/// From this length on a password counts, counted in characters.
 pub const MIN_PASSWORD_CHARS: usize = 12;
 
-/// Die Ableitung, mit der geschrieben wird: die Zahlen, die libsodium
-/// „interactive" nennt und die Pacioli benutzt. Zwei Durchgänge, 64 MiB, ein
-/// Strang.
+/// The derivation used for writing: the numbers that libsodium calls
+/// "interactive" and that Pacioli uses. Two passes, 64 MiB, one lane.
 const PASSES: u32 = 2;
 const MEMORY_KIB: u32 = 64 * 1024;
 const LANES: u32 = 1;
 
-/// Was beim Öffnen noch angenommen wird. Darunter nicht: eine veränderte
-/// Datei soll den Aufwand nicht auf fast nichts setzen können. Darüber auch
-/// nicht: sonst ließe eine Datei den Rechner beliebig viel Speicher holen.
+/// What is still accepted when opening. Not below: a changed file should not
+/// be able to set the effort to almost nothing. Not above either: otherwise
+/// a file could make the computer fetch any amount of memory.
 const MAX_PASSES: u32 = 10;
 const MAX_MEMORY_KIB: u32 = 1024 * 1024;
 
-/// Größer wird ein Umschlag nicht; alles darüber wird nicht erst in den
-/// Speicher gelesen. Dieselbe Grenze wie bei `profile export`, um ein Drittel
-/// erhöht, weil der Leib als Base64 dasteht.
+/// An envelope does not get bigger than this; anything above is not read
+/// into memory in the first place. The same limit as for `profile export`,
+/// raised by a third because the body is written as Base64.
 pub const LIMIT: u64 = 24 * 1024 * 1024;
 
 const SALT: usize = 16;
 const NONCE: usize = 24;
 const TAG: usize = 16;
 
-/// Prüft ein Kennwort, bevor irgendetwas geschrieben wird.
+/// Checks a password before anything is written.
 pub fn check_password(password: &str) -> Result<(), String> {
     if password.chars().count() < MIN_PASSWORD_CHARS {
         return Err(format!(
@@ -98,31 +98,31 @@ pub fn check_password(password: &str) -> Result<(), String> {
     Ok(())
 }
 
-/// Was in einen Umschlag kommt: das Dokument von `profile export`, wenn es
-/// Profile gibt, und die Geheimnisse, die abgelegt sind.
+/// What goes into an envelope: the document of `profile export`, if there
+/// are profiles, and the secrets that are stored.
 pub fn body(profiles: Option<&str>, secrets: &[(String, String)]) -> String {
     let secrets: serde_json::Map<String, Value> =
         secrets.iter().map(|(entry, secret)| (entry.clone(), json!(secret))).collect();
     json!({
         "format": BODY_FORMAT,
         "version": BODY_VERSION,
-        // Als Text, Zeichen für Zeichen wie `profile export` ihn schreibt:
-        // so nimmt das Einlesen denselben Weg wie dort.
+        // As text, character for character as `profile export` writes it:
+        // this way reading takes the same path as there.
         "profiles": profiles,
         "secrets": secrets,
     })
     .to_string()
 }
 
-/// Was in einem geöffneten Umschlag lag.
+/// What lay in an opened envelope.
 pub struct Contents {
-    /// Das Dokument von `profile export`; fehlt, wenn es keine Profile gab.
+    /// The document of `profile export`; missing if there were no profiles.
     pub profiles: Option<String>,
-    /// Die Geheimnisse, jedes unter dem Namen seines Eintrags.
+    /// The secrets, each under the name of its entry.
     pub secrets: Vec<(String, String)>,
 }
 
-/// Liest den Inhalt eines geöffneten Umschlags.
+/// Reads the contents of an opened envelope.
 pub fn contents(body: &[u8]) -> Result<Contents, String> {
     let not_one = "the envelope opened, but what it holds is not what this program wrote";
     let body: Value = serde_json::from_slice(body).map_err(|_| not_one.to_owned())?;
@@ -149,18 +149,18 @@ pub fn contents(body: &[u8]) -> Result<Contents, String> {
     Ok(Contents { profiles, secrets })
 }
 
-/// Verschließt einen Inhalt mit einem Kennwort. Liefert den Text der Datei.
+/// Seals contents with a password. Returns the text of the file.
 pub fn seal(body: &[u8], password: &str, now: u64) -> Result<String, String> {
     let mut salt = [0u8; SALT];
     let mut nonce = [0u8; NONCE];
-    // Salz und Nonce sind je Umschlag neu und kommen vom System.
+    // Salt and nonce are new for each envelope and come from the system.
     getrandom::fill(&mut salt).map_err(|e| format!("this system gives no random numbers: {e}"))?;
     getrandom::fill(&mut nonce).map_err(|e| format!("this system gives no random numbers: {e}"))?;
     seal_with(body, password, now, &salt, &nonce)
 }
 
-/// Wie [`seal`], mit gegebenem Salz und gegebener Nonce: so können die Tests
-/// eine Datei Zeichen für Zeichen erwarten.
+/// Like [`seal`], with a given salt and a given nonce: this way the tests can
+/// expect a file character for character.
 fn seal_with(
     body: &[u8],
     password: &str,
@@ -170,8 +170,8 @@ fn seal_with(
 ) -> Result<String, String> {
     check_password(password)?;
     let of_day = now % 86_400;
-    // Im Kopf steht nur, was zum Öffnen nötig ist, und wann und womit
-    // geschrieben wurde: nichts über den Inhalt.
+    // The head holds only what is needed for opening, and when and with what
+    // it was written: nothing about the contents.
     let head = format!(
         "{FIRST_LINE}\nwritten: {}T{:02}:{:02}:{:02}Z\nprogram: {}\nkdf: argon2id13 {PASSES} \
          {MEMORY_KIB} {LANES}\ncipher: xchacha20poly1305\n",
@@ -182,9 +182,9 @@ fn seal_with(
         env!("CARGO_PKG_VERSION"),
     );
     let mut key = derive(password, salt, PASSES, MEMORY_KIB)?;
-    // Der Kopf wird mit versiegelt: wer ihn ändert, bekommt die Datei nicht
-    // mehr auf. Gemessen in der Sonde: ohne das fiel eine veränderte Zahl im
-    // Kopf nicht auf.
+    // The head is sealed along with it: whoever changes it no longer gets the
+    // file open. Measured in the probe: without this a changed number in the
+    // head went unnoticed.
     let sealed = XChaCha20Poly1305::new(&key.into())
         .encrypt(&(*nonce).into(), Payload { msg: body, aad: head.as_bytes() });
     key.zeroize();
@@ -196,8 +196,8 @@ fn seal_with(
     let encoded = STANDARD.encode(raw);
     let mut text = head;
     text.push_str("--\n");
-    // Zeilen zu 76 Zeichen, wie Pacioli: so geht der Text durch jedes
-    // Programm, das Text kann.
+    // Lines of 76 characters, like Pacioli: this way the text passes through
+    // any program that can handle text.
     for line in encoded.as_bytes().chunks(76) {
         text.push_str(std::str::from_utf8(line).expect("base64 is ASCII"));
         text.push('\n');
@@ -205,11 +205,11 @@ fn seal_with(
     Ok(text)
 }
 
-/// Öffnet den Text einer Datei mit dem Kennwort. Liefert den Inhalt.
+/// Opens the text of a file with the password. Returns the contents.
 pub fn open(text: &str, password: &str) -> Result<Vec<u8>, String> {
     let not_one = "this is not an envelope written by `rusty-fish envelope write`";
-    // Ein Programm unterwegs darf die Zeilenenden ändern und ein BOM
-    // voranstellen; gemessen in der Sonde mit den Zeilenenden von Windows.
+    // A program on the way may change the line endings and put a BOM in front;
+    // measured in the probe with the line endings of Windows.
     let text = text.trim_start_matches('\u{feff}').replace("\r\n", "\n");
     let (head, encoded) = text.split_once("--\n").ok_or_else(|| not_one.to_owned())?;
     let mut lines = head.lines();
@@ -232,8 +232,8 @@ pub fn open(text: &str, password: &str) -> Result<Vec<u8>, String> {
             _ => {}
         }
     }
-    // Eine geratene Ableitung endete in „falsches Kennwort", einer Meldung
-    // über den Menschen für einen Fehler der Datei.
+    // A guessed derivation would end in "wrong password", a message about the
+    // person for a fault of the file.
     let kdf = kdf
         .ok_or("the envelope does not say how its key is derived; not opened, nothing was changed")?;
     let unknown = "the envelope names a way to derive its key that this program does not know; not \
@@ -269,14 +269,14 @@ pub fn open(text: &str, password: &str) -> Result<Vec<u8>, String> {
     let opened = XChaCha20Poly1305::new(&key.into())
         .decrypt(&nonce.into(), Payload { msg: sealed, aad: head.as_bytes() });
     key.zeroize();
-    // Ob das Kennwort falsch ist oder die Datei verändert, lässt sich nicht
-    // unterscheiden; die Meldung sagt beides und dass nichts geschah.
+    // Whether the password is wrong or the file was changed cannot be told
+    // apart; the message says both and that nothing happened.
     opened.map_err(|_| "wrong password, or the envelope was changed; nothing was changed".to_owned())
 }
 
 fn derive(password: &str, salt: &[u8], passes: u32, memory_kib: u32) -> Result<[u8; 32], String> {
-    // Kein Rückfall auf Schwächeres: geht die Ableitung nicht, gibt es
-    // keinen Umschlag, und die Meldung sagt, warum.
+    // No fallback to something weaker: if the derivation does not work, there
+    // is no envelope, and the message says why.
     let cannot = |e: argon2::Error| format!("cannot derive the key from the password: {e}");
     let params = Params::new(memory_kib, passes, LANES, Some(32)).map_err(cannot)?;
     let mut key = [0u8; 32];
@@ -286,23 +286,24 @@ fn derive(password: &str, salt: &[u8], passes: u32, memory_kib: u32) -> Result<[
     Ok(key)
 }
 
-/// Was beim Einlesen mit den Geheimnissen eines Umschlags geschah.
+/// What happened to the secrets of an envelope when it was read.
 #[derive(Debug, Default, PartialEq, Eq)]
 pub struct SecretsTaken {
-    /// Abgelegt: am Ziel lag unter diesem Eintrag nichts.
+    /// Stored: nothing lay under this entry at the destination.
     pub stored: Vec<String>,
-    /// Nichts zu tun: am Ziel liegt schon dasselbe.
+    /// Nothing to do: the same already lies at the destination.
     pub same: Vec<String>,
-    /// Abgelehnt, jedes mit seinem Grund.
+    /// Refused, each with its reason.
     pub refused: Vec<(String, String)>,
 }
 
-/// Legt die Geheimnisse eines Umschlags ab. `known` sind die Einträge, die
-/// dieses Programm kennt; `load` und `store` sind die Ablage, als Parameter,
-/// damit die Tests sie nicht anfassen.
+/// Stores the secrets of an envelope. `known` are the entries this program
+/// knows; `load` and `store` are the credential store, as parameters, so the
+/// tests do not touch it.
 ///
-/// Ein Geheimnis, das am Ziel schon liegt und ein anderes ist, wird nicht
-/// ersetzt: wer es ersetzen will, löscht es vorher selbst (`key forget`).
+/// A secret that already lies at the destination and is a different one is
+/// not replaced: whoever wants to replace it deletes it themselves first
+/// (`key forget`).
 pub fn take_secrets(
     secrets: &[(String, String)],
     known: &[&str],
@@ -339,7 +340,7 @@ mod tests {
     use std::collections::BTreeMap;
 
     const PASSWORD: &str = "a made-up password";
-    /// 25.11.2026, 20:38:51 UTC.
+    /// 25 November 2026, 20:38:51 UTC.
     const NOW: u64 = 1_795_639_131;
 
     fn sealed() -> String {
@@ -364,7 +365,7 @@ mod tests {
                 env!("CARGO_PKG_VERSION")
             )
         );
-        // Der Leib in Zeilen zu höchstens 76 Zeichen.
+        // The body in lines of at most 76 characters.
         assert!(body.lines().all(|line| !line.is_empty() && line.len() <= 76), "got {body}");
         assert!(!text.contains("what travels"));
         assert!(!text.contains(PASSWORD));
@@ -372,7 +373,7 @@ mod tests {
 
     #[test]
     fn two_envelopes_of_the_same_contents_differ() {
-        // Salz und Nonce sind je Umschlag neu.
+        // Salt and nonce are new for each envelope.
         let one = seal(b"what travels", PASSWORD, NOW).unwrap();
         let two = seal(b"what travels", PASSWORD, NOW).unwrap();
         assert_ne!(one, two);
@@ -386,10 +387,11 @@ mod tests {
 
     #[test]
     fn twelve_characters_are_counted_as_characters() {
-        // Elf Zeichen reichen nicht.
+        // Eleven characters are not enough.
         assert!(seal(b"x", "elf-zeichen", NOW).unwrap_err().contains("at least 12 characters"));
-        // Sechs Umlaute sind zwölf Bytes und doch nur sechs Zeichen; Pacioli
-        // zählt Bytes und ließe sie durch (Neos Hinweis vom 24.11.2026).
+        // Six umlauts are twelve bytes and yet only six characters; Pacioli
+        // counts bytes and would let them through (Neo's note of
+        // 24 November 2026).
         assert_eq!("äöüäöü".len(), 12);
         assert!(seal(b"x", "äöüäöü", NOW).is_err());
         let text = seal(b"x", "äöüäöüäöüäöü", NOW).unwrap();
@@ -400,12 +402,12 @@ mod tests {
     fn a_changed_head_or_body_does_not_open() {
         let text = sealed();
         let changed = "wrong password, or the envelope was changed; nothing was changed";
-        // Der Kopf ist mit versiegelt.
+        // The head is sealed along with it.
         let later = text.replace("2026-11-25T20:38:51Z", "2027-01-01T00:00:00Z");
         assert_eq!(open(&later, PASSWORD).unwrap_err(), changed);
         let other = text.replace("program: ", "program: 9");
         assert_eq!(open(&other, PASSWORD).unwrap_err(), changed);
-        // Ein Zeichen im Leib.
+        // One character in the body.
         let (head, body) = text.split_once("--\n").unwrap();
         let flipped = if body.starts_with('A') { 'B' } else { 'A' };
         let body = format!("{flipped}{}", &body[1..]);
@@ -417,10 +419,10 @@ mod tests {
         let text = sealed();
         let none = text.replace("kdf: argon2id13 2 65536 1\n", "");
         assert!(open(&none, PASSWORD).unwrap_err().contains("does not say how its key is derived"));
-        // Herabgesetzt: nicht geöffnet, und nicht erst gerechnet.
+        // Lowered: not opened, and without computing first.
         let weak = text.replace("kdf: argon2id13 2 65536 1", "kdf: argon2id13 1 8 1");
         assert!(open(&weak, PASSWORD).unwrap_err().contains("outside what this program accepts"));
-        // Maßlos: eine Datei lässt den Rechner nicht beliebig viel Speicher holen.
+        // Excessive: a file does not make the computer fetch any amount of memory.
         let huge = text.replace("kdf: argon2id13 2 65536 1", "kdf: argon2id13 2 4000000000 1");
         assert!(open(&huge, PASSWORD).unwrap_err().contains("outside what this program accepts"));
         let other = text.replace("kdf: argon2id13", "kdf: scrypt");
@@ -437,7 +439,7 @@ mod tests {
         assert!(why.contains("another form (\"RUSTY-FISH-ENVELOPE 2\")"), "got {why}");
         assert!(open("hello there", PASSWORD).unwrap_err().contains("this is not an envelope"));
         assert!(open("", PASSWORD).unwrap_err().contains("this is not an envelope"));
-        // Ein Dokument von `profile export` ist kein Umschlag.
+        // A document of `profile export` is not an envelope.
         let export = "{\n  \"format\": \"rusty-fish-profiles\"\n}\n";
         assert!(open(export, PASSWORD).unwrap_err().contains("this is not an envelope"));
     }
@@ -470,7 +472,7 @@ mod tests {
         assert_eq!(back.profiles.as_deref(), Some("{ \"format\": \"rusty-fish-profiles\" }\n"));
         assert_eq!(back.secrets, secrets);
 
-        // Ohne Profile, nur mit Geheimnissen, ist es auch ein Umschlag.
+        // Without profiles, with secrets only, it is an envelope too.
         let back = contents(body(None, &secrets).as_bytes()).unwrap();
         assert_eq!(back.profiles, None);
         assert_eq!(back.secrets.len(), 2);
@@ -481,13 +483,15 @@ mod tests {
         assert!(contents(b"hello").is_err());
         assert!(contents(b"{\"format\": \"something else\"}").is_err());
         let next = json!({ "format": BODY_FORMAT, "version": 2, "profiles": null, "secrets": {} });
-        // Der Inhalt hat mit Absicht keine Ausgabe für Fehlersuche: darin stehen Geheimnisse.
+        // The contents deliberately have no output for debugging: there are
+        // secrets in them.
         let why = contents(next.to_string().as_bytes()).err().unwrap();
         assert!(why.contains("form 2"), "got {why}");
         assert!(why.contains("Nothing was changed"), "got {why}");
     }
 
-    /// Eine Ablage für die Tests: was am Ziel schon liegt, und was dazukommt.
+    /// A store for the tests: what already lies at the destination, and what is
+    /// added.
     fn take(here: &[(&str, &str)], secrets: &[(&str, &str)]) -> (SecretsTaken, BTreeMap<String, String>) {
         let store: RefCell<BTreeMap<String, String>> =
             RefCell::new(here.iter().map(|(k, v)| ((*k).to_owned(), (*v).to_owned())).collect());
@@ -519,7 +523,7 @@ mod tests {
     fn a_secret_that_lies_here_already_is_never_replaced() {
         let (taken, store) =
             take(&[("discord", "the one here"), ("openai", "key")], &[("discord", "token"), ("openai", "key")]);
-        // Dasselbe: nichts zu tun. Ein anderes: abgelehnt, mit dem Grund.
+        // The same: nothing to do. A different one: refused, with the reason.
         assert_eq!(taken.same, ["openai"]);
         assert!(taken.stored.is_empty());
         assert_eq!(taken.refused.len(), 1);
@@ -530,8 +534,8 @@ mod tests {
 
     #[test]
     fn an_entry_this_program_does_not_know_is_refused() {
-        // Auch der Zugang zu Matrix: er reist nie mit, und stünde er in einer
-        // Datei, würde er nicht abgelegt.
+        // The access to Matrix too: it never travels along, and if it were in a
+        // file, it would not be stored.
         let (taken, store) = take(&[], &[("matrix", "a session"), ("openai", "  ")]);
         assert!(taken.stored.is_empty());
         assert_eq!(taken.refused.len(), 2);

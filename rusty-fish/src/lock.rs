@@ -1,42 +1,43 @@
-//! Ein Bot, ein Fisch.
+//! One bot, one fish.
 //!
-//! Discord meldet jede Nachricht an jede Verbindung, die sich mit demselben
-//! Bot-Token angemeldet hat. Liefen zwei Fische mit demselben Bot, würde jeder
-//! von ihnen jede Nachricht übersetzen und zustellen: alles stünde doppelt da,
-//! und bezahlt würde auch doppelt. Deshalb hält ein laufender Fisch eine
-//! exklusive Sperre auf eine Datei, die nach dem Bot-Eintrag in der Ablage
-//! benannt ist, und ein zweiter Start scheitert laut, bevor er sich bei Discord
-//! zeigt.
+//! Discord reports every message to every connection that has logged in with
+//! the same bot token. If two fish ran with the same bot, each of them would
+//! translate and deliver every message: everything would be there twice, and
+//! it would be paid for twice as well. That is why a running fish holds an
+//! exclusive lock on a file named after the bot entry in the store, and a
+//! second start fails aloud before it shows itself to Discord.
 //!
-//! Die Sperre gehört dem Betriebssystem. Stürzt der Fisch ab, ist sie frei,
-//! ohne dass jemand aufräumen muss. Welches Profil läuft, steht in einer Datei
-//! daneben; ihr wird nur geglaubt, solange die Sperre wirklich belegt ist.
+//! The lock belongs to the operating system. If the fish crashes, it is free
+//! without anyone having to clean up. Which profile is running is written in
+//! a file next to it; that file is believed only while the lock is really
+//! taken.
 //!
-//! Benannte Grenze: solange es nur einen Bot-Eintrag gibt (`discord`), läuft
-//! höchstens ein Profil zugleich. Mehrere Profile nebeneinander brauchen
-//! entweder je einen eigenen Bot oder einen Fisch, der mehrere Profile bedient.
+//! Named limit: as long as there is only one bot entry (`discord`), at most
+//! one profile runs at a time. Several profiles side by side need either a
+//! bot of their own each or one fish that serves several profiles.
 
 use serde_json::json;
 use std::fs::{File, OpenOptions, TryLockError};
 use std::path::{Path, PathBuf};
 use std::time::Duration;
 
-/// Der Satz, an dem die Oberfläche erkennt, dass schon ein Fisch läuft.
+/// The sentence by which the user interface recognises that a fish is
+/// already running.
 pub const ALREADY_RUNNING: &str = "another Rusty Fish is already running with this bot";
 
-/// Wer die Sperre gerade hält.
+/// Who holds the lock right now.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Running {
-    /// Die Namen der Profile, die dieser Fisch gerade bedient. Leer, wenn er
-    /// mit `--config` gestartet wurde. Seit dem 21.11.2026 können es mehrere
-    /// sein; der Fisch schreibt die Liste neu, wenn eines dazukommt oder geht.
+    /// The names of the profiles this fish is serving right now. Empty if it
+    /// was started with `--config`. Since 21 November 2026 there can be
+    /// several; the fish rewrites the list when one is added or leaves.
     pub profiles: Vec<String>,
     pub pid: u32,
-    /// Startzeit in Sekunden seit dem 1.1.1970.
+    /// Start time in seconds since 1 January 1970.
     pub started: u64,
 }
 
-/// Die gehaltene Sperre. Sie endet, wenn dieser Wert endet.
+/// The held lock. It ends when this value ends.
 #[derive(Debug)]
 pub struct Held {
     _file: File,
@@ -46,8 +47,8 @@ pub struct Held {
 }
 
 impl Held {
-    /// Schreibt neu, welche Profile dieser Fisch bedient. Die Sperre selbst
-    /// bleibt, wie sie ist.
+    /// Writes anew which profiles this fish serves. The lock itself stays as
+    /// it is.
     pub fn set_profiles(&self, profiles: &[String]) -> Result<(), String> {
         let who = Running { profiles: profiles.to_vec(), pid: self.pid, started: self.started };
         write_info(&self.info, &who)
@@ -56,7 +57,7 @@ impl Held {
 
 impl Drop for Held {
     fn drop(&mut self) {
-        // Nur Ordnung: geglaubt wird der Datei ohnehin nur bei belegter Sperre.
+        // Only tidiness: the file is believed only while the lock is taken anyway.
         let _ = std::fs::remove_file(&self.info);
     }
 }
@@ -66,7 +67,7 @@ fn paths(profiles: &Path, bot: &str) -> (PathBuf, PathBuf) {
     (dir.join(format!("{bot}.lock")), dir.join(format!("{bot}.running.json")))
 }
 
-/// Nimmt die Sperre für diesen Bot oder scheitert mit [`ALREADY_RUNNING`].
+/// Takes the lock for this bot or fails with [`ALREADY_RUNNING`].
 pub fn acquire(profiles: &Path, bot: &str, who: &Running) -> Result<Held, String> {
     let (lock_path, info_path) = paths(profiles, bot);
     if let Some(dir) = lock_path.parent() {
@@ -80,8 +81,8 @@ pub fn acquire(profiles: &Path, bot: &str, who: &Running) -> Result<Held, String
         .open(&lock_path)
         .map_err(|e| format!("cannot open {}: {e}", lock_path.display()))?;
 
-    // Ein paar kurze Versuche: wer gerade nur nachsieht, ob ein Fisch läuft
-    // (siehe `running`), hält die Sperre für einen Augenblick selbst.
+    // A few short tries: whoever is only looking whether a fish is running
+    // (see `running`) holds the lock for a moment themselves.
     let mut tries = 0;
     loop {
         match file.try_lock() {
@@ -115,8 +116,8 @@ pub fn acquire(profiles: &Path, bot: &str, who: &Running) -> Result<Held, String
     Ok(Held { _file: file, info: info_path, pid: who.pid, started: who.started })
 }
 
-/// Schreibt die Notiz so, dass niemand sie halb liest: erst daneben, dann
-/// umbenennen. Die Maske liest sie, während der Fisch sie neu schreibt.
+/// Writes the note so that nobody reads half of it: first next to it, then
+/// rename. The window reads it while the fish is rewriting it.
 fn write_info(info_path: &Path, who: &Running) -> Result<(), String> {
     let note = json!({ "profiles": who.profiles, "pid": who.pid, "started": who.started });
     let mut tmp = info_path.to_path_buf().into_os_string();
@@ -126,18 +127,18 @@ fn write_info(info_path: &Path, who: &Running) -> Result<(), String> {
         .map_err(|e| format!("cannot write {}: {e}", info_path.display()))
 }
 
-/// Wer mit diesem Bot gerade läuft, falls jemand läuft.
+/// Who is running with this bot right now, if anyone is.
 pub fn running(profiles: &Path, bot: &str) -> Option<Running> {
     let (lock_path, info_path) = paths(profiles, bot);
-    // Gibt es die Datei nicht, lief hier noch nie ein Fisch.
+    // If the file does not exist, no fish has ever run here.
     let file = OpenOptions::new().read(true).write(true).open(&lock_path).ok()?;
     match file.try_lock() {
-        // Frei: niemand läuft, egal was in der Notiz steht.
+        // Free: nobody is running, whatever the note says.
         Ok(()) => {
             let _ = file.unlock();
             None
         }
-        // Belegt: jetzt, und nur jetzt, wird der Notiz geglaubt.
+        // Taken: now, and only now, the note is believed.
         Err(TryLockError::WouldBlock) => {
             let unknown = Running { profiles: Vec::new(), pid: 0, started: 0 };
             Some(read_info(&info_path).unwrap_or(unknown))
@@ -152,7 +153,8 @@ fn read_info(path: &Path) -> Option<Running> {
     Some(Running {
         profiles: match v["profiles"].as_array() {
             Some(names) => names.iter().filter_map(|n| n.as_str().map(str::to_owned)).collect(),
-            // So schrieb es ein Fisch von vor dem 21.11.2026: ein Name oder keiner.
+            // This is how a fish from before 21 November 2026 wrote it: one
+            // name or none.
             None => v["profile"].as_str().map(str::to_owned).into_iter().collect(),
         },
         pid: u32::try_from(v["pid"].as_u64()?).ok()?,
@@ -192,7 +194,7 @@ mod tests {
         let first = acquire(&dir, "discord", &who(Some("tea"))).unwrap();
         let err = acquire(&dir, "discord", &who(Some("other"))).unwrap_err();
         assert!(err.contains(ALREADY_RUNNING), "got {err}");
-        // Der Erste läuft weiter und ist weiter der, der genannt wird.
+        // The first one keeps running and is still the one that is named.
         assert_eq!(running(&dir, "discord"), Some(who(Some("tea"))));
         drop(first);
         let _ = std::fs::remove_dir_all(dir);
@@ -227,8 +229,8 @@ mod tests {
     #[test]
     fn a_stale_note_without_a_lock_is_not_believed() {
         let dir = temp("stale");
-        // So sieht es nach einem Absturz aus: die Notiz liegt noch da, die
-        // Sperre hält niemand mehr.
+        // This is what it looks like after a crash: the note is still there,
+        // nobody holds the lock any more.
         let held = acquire(&dir, "discord", &who(Some("tea"))).unwrap();
         let note = std::fs::read(dir.join(".locks").join("discord.running.json")).unwrap();
         drop(held);
@@ -256,10 +258,10 @@ mod tests {
         held.set_profiles(&names(&["tea", "probe"])).unwrap();
         let now = running(&dir, "discord").unwrap();
         assert_eq!(now.profiles, ["tea", "probe"]);
-        // Wer der Fisch ist und seit wann er läuft, ändert sich dabei nicht.
+        // Who the fish is and since when it has been running does not change.
         assert_eq!((now.pid, now.started), (4242, 1_800_000_000));
 
-        // Ein zweiter Fisch wird abgelehnt und erfährt, wer alles läuft.
+        // A second fish is refused and learns who all is running.
         let err = acquire(&dir, "discord", &who(Some("other"))).unwrap_err();
         assert!(err.contains("profiles \"tea\", \"probe\""), "got {err}");
 
@@ -274,7 +276,7 @@ mod tests {
     fn a_note_from_before_several_profiles_is_still_understood() {
         let dir = temp("oldnote");
         let held = acquire(&dir, "discord", &who(Some("tea"))).unwrap();
-        // So schrieb es ein Fisch von vor dem 21.11.2026.
+        // This is how a fish from before 21 November 2026 wrote it.
         let note = dir.join(".locks").join("discord.running.json");
         std::fs::write(&note, r#"{"profile": "tea", "pid": 7, "started": 9}"#).unwrap();
         assert_eq!(running(&dir, "discord").unwrap().profiles, ["tea"]);
