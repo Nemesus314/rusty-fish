@@ -1,4 +1,4 @@
-//! Tests der Sprachliste, die der Fisch beim Eintragen vorschlägt.
+//! Tests of the language list the fish suggests when one is entered.
 
 use rusty_fish_core::languages::LANGUAGES;
 use std::collections::BTreeSet;
@@ -9,11 +9,11 @@ fn named(name: &str) -> bool {
 
 #[test]
 fn the_list_holds_the_words_the_fish_itself_knows() {
-    // Die festen Texte des Fischs gibt es in diesen drei Sprachen.
+    // The fixed texts of the fish exist in these three languages.
     for name in ["German", "English", "Russian"] {
         assert!(named(name), "{name}");
     }
-    // Und die Varianten, die sich als freies Wort bewährt haben.
+    // And the variants that have proved themselves as a free word.
     for name in ["Brazilian Portuguese", "Traditional Chinese (Taiwan)", "Cantonese", "Mandarin"] {
         assert!(named(name), "{name}");
     }
@@ -21,7 +21,7 @@ fn the_list_holds_the_words_the_fish_itself_knows() {
 
 #[test]
 fn every_language_that_asks_for_a_level_is_on_it_and_says_so() {
-    // Die 24 Sprachen der Tabelle, die Nemesus am 23.11.2026 gewählt hat.
+    // The 24 languages of the table that Nemesus chose on 23 November 2026.
     let levelled: Vec<&str> = LANGUAGES
         .iter()
         .filter(|language| language.asks_for_a_level())
@@ -36,7 +36,7 @@ fn every_language_that_asks_for_a_level_is_on_it_and_says_so() {
             "Vietnamese",
         ]
     );
-    // Mandarin und Kantonesisch brauchen keine Regel; gemessen am 24.11.2026.
+    // Mandarin and Cantonese need no rule; measured on 24 November 2026.
     for name in ["Mandarin", "Cantonese", "Simplified Chinese", "German", "Russian", "Malay"] {
         let language = LANGUAGES.iter().find(|language| language.name == name).unwrap();
         assert!(!language.asks_for_a_level(), "{name}");
@@ -51,8 +51,8 @@ fn a_name_stands_for_one_language() {
         assert!(!language.name.is_empty());
         assert!(seen.insert(language.name.to_lowercase()), "{} is listed twice", language.name);
     }
-    // Ein anderer Name zeigt auf keine zweite Sprache und wiederholt keinen
-    // englischen Namen: sonst böte die Maske für ein Wort zwei an.
+    // Another name points to no second language and repeats no English name:
+    // otherwise the window would offer two for one word.
     let mut other = BTreeSet::new();
     for language in LANGUAGES {
         for also in language.also {

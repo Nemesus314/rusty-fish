@@ -1,135 +1,140 @@
-//! Rusty Fish, der Übersetzungskern.
+//! Rusty Fish, the translation core.
 //!
-//! Der Kern weiß nichts von Netz, Discord oder Matrix. Hinein gehen ein Text,
-//! die letzten Nachrichten als Kontext, die Zielsprache und die Sprachen, die
-//! unübersetzt bleiben. Heraus kommt eine Übersetzung, ein „passt schon"
-//! ([`Outcome::Skip`]) oder ein lauter Fehler ([`FishError`]).
+//! The core knows nothing of network, Discord or Matrix. In go a text, the
+//! last messages as context, the target language and the languages that stay
+//! untranslated. Out comes a translation, a "fine as it is"
+//! ([`Outcome::Skip`]) or a loud error ([`FishError`]).
 //!
-//! Vorfahr ist der Babel-Fish in Bismarck (`anti-babel.php`,
-//! `cluster_one_babel_translate`). Von dort stammen der Satz „precise
-//! translator, nothing else" und die Antwort `=SKIP=`.
+//! Its ancestor is the Babel-Fish in Bismarck (`anti-babel.php`,
+//! `cluster_one_babel_translate`). From there come the sentence "precise
+//! translator, nothing else" and the answer `=SKIP=`.
 //!
-//! Abweichung vom Vorfahren: Bismarck gab der KI absichtlich „kein Autor, kein
-//! Zeitstempel, kein Gesprächskontext". Rusty Fish gibt den Kontext mit.
-//! Nemesus am 18.11.2026: „Ich würde ungerne die Rollen von Übersetzer und
-//! Gesprächspartner trennen. Weil die KI viel besser und präziser übersetzen
-//! kann, wenn sie den Chat kennt."
-//! Geblieben ist: die KI erfährt keine Namen. Sprecher gehen als Buchstaben
-//! hinaus (A, B, ...), vergeben in der Reihenfolge ihres Auftretens.
+//! Departure from the ancestor: Bismarck deliberately gave the AI (translated)
+//! "no author, no timestamp, no conversation context". Rusty Fish passes the
+//! context along. Nemesus on 18 November 2026 (translated from German): "I
+//! would not like to separate the roles of translator and conversation
+//! partner. Because the AI can translate much better and more precisely when
+//! it knows the chat."
+//! What has stayed: the AI learns no names. Speakers go out as letters (A, B,
+//! ...), assigned in the order in which they appear.
 
 pub mod languages;
 
 use std::fmt;
 use std::future::Future;
 
-/// Die Antwort der KI, wenn nichts zu übersetzen ist. Erbstück aus Bismarck.
-/// Seit dem 22.11.2026 verlangt der Auftrag sie nicht mehr (siehe
-/// [`build_prompt`]); gelesen wird sie weiterhin.
+/// The AI's answer when there is nothing to translate. An heirloom from
+/// Bismarck. Since 22 November 2026 the request no longer asks for it (see
+/// [`build_prompt`]); it is still read.
 pub const SKIP: &str = "=SKIP=";
 
-/// Eine frühere Nachricht desselben Gesprächs.
+/// An earlier message of the same conversation.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Line<'a> {
-    /// Beliebige Kennung des Sprechers. Sie verlässt den Kern nie.
+    /// An arbitrary ID of the speaker. It never leaves the core.
     pub speaker: &'a str,
     pub text: &'a str,
 }
 
-/// Grammatisches Geschlecht einer Person. Eine freiwillige Angabe.
+/// Grammatical gender of a person. An optional piece of information.
 ///
-/// Anlass, gemessen am 19.11.2026: die KI schrieb im Russischen „думал", die
-/// männliche Form, weil sie nicht weiß, wer schreibt. Russisch markiert das
-/// Geschlecht des Sprechers (in der Vergangenheit) und des Angesprochenen.
-/// Nemesus am 19.11.2026: „Datenschutz hin oder her, wir wollen es [dem Gast]
-/// so leicht wie möglich machen und Luna weiß ja nicht, wen ich in den Chat
-/// einlade."
+/// The occasion, measured on 19 November 2026: in Russian the AI wrote
+/// "думал", the masculine form, because it does not know who is writing.
+/// Russian marks the gender of the speaker (in the past tense) and of the
+/// person addressed.
+/// Nemesus on 19 November 2026 (translated from German): "Data protection or
+/// not, we want to make it as easy as possible [for the guest], and Luna does
+/// not know, after all, whom I invite into the chat."
 ///
-/// Die Angabe erreicht die KI nur als Grammatik-Hinweis. Namen erfährt die KI
-/// weiterhin nicht.
+/// The information reaches the AI only as a grammar hint. The AI still learns
+/// no names.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Gender {
     Female,
     Male,
 }
 
-/// Wie ein Mensch angesprochen wird, in dem, was er liest. Eine freiwillige
-/// Angabe. Ohne sie ist die Anrede unbekannt: dann folgt sie dem Original,
-/// außer die Zielsprache verlangt eine Stufe (siehe [`asks_for_a_level`]).
+/// How a person is addressed in what they read. An optional piece of
+/// information. Without it the form of address is unknown: then it follows
+/// the original, unless the target language asks for a level (see
+/// [`asks_for_a_level`]).
 ///
-/// Nemesus am 23.11.2026: „Sollte der Bot nicht auch noch das Alter von
-/// Menschen wissen? Ich meine, in Korea redest du ja anders mit einer älteren
-/// Person als mit einer jüngeren." Gemessen am selben Tag mit `gpt-6-luna`,
-/// 29 Aufrufe, ein Lauf je Fall:
-/// - Deutsches „du" wird ohne Hinweis im Koreanischen zur vertrauten Form
-///   (2 von 3 Sätzen, der dritte kam höflich an); die Stufe schwankt.
-/// - Mit dem Hinweis „respektvoll" 3 von 3 höflich, zwei davon mit Ehrform;
-///   mit „vertraut" 3 von 3 vertraut. Japanisch je 1 von 1.
-/// - „Der Leser ist älter" wirkte genau wie „respektvoll", mehr nicht: kein
-///   Anredewort wie 오빠 in 4 von 4 Fällen. Deshalb steht hier die Anrede
-///   und nicht das Alter.
+/// Nemesus on 23 November 2026 (translated from German): "Shouldn't the bot
+/// also know the age of people? I mean, in Korea you do talk differently to
+/// an older person than to a younger one." Measured on the same day with
+/// `gpt-6-luna`, 29 calls, one run per case:
+/// - Without a hint, German "du" becomes the familiar form in Korean (2 of 3
+///   sentences, the third arrived polite); the level varies.
+/// - With the hint "respectful" 3 of 3 polite, two of them with an honorific
+///   form; with "familiar" 3 of 3 familiar. Japanese 1 of 1 each.
+/// - "The reader is older" worked exactly like "respectful", nothing more: no
+///   word of address such as 오빠 in 4 of 4 cases. That is why the form of
+///   address is here and not the age.
 ///
-/// Nicht gemessen: andere Modelle und Anbieter, mehr als ein Lauf, ein
-/// Gespräch mit Kontextzeilen, und ob es für Muttersprachler natürlich
-/// klingt (abgelesen wurden nur die Formen).
+/// Not measured: other models and providers, more than one run, a
+/// conversation with context lines, and whether it sounds natural to native
+/// speakers (only the forms were read off).
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Formality {
-    /// Wie unter Freunden gleichen Alters.
+    /// As among friends of the same age.
     Familiar,
-    /// Wie gegenüber Älteren oder Menschen, denen man nicht nahe ist.
+    /// As towards elders or people one is not close to.
     Respectful,
 }
 
-/// Ein Übersetzungsauftrag.
+/// A translation request.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Request<'a> {
-    /// Kennung dessen, der den Text geschrieben hat. Verlässt den Kern nie.
+    /// ID of whoever wrote the text. Never leaves the core.
     pub speaker: &'a str,
     pub text: &'a str,
-    /// Sprache des Lesers als Wort, wie sie im Prompt stehen soll ("Russian").
-    /// Sie wird erklärt, nicht erraten: kurze Sätze wie „ok" lassen sich nicht
-    /// zuverlässig erkennen.
+    /// Language of the reader as a word, the way it should stand in the prompt
+    /// ("Russian"). It is declared, not guessed: short sentences like "ok"
+    /// cannot be recognised reliably.
     pub target_lang: &'a str,
-    /// Sprachen, die unübersetzt durchgehen. Nemesus am 18.11.2026 über
-    /// Englisch zwischen ihm und seiner Gesprächspartnerin: „Eine Art Back-Up
-    /// Sprache, falls es zu Missverständnissen innerhalb der Übersetzung kommt."
+    /// Languages that pass through untranslated. Nemesus on 18 November 2026
+    /// (translated from German), about English between him and the woman he
+    /// talks with: "A kind of backup language, in case misunderstandings come
+    /// up within the translation."
     pub pass_through: &'a [&'a str],
-    /// Die letzten Nachrichten, älteste zuerst. Wie viele es sind, bestimmt
-    /// die Tür, denn jede Zeile kostet bei jeder Übersetzung mit.
+    /// The last messages, oldest first. How many there are is decided by the
+    /// door, because every line adds to the cost of every translation.
     pub context: &'a [Line<'a>],
-    /// Geschlecht dessen, der den Text geschrieben hat, falls angegeben.
+    /// Gender of whoever wrote the text, if given.
     pub writer_gender: Option<Gender>,
-    /// Geschlecht der Person, die die Übersetzung liest und im Text mit „du"
-    /// angesprochen sein kann, falls angegeben.
+    /// Gender of the person who reads the translation and may be addressed as
+    /// "you" in the text, if given.
     pub reader_gender: Option<Gender>,
-    /// Soll der Leser geduzt werden? Englisch kennt kein Du und Sie, deshalb
-    /// rät die KI bei einem englischen Ausgangstext die Anrede. Gemessen am
-    /// 19.11.2026: die Bitte um Zustimmung kam auf Russisch mit „вы" an.
-    /// Nemesus am selben Tag: „Auf Du ändern". Für Sätze, die Menschen
-    /// einander schreiben, bleibt das aus: dort folgt die Anrede dem Original.
+    /// Should the reader be addressed with the informal "du"? English has no
+    /// "du" and "Sie", so with an English source text the AI guesses the form
+    /// of address. Measured on 19 November 2026: the request for consent
+    /// arrived in Russian with "вы". Nemesus on the same day (translated from
+    /// German): "Change to du". For sentences that people write to each other
+    /// this stays off: there the form of address follows the original.
     pub informal: bool,
-    /// Wie die Person angesprochen wird, die die Übersetzung liest, falls
-    /// der Gastgeber es für sie eingetragen hat. Ohne Angabe folgt die Anrede
-    /// dem Original, wie von Anfang an.
+    /// How the person who reads the translation is addressed, if the host has
+    /// entered it for them. Without that information the form of address
+    /// follows the original, as from the beginning.
     pub reader_formality: Option<Formality>,
 }
 
-/// Was an die KI geht.
+/// What goes to the AI.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Prompt {
     pub system: String,
     pub user: String,
 }
 
-/// Was von der KI zurückkommt.
+/// What comes back from the AI.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Reply {
     pub text: String,
-    /// Verbrauch, falls der Anbieter ihn meldet. Gezählt wird später an
-    /// dieser Stelle, weil hier jeder Aufruf vorbeikommt, auch der gescheiterte.
+    /// Usage, if the provider reports it. It will be counted at this point
+    /// later, because every call comes past here, the failed one too.
     pub tokens: Option<u64>,
 }
 
-/// Die KI hinter einer Schnittstelle. Der Kern kennt keinen Anbieter.
+/// The AI behind an interface. The core knows no provider.
 pub trait Model {
     fn complete(
         &self,
@@ -137,49 +142,49 @@ pub trait Model {
     ) -> impl Future<Output = Result<Reply, ModelError>> + Send;
 }
 
-/// Der Anbieter hat nicht geantwortet oder abgelehnt.
+/// The provider did not answer or refused.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct ModelError(pub String);
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum Outcome {
     Translated(String),
-    /// Nichts zu übersetzen: der Text steht schon in der Zielsprache oder in
-    /// einer unübersetzten Sprache, oder er enthält keine Wörter.
+    /// Nothing to translate: the text is already in the target language or in
+    /// an untranslated language, or it contains no words.
     Skip,
 }
 
-/// Der Fisch scheitert laut. Was die Tür daraus macht, steht in Bismarck:
-/// „Der Fisch darf husten, aber nie das Gespräch verschlucken — Zustellung
-/// immer, ehrlich markiert."
+/// The fish fails loudly. What the door makes of it is written in Bismarck
+/// (translated): "The fish may cough, but never swallow the conversation —
+/// delivery always, honestly marked."
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum FishError {
-    /// Für den Leser ist keine Sprache eingestellt.
+    /// No language is set for the reader.
     NoTargetLanguage,
     Model(ModelError),
     EmptyAnswer,
-    /// `=SKIP=` zusammen mit anderem Text. Im Zweifel keine Übersetzung.
+    /// `=SKIP=` together with other text. When in doubt, no translation.
     UnclearAnswer(String),
 }
 
 impl fmt::Display for ModelError {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        // Bis zum 19.11.2026 stand hier „model failed: " davor. Im ersten
-        // Durchlauf las sich das bei leerem Kontingent falsch: „model failed:
-        // today's translation budget is used up", obwohl die KI nicht
-        // ausgefallen war. Die Gründe sprechen jetzt für sich.
+        // Until 19 November 2026 "model failed: " stood in front here. In the
+        // first run that read wrongly when the budget was empty: "model
+        // failed: today's translation budget is used up", although the AI had
+        // not failed. The reasons now speak for themselves.
         write!(f, "{}", self.0)
     }
 }
 
 impl std::error::Error for ModelError {}
 
-/// Ein Schlüssel. Er lässt sich nicht versehentlich ausgeben: `Debug` zeigt
-/// ihn nie, `Display` gibt es nicht.
+/// A key. It cannot be printed by accident: `Debug` never shows it, and there
+/// is no `Display`.
 ///
-/// Bis zum 20.11.2026 lag dieser Typ im Anschluss für OpenAI. Seit es mehrere
-/// Anschlüsse gibt, brauchen ihn alle, deshalb liegt er hier. Der Kern selbst
-/// kennt weiter keinen Anbieter und benutzt keinen Schlüssel.
+/// Until 20 November 2026 this type lived in the connection for OpenAI. Since
+/// there are several connections, all of them need it, which is why it lives
+/// here. The core itself still knows no provider and uses no key.
 #[derive(Clone)]
 pub struct Secret(String);
 
@@ -188,8 +193,8 @@ impl Secret {
         Secret(value.into())
     }
 
-    /// Der einzige Weg an den Wert. Wer ihn ruft, übergibt ihn sofort an den
-    /// Dienst, für den er gedacht ist, und gibt ihn nirgends aus.
+    /// The only way to the value. Whoever calls it hands it straight to the
+    /// service it is meant for and prints it nowhere.
     pub fn expose(&self) -> &str {
         &self.0
     }
@@ -214,7 +219,7 @@ impl fmt::Display for FishError {
 
 impl std::error::Error for FishError {}
 
-/// Buchstabe eines Sprechers, vergeben in der Reihenfolge des Auftretens.
+/// Letter of a speaker, assigned in the order of appearance.
 fn label<'a>(seen: &mut Vec<&'a str>, who: &'a str) -> String {
     let i = match seen.iter().position(|s| *s == who) {
         Some(i) => i,
@@ -230,8 +235,8 @@ fn label<'a>(seen: &mut Vec<&'a str>, who: &'a str) -> String {
     }
 }
 
-/// Schreibt den Kontext-Block. `own` ist die KI selbst (Kennung, Name): ihre
-/// früheren Zeilen stehen unter ihrem Namen, alle anderen unter Buchstaben.
+/// Writes the context block. `own` is the AI itself (ID, name): its earlier
+/// lines stand under its name, all others under letters.
 fn context_block<'a>(
     seen: &mut Vec<&'a str>,
     context: &'a [Line<'a>],
@@ -253,12 +258,12 @@ fn context_block<'a>(
     block
 }
 
-/// Die erste Zeile der Antwort, wenn der Text in keiner der Sprachen steht,
-/// die der Leser liest.
+/// The first line of the answer when the text is in none of the languages
+/// the reader reads.
 pub const OTHER: &str = "=OTHER=";
 
-/// Die Sprachen, in denen ein Text bleibt, wie er ist: zuerst die Zielsprache,
-/// dann die unübersetzten. Keine steht doppelt.
+/// The languages in which a text stays as it is: first the target language,
+/// then the untranslated ones. None appears twice.
 fn stays<'a>(req: &Request<'a>) -> Vec<&'a str> {
     let mut already = vec![req.target_lang.trim()];
     for lang in req.pass_through.iter().map(|l| l.trim()) {
@@ -269,12 +274,12 @@ fn stays<'a>(req: &Request<'a>) -> Vec<&'a str> {
     already
 }
 
-/// Wie eine Sprache in der ersten Zeile der Antwort steht.
+/// How a language is written in the first line of the answer.
 fn mark(lang: &str) -> String {
     format!("={lang}=")
 }
 
-/// Baut den Auftrag an die KI. Rein, ohne Netz.
+/// Builds the request to the AI. Pure, without network.
 pub fn build_prompt(req: &Request<'_>) -> Prompt {
     let to = req.target_lang.trim();
     let already = stays(req);
@@ -284,51 +289,56 @@ pub fn build_prompt(req: &Request<'_>) -> Prompt {
     let who = label(&mut seen, req.speaker);
     user.push_str(&format!("<translate speaker=\"{who}\">\n{}\n</translate>", req.text));
 
-    // Benannte Grenze: ein Text, der selbst "</translate>" enthält, kann die
-    // KI verwirren. Schaden wäre eine falsche Übersetzung; das Original bleibt
-    // an der Tür abrufbar.
-    // Gemessen am 19.11.2026 mit gpt-5.4-mini: die erste Fassung übersetzte
-    // einen englischen Satz ins Russische, obwohl Englisch unübersetzt bleiben
-    // sollte. Dort stand die Regel als Nebensatz hinter dem Auftrag: „Translate
-    // the text inside <translate> into {to}. [...] If the text is already
-    // written in {langs}, reply with exactly =SKIP= and nothing else."
-    // Jetzt steht die Prüfung der Sprache vor dem Auftrag, als erster Schritt.
+    // Named limit: a text that itself contains "</translate>" can confuse the
+    // AI. The damage would be a wrong translation; the original stays
+    // retrievable at the door.
+    // Measured on 19 November 2026 with gpt-5.4-mini: the first version
+    // translated an English sentence into Russian although English was meant
+    // to stay untranslated. There the rule stood as a subordinate clause after
+    // the request: "Translate the text inside <translate> into {to}. [...] If
+    // the text is already written in {langs}, reply with exactly =SKIP= and
+    // nothing else."
+    // Now the check of the language comes before the request, as the first
+    // step.
     //
-    // Gemessen am 19.11.2026 im ersten Durchlauf in Discord: aus der Frage
-    // „Was heißt „Tee" auf Russisch?" wurde „как будет «чай» по-русски?". Das
-    // Wort, nach dem gefragt war, wurde mitübersetzt, und die Frage beantwortete
-    // sich selbst. Zwei Menschen mit verschiedenen Sprachen fragen einander
-    // ständig nach Wörtern, deshalb der Satz über Wörter, von denen die Rede ist.
+    // Measured on 19 November 2026 in the first run in Discord: the question
+    // "Was heißt 'Tee' auf Russisch?" became "как будет «чай» по-русски?". The
+    // word that was asked about was translated along with the rest, and the
+    // question answered itself. Two people with different languages keep
+    // asking each other about words, hence the sentence about words that the
+    // text talks about.
     //
-    // Gemessen am 22.11.2026, je Lauf ein kurzer Alltagssatz über `rusty-fish
-    // translate`. Bis dahin lautete die Regel: „If it is written in {langs}, it
-    // must stay as it is: reply with exactly =SKIP= and nothing else. Only
-    // otherwise translate the text into {to}."
-    // - gpt-6-luna übersetzte damit Russisch ins Englische, obwohl Russisch
-    //   unübersetzt bleiben sollte: 13 von 13 Läufen. Französisch ins Englische
-    //   1 von 2, Deutsch ins Englische 0 von 2. Mit Deutsch oder Französisch
-    //   als Zielsprache blieb Russisch stehen (6 von 6), ebenso bei
-    //   gpt-5.4-mini und gpt-6-sol (je 2 von 2).
-    // - Drei schärfere Wortlaute halfen nicht für beide Modelle zugleich. Mit
-    //   einem Grund („The reader reads ... too") und „never translated" hielt
-    //   Luna (16 von 16), aber gpt-5.4-mini verschluckte deutsche Sätze, die
-    //   zu übersetzen waren (3 von 8). Zwei gleich starke Fälle: Luna
-    //   übersetzte 1 von 4, Mini verschluckte 1 von 6. Der alte Wortlaut mit
-    //   einem Satz mehr: Mini 0 von 6, Luna übersetzte 3 von 5.
-    // Deshalb entscheidet die KI das nicht mehr. Sie nennt in der ersten Zeile
-    // die Sprache des Textes, und der Code liest an der Liste ab, ob der Text
-    // bleibt (`read_reply`).
-    // - Erste Fassung davon („After =OTHER=, go on ... After {marks}, write
-    //   nothing more"): Mini ließ 4 von 8 deutschen Sätzen ohne Übersetzung;
-    //   einmal roh gesehen: „=German=" und Schluss. Jetzt ist Weiterschreiben
-    //   die Regel und Aufhören die Ausnahme nach genau den genannten Zeilen.
-    // - Mit dieser Fassung, gpt-6-luna, gpt-5.4-mini und gpt-6-sol zusammen:
-    //   23 von 23 Läufen blieben stehen (Russisch, Englisch, Französisch als
-    //   unübersetzte Sprache oder Zielsprache), 20 von 20 wurden übersetzt.
-    // - Offen, schon vorher so: gpt-5.4-mini übersetzt die Frage „Was heißt
-    //   „Tee" auf Russisch?" ins Russische nicht (alt 3 von 3 „nichts zu
-    //   übersetzen", neu 3 von 4, einmal die Antwort „Чай"). gpt-6-luna
-    //   übersetzt sie richtig (alt 2 von 2, neu 1 von 1).
+    // Measured on 22 November 2026, each run one short everyday sentence
+    // through `rusty-fish translate`. Until then the rule read: "If it is
+    // written in {langs}, it must stay as it is: reply with exactly =SKIP= and
+    // nothing else. Only otherwise translate the text into {to}."
+    // - With it gpt-6-luna translated Russian into English although Russian
+    //   was meant to stay untranslated: 13 of 13 runs. French into English
+    //   1 of 2, German into English 0 of 2. With German or French as the
+    //   target language Russian stayed as it was (6 of 6), likewise with
+    //   gpt-5.4-mini and gpt-6-sol (2 of 2 each).
+    // - Three sharper wordings did not help for both models at once. With a
+    //   reason ("The reader reads ... too") and "never translated" Luna held
+    //   (16 of 16), but gpt-5.4-mini swallowed German sentences that were to
+    //   be translated (3 of 8). Two equally strong cases: Luna translated
+    //   1 of 4, Mini swallowed 1 of 6. The old wording with one sentence
+    //   more: Mini 0 of 6, Luna translated 3 of 5.
+    // That is why the AI no longer decides this. In the first line it names
+    // the language of the text, and the code reads off the list whether the
+    // text stays (`read_reply`).
+    // - First version of that ("After =OTHER=, go on ... After {marks}, write
+    //   nothing more"): Mini left 4 of 8 German sentences without a
+    //   translation; seen raw once: "=German=" and nothing after it. Now
+    //   writing on is the rule and stopping the exception, after exactly the
+    //   lines named.
+    // - With this version, gpt-6-luna, gpt-5.4-mini and gpt-6-sol together:
+    //   23 of 23 runs stayed as they were (Russian, English, French as the
+    //   untranslated language or the target language), 20 of 20 were
+    //   translated.
+    // - Open, and already so before: gpt-5.4-mini does not translate the
+    //   question "Was heißt 'Tee' auf Russisch?" into Russian (old 3 of 3
+    //   "nothing to translate", new 3 of 4, once the answer "Чай"). gpt-6-luna
+    //   translates it correctly (old 2 of 2, new 1 of 1).
     let marks: Vec<String> = already.iter().map(|lang| mark(lang)).collect();
     let marks = marks.join(" or ");
     let mut system = format!(
@@ -348,8 +358,8 @@ pub fn build_prompt(req: &Request<'_>) -> Prompt {
          original, no explanation, no name or signature.",
     );
 
-    // Die Angabe steht nur da, wenn sie gesetzt ist. Ohne sie bleibt der
-    // Auftrag Wort für Wort wie zuvor.
+    // The information is only there when it is set. Without it the request
+    // stays word for word as before.
     let mut hints = Vec::new();
     if let Some(gender) = req.writer_gender {
         hints.push(format!("The writer of the text is {}.", person(gender)));
@@ -367,11 +377,11 @@ pub fn build_prompt(req: &Request<'_>) -> Prompt {
         system.push(' ');
         system.push_str(GRAMMAR_ONLY);
     }
-    // Ist über die Anrede des Lesers nichts eingetragen und verlangt die
-    // Zielsprache eine Stufe (siehe [`asks_for_a_level`]), gilt die
-    // alltägliche höfliche. Das geht auch dem Duzen der Begrüßung vor: „du"
-    // unter Fremden ist im Deutschen freundlich, die vertraute Stufe dieser
-    // Sprachen ist es nicht.
+    // If nothing is entered about how the reader is addressed and the target
+    // language asks for a level (see [`asks_for_a_level`]), the ordinary
+    // polite one applies. This also takes precedence over the informal "du"
+    // of the greeting: "du" among strangers is friendly in German, the
+    // familiar level of these languages is not.
     let safe_level = req.reader_formality.is_none() && asks_for_a_level(to);
     if req.informal && !safe_level {
         system.push_str(
@@ -382,9 +392,9 @@ pub fn build_prompt(req: &Request<'_>) -> Prompt {
     if safe_level {
         system.push_str(SAFE_LEVEL);
     }
-    // Wort für Wort die Sätze, die am 23.11.2026 gemessen wurden (siehe
-    // [`Formality`]). Ohne Angabe und in jede andere Zielsprache bleibt der
-    // Auftrag, wie er war.
+    // Word for word the sentences that were measured on 23 November 2026 (see
+    // [`Formality`]). Without that information, and into every other target
+    // language, the request stays as it was.
     match req.reader_formality {
         Some(Formality::Respectful) => system.push_str(
             " Where the text addresses the reader directly, the reader is to be addressed \
@@ -404,47 +414,46 @@ pub fn build_prompt(req: &Request<'_>) -> Prompt {
     Prompt { system, user }
 }
 
-/// Was der Auftrag sagt, wenn die Zielsprache eine Stufe verlangt und über
-/// den Leser nichts eingetragen ist.
+/// What the request says when the target language asks for a level and
+/// nothing is entered about the reader.
 const SAFE_LEVEL: &str = " The target language makes the speaker choose how politely to address \
     someone. Where the text addresses the reader directly, use its ordinary polite everyday \
     forms, the ones adults use with people they are not close to, whatever pronoun the original \
     uses, and not the intimate forms. Use this only for forms of address and never mention it.";
 
-/// Sprachen, in denen man niemanden ansprechen kann, ohne eine Stufe zu
-/// wählen, und in denen die vertraute Stufe unter Fremden grob wirkt.
+/// Languages in which one cannot address anyone without choosing a level,
+/// and in which the familiar level comes across as rude among strangers.
 ///
-/// Nemesus am 23.11.2026, nach einem Gespräch mit Gemini darüber, ob ein
-/// deutsches „du" im Koreanischen zur vertrauten Form werden darf: solange
-/// über jemanden nichts bekannt ist, soll die sichere, alltägliche höfliche
-/// Stufe gelten. Und auf die Frage, welche Sprachen dafür in Frage kommen:
-/// „Mach doch eigentlich die Settings genau nach der Tabelle."
+/// Nemesus on 23 November 2026, after a conversation with Gemini about
+/// whether a German "du" may become the familiar form in Korean: as long as
+/// nothing is known about someone, the safe, ordinary polite level should
+/// apply. And when asked which languages this concerns (translated from
+/// German): "Why not just make the settings exactly according to the table."
 ///
-/// Die Tabelle, in drei Gruppen:
-/// - Stufen in jedem Satz: Koreanisch, Japanisch, Javanisch, Sundanesisch,
-///   Balinesisch, Tibetisch.
-/// - Anrede über Partikel und Fürwörter, ohne neutrales „du": Vietnamesisch,
-///   Thai, Laotisch, Birmanisch, Khmer, Tagalog.
-/// - Drei Stufen beim „du": Hindi, Urdu, Bengalisch, Nepali, Marathi,
-///   Gujarati, Punjabi, Tamil, Telugu, Kannada, Malayalam, Singhalesisch.
+/// The table, in three groups:
+/// - Levels in every sentence: Korean, Japanese, Javanese, Sundanese,
+///   Balinese, Tibetan.
+/// - Address through particles and pronouns, without a neutral "you":
+///   Vietnamese, Thai, Lao, Burmese, Khmer, Tagalog.
+/// - Three levels of "you": Hindi, Urdu, Bengali, Nepali, Marathi, Gujarati,
+///   Punjabi, Tamil, Telugu, Kannada, Malayalam, Sinhala.
 ///
-/// Gemessen am 23. und 24.11.2026 mit `gpt-6-luna`, für jede Sprache ein Satz
-/// mit deutschem „du", ein Lauf ohne und einer mit der Regel: in 19 von 24
-/// wurde aus einer vertrauten Form eine höfliche, in 5 änderte sich nichts,
-/// weil die Übersetzung schon höflich war (Vietnamesisch, Thai, Khmer,
-/// Sundanesisch, Balinesisch). Vier kamen höher heraus, als Alltagssprache
-/// es vielleicht ist (Tagalog, Javanisch, Laotisch, Singhalesisch). Die Regel
-/// ist vorsichtig gewählt: liegt sie daneben, dann zu höflich und nicht zu
-/// grob. Abgelesen sind nur die Formen, von niemandem, der diese Sprachen
-/// spricht.
+/// Measured on 23 and 24 November 2026 with `gpt-6-luna`, for each language
+/// one sentence with German "du", one run without and one with the rule: in
+/// 19 of 24 a familiar form became a polite one, in 5 nothing changed
+/// because the translation was already polite (Vietnamese, Thai, Khmer,
+/// Sundanese, Balinese). Four came out higher than everyday language perhaps
+/// is (Tagalog, Javanese, Lao, Sinhala). The rule is chosen cautiously: if
+/// it is off, then too polite and not too rude. Only the forms were read
+/// off, by nobody who speaks these languages.
 ///
-/// Benannte Grenzen:
-/// - Erkannt wird die Sprache an ihrem englischen Namen als ganzem Wort, so
-///   wie der Leitfaden sie eintragen lässt („Korean", auch „Korean (Seoul)").
-///   Ein Name in der Sprache selbst („한국어") wird nicht erkannt.
-/// - Der Code entscheidet, ob die Regel im Auftrag steht, nicht die KI.
-///   Gemessen am 23.11.2026: als allgemeiner Satz in jedem Auftrag machte sie
-///   aus koreanischer Alltagshöflichkeit im Deutschen manchmal „Sie".
+/// Named limits:
+/// - The language is recognised by its English name as a whole word, the way
+///   the guide has it entered ("Korean", also "Korean (Seoul)"). A name in
+///   the language itself ("한국어") is not recognised.
+/// - The code decides whether the rule is in the request, not the AI.
+///   Measured on 23 November 2026: as a general sentence in every request it
+///   sometimes turned Korean everyday politeness into "Sie" in German.
 const LEVELLED: [&str; 31] = [
     "korean",
     "japanese",
@@ -479,14 +488,14 @@ const LEVELLED: [&str; 31] = [
     "sinhalese",
 ];
 
-/// Verlangt diese Zielsprache eine Höflichkeitsstufe? Siehe [`LEVELLED`].
+/// Does this target language ask for a level of politeness? See [`LEVELLED`].
 pub fn asks_for_a_level(lang: &str) -> bool {
     lang.split(|c: char| !c.is_alphabetic())
         .filter(|word| !word.is_empty())
         .any(|word| LEVELLED.contains(&word.to_lowercase().as_str()))
 }
 
-/// Wie ein Geschlecht im Auftrag an die KI heißt.
+/// What a gender is called in the request to the AI.
 fn person(gender: Gender) -> &'static str {
     match gender {
         Gender::Female => "a woman",
@@ -494,12 +503,12 @@ fn person(gender: Gender) -> &'static str {
     }
 }
 
-/// Der Satz, der jede Angabe zum Geschlecht begleitet: sie dient allein der
-/// Grammatik und gehört nicht in die Ausgabe.
+/// The sentence that accompanies every piece of information about gender: it
+/// serves grammar alone and does not belong in the output.
 const GRAMMAR_ONLY: &str =
     "Use this only for grammatical forms that depend on gender, and never mention it.";
 
-/// Liest die Antwort der KI. Rein, ohne Netz.
+/// Reads the AI's answer. Pure, without network.
 pub fn read_answer(raw: &str) -> Result<Outcome, FishError> {
     let answer = raw.trim();
     if answer.is_empty() {
@@ -508,15 +517,15 @@ pub fn read_answer(raw: &str) -> Result<Outcome, FishError> {
     if answer == SKIP {
         return Ok(Outcome::Skip);
     }
-    // Fail closed: `=SKIP=` mit Beiwerk ist weder ein sauberes Skip noch eine
-    // Übersetzung, der man trauen kann.
+    // Fail closed: `=SKIP=` with trimmings is neither a clean skip nor a
+    // translation that can be trusted.
     if answer.contains(SKIP) {
         return Err(FishError::UnclearAnswer(answer.to_owned()));
     }
     Ok(Outcome::Translated(answer.to_owned()))
 }
 
-/// Der Biss: ein Text hinein, ein Ergebnis oder ein lauter Fehler heraus.
+/// The bite: a text in, a result or a loud error out.
 pub async fn translate<M: Model + Sync>(
     model: &M,
     req: &Request<'_>,
@@ -524,8 +533,8 @@ pub async fn translate<M: Model + Sync>(
     if req.target_lang.trim().is_empty() {
         return Err(FishError::NoTargetLanguage);
     }
-    // Ohne einen einzigen Buchstaben gibt es nichts zu übersetzen (Emoji,
-    // Uhrzeiten, Satzzeichen). Das kostet keinen Aufruf.
+    // Without a single letter there is nothing to translate (emoji, times of
+    // day, punctuation). That costs no call.
     if !req.text.chars().any(char::is_alphabetic) {
         return Ok(Outcome::Skip);
     }
@@ -533,15 +542,15 @@ pub async fn translate<M: Model + Sync>(
     read_reply(&reply.text, req)
 }
 
-/// Liest die Antwort auf einen Übersetzungsauftrag. Rein, ohne Netz.
+/// Reads the answer to a translation request. Pure, without network.
 ///
-/// Die erste Zeile nennt die Sprache des Textes. Ob er übersetzt wird,
-/// entscheidet hier der Code an der Liste, nicht die KI: steht dort die
-/// Zielsprache oder eine unübersetzte Sprache, bleibt der Text, wie er ist,
-/// was auch immer die KI danach noch schreibt.
+/// The first line names the language of the text. Whether it is translated
+/// is decided here by the code from the list, not by the AI: if the target
+/// language or an untranslated language is named there, the text stays as it
+/// is, whatever the AI goes on to write after that.
 ///
-/// Eine Antwort ohne diese Zeile gilt wie bisher: sie ist `=SKIP=` oder die
-/// Übersetzung.
+/// An answer without this line counts as before: it is `=SKIP=` or the
+/// translation.
 pub fn read_reply(raw: &str, req: &Request<'_>) -> Result<Outcome, FishError> {
     let answer = raw.trim();
     for lang in stays(req) {
@@ -553,8 +562,8 @@ pub fn read_reply(raw: &str, req: &Request<'_>) -> Result<Outcome, FishError> {
             return Ok(Outcome::Skip);
         }
     }
-    // Die KI nennt eine Sprache, die der Leser nicht liest: `=OTHER=`, oder
-    // sie schreibt den Namen der Sprache selbst hin. Der Rest ist die Übersetzung.
+    // The AI names a language the reader does not read: `=OTHER=`, or it
+    // writes down the name of the language itself. The rest is the translation.
     if let Some(rest) = answer.strip_prefix(OTHER) {
         return read_answer(rest);
     }
@@ -568,25 +577,25 @@ pub fn read_reply(raw: &str, req: &Request<'_>) -> Result<Outcome, FishError> {
 }
 
 // ---------------------------------------------------------------------------
-// Die ansprechbare KI
+// The AI that can be addressed
 //
-// Nemesus am 18.11.2026: „Und ansonsten schlage ich vor, dass wir der KI einen
-// Namen geben. Den können wir frei wählen. Und damit können wir sie
-// ansprechen. [...] Da gab es so etwas wie Eggdrop und auf Kommando konnte
-// der antworten. Das sollten wir mit KIs auch machen."
+// Nemesus on 18 November 2026 (translated from German): "And otherwise I
+// suggest that we give the AI a name. We can choose it freely. And with it we
+// can address it. [...] There was something like Eggdrop, and on command it
+// could answer. We should do that with AIs too."
 //
-// Ob die KI übersetzt oder antwortet, entscheidet der Code am Namen, nie die
-// KI selbst. Nur so lässt sich ein Kontingent durchsetzen, und kein Satz im
-// Chat kann den Übersetzer zum Antworten bringen.
+// Whether the AI translates or answers is decided by the code from the name,
+// never by the AI itself. Only this way can a budget be enforced, and no
+// sentence in the chat can make the translator answer.
 // ---------------------------------------------------------------------------
 
-/// Spricht dieser Text die KI an? Wenn ja, kommt die Frage ohne den Namen
-/// zurück.
+/// Does this text address the AI? If so, the question comes back without the
+/// name.
 ///
-/// Die Regel, wie beim Eggdrop das Kommando: der Text beginnt mit dem Namen
-/// (Groß und Klein egal, wahlweise mit `@` davor), danach folgt ein
-/// Leerzeichen, ein Komma oder ein Doppelpunkt, und danach steht noch etwas.
-/// Der Name mitten im Satz ist keine Ansprache.
+/// The rule, like the command with Eggdrop: the text begins with the name
+/// (upper and lower case do not matter, optionally with `@` in front), then
+/// follows a space, a comma or a colon, and after that there is something
+/// more. The name in the middle of a sentence does not address the AI.
 pub fn addressed<'a>(text: &'a str, name: &str) -> Option<&'a str> {
     let name = name.trim();
     if name.is_empty() {
@@ -595,8 +604,8 @@ pub fn addressed<'a>(text: &'a str, name: &str) -> Option<&'a str> {
     let start = text.trim_start();
     let start = start.strip_prefix('@').unwrap_or(start);
 
-    // Zeichen für Zeichen vergleichen, ohne Rücksicht auf Groß und Klein. Das
-    // gilt für jede Schrift, nicht nur für lateinische Buchstaben.
+    // Compare character by character, regardless of upper and lower case.
+    // That holds for every script, not only for Latin letters.
     let mut chars = start.char_indices();
     let mut end = 0;
     for wanted in name.chars() {
@@ -607,7 +616,7 @@ pub fn addressed<'a>(text: &'a str, name: &str) -> Option<&'a str> {
         end = at + got.len_utf8();
     }
 
-    // Nach dem Namen muss er zu Ende sein: „Fischlein" spricht „Fisch" nicht an.
+    // After the name it has to be over: "Fischlein" does not address "Fisch".
     let mut after = start[end..].chars();
     match after.next() {
         Some(c) if c.is_whitespace() || c == ',' || c == ':' => {}
@@ -617,45 +626,45 @@ pub fn addressed<'a>(text: &'a str, name: &str) -> Option<&'a str> {
     if question.is_empty() { None } else { Some(question) }
 }
 
-/// Spricht dieser Text die KI unter einem ihrer Rufnamen an? Wenn ja, kommt
-/// die Frage ohne den Namen zurück.
+/// Does this text address the AI by one of its call names? If so, the
+/// question comes back without the name.
 ///
-/// Entschieden von Nemesus am 19.11.2026: der Bot heißt „Rusty Fish",
-/// angesprochen wird er mit „Fish". Wer mit kyrillischer Tastatur schreibt,
-/// müsste dafür jedes Mal umschalten; deshalb darf die KI mehrere Rufnamen
-/// haben, auch in anderer Schrift.
+/// Decided by Nemesus on 19 November 2026: the bot is called "Rusty Fish",
+/// and it is addressed as "Fish". Someone who writes with a Cyrillic keyboard
+/// would have to switch every time for that; this is why the AI may have
+/// several call names, also in another script.
 ///
-/// Für jeden Rufnamen gilt die Regel von [`addressed`]. Der längste passende
-/// Name gewinnt: bei „Fish" und „Fish Bot" ist „Fish Bot, hallo" die Frage
-/// „hallo" und nicht „Bot, hallo". Leere Einträge zählen nicht.
+/// For each call name the rule of [`addressed`] applies. The longest matching
+/// name wins: with "Fish" and "Fish Bot", "Fish Bot, hallo" is the question
+/// "hallo" and not "Bot, hallo". Empty entries do not count.
 pub fn addressed_any<'a>(text: &'a str, names: &[&str]) -> Option<&'a str> {
     let mut by_length: Vec<&str> =
         names.iter().map(|name| name.trim()).filter(|name| !name.is_empty()).collect();
-    // Längster zuerst, gezählt in Zeichen, nicht in Bytes: sonst wäre ein
-    // kyrillischer Name „länger" als ein gleich langer lateinischer.
+    // Longest first, counted in characters, not in bytes: otherwise a
+    // Cyrillic name would be "longer" than a Latin one of the same length.
     by_length.sort_by_key(|name| std::cmp::Reverse(name.chars().count()));
     by_length.into_iter().find_map(|name| addressed(text, name))
 }
 
-/// Eine Frage an die KI.
+/// A question to the AI.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Ask<'a> {
-    /// Der Name, den der Gastgeber der KI gegeben hat.
+    /// The name the host has given the AI.
     pub name: &'a str,
-    /// Die Kennung, unter der frühere Antworten der KI im Kontext stehen.
+    /// The ID under which earlier answers of the AI stand in the context.
     pub own_speaker: &'a str,
-    /// Kennung des Fragenden. Verlässt den Kern nie.
+    /// ID of the person asking. Never leaves the core.
     pub speaker: &'a str,
-    /// Die ganze Nachricht, so wie sie geschrieben wurde.
+    /// The whole message, just as it was written.
     pub text: &'a str,
-    /// Sprache der Antwort: die des Platzes, an dem gefragt wurde.
+    /// Language of the answer: that of the seat at which the question was asked.
     pub answer_lang: &'a str,
     pub context: &'a [Line<'a>],
-    /// Geschlecht des Fragenden, falls angegeben. Die Antwort spricht ihn an.
+    /// Gender of the person asking, if given. The answer addresses them.
     pub asker_gender: Option<Gender>,
 }
 
-/// Baut die Frage an die KI. Rein, ohne Netz.
+/// Builds the question to the AI. Pure, without network.
 pub fn build_ask_prompt(req: &Ask<'_>) -> Prompt {
     let name = req.name.trim();
     let lang = req.answer_lang.trim();
@@ -665,8 +674,8 @@ pub fn build_ask_prompt(req: &Ask<'_>) -> Prompt {
     let who = label(&mut seen, req.speaker);
     user.push_str(&format!("<message speaker=\"{who}\">\n{}\n</message>", req.text));
 
-    // Die KI ist Teilnehmerin, nicht Auskunftsschalter: sie hat einen Namen,
-    // steht im Kontext wie alle anderen und erfährt keine Namen von Menschen.
+    // The AI is a participant, not an information desk: it has a name, stands
+    // in the context like everyone else and learns no names of people.
     let mut system = format!(
         "You are {name}, a participant in a group chat between people who write in different \
          languages. Someone has just addressed you by name. Reply to the message inside \
@@ -684,7 +693,7 @@ pub fn build_ask_prompt(req: &Ask<'_>) -> Prompt {
     Prompt { system, user }
 }
 
-/// Stellt die Frage. Heraus kommt die Antwort oder ein lauter Fehler.
+/// Asks the question. Out comes the answer or a loud error.
 pub async fn ask<M: Model + Sync>(model: &M, req: &Ask<'_>) -> Result<String, FishError> {
     if req.answer_lang.trim().is_empty() {
         return Err(FishError::NoTargetLanguage);

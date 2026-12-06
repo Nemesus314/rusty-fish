@@ -1,4 +1,4 @@
-//! Tests der freiwilligen Angabe zum grammatischen Geschlecht. Ohne Netz.
+//! Tests of the optional information about grammatical gender. Without network.
 
 use rusty_fish_core::{
     Ask, Formality, Gender, Request, asks_for_a_level, build_ask_prompt, build_prompt,
@@ -87,7 +87,7 @@ fn the_askers_gender_is_named_to_the_addressable_ai() {
     assert!(q.system.contains("The person who addressed you is a man."), "got: {}", q.system);
 }
 
-// --- die Anrede, seit dem 23.11.2026 ------------------------------------------
+// --- the form of address, since 23 November 2026 -----------------------------
 
 #[test]
 fn without_the_entry_the_prompt_says_nothing_about_how_to_address_the_reader() {
@@ -126,8 +126,8 @@ fn the_readers_formality_is_named_for_forms_of_address_only() {
     assert!(familiar.system.contains("plain, familiar forms"), "got: {}", familiar.system);
     assert!(!familiar.system.contains("respectfully"), "got: {}", familiar.system);
 
-    // Der Hinweis steht hinter dem Auftrag, wie er war: davor ändert sich
-    // kein Wort, und der Text, der übersetzt wird, bleibt derselbe.
+    // The hint stands after the request as it was: before it not a word
+    // changes, and the text that is translated stays the same.
     assert!(respectful.system.starts_with(&plain.system), "the prompt before it is unchanged");
     assert!(familiar.system.starts_with(&plain.system));
     assert_eq!(respectful.user, plain.user);
@@ -142,14 +142,14 @@ fn the_formality_stands_after_the_hints_about_gender() {
     let gender = p.system.find("The reader of your translation is a man").unwrap();
     let formality = p.system.find("addressed respectfully").unwrap();
     assert!(gender < formality, "got: {}", p.system);
-    // Jeder Hinweis nennt, wofür er gilt.
+    // Each hint names what it applies to.
     assert!(p.system.contains("only for grammatical forms that depend on gender"));
     assert!(p.system.contains("only for forms of address"));
 }
 
-// --- unbekannte Anrede in Sprachen, die eine Stufe verlangen -------------------
+// --- unknown form of address in languages that ask for a level ---------------
 
-/// Der Satz, an dem die Regel im Auftrag zu erkennen ist.
+/// The sentence by which the rule can be recognised in the request.
 const SAFE: &str = "use its ordinary polite everyday forms";
 
 fn into(lang: &'static str) -> Request<'static> {
@@ -158,7 +158,7 @@ fn into(lang: &'static str) -> Request<'static> {
 
 #[test]
 fn the_languages_of_the_table_ask_for_a_level() {
-    // Entschieden von Nemesus am 23.11.2026: die Liste nach der Tabelle.
+    // Decided by Nemesus on 23 November 2026: the list according to the table.
     for lang in [
         "Korean", "Japanese", "Javanese", "Sundanese", "Balinese", "Tibetan", "Vietnamese",
         "Thai", "Lao", "Burmese", "Khmer", "Tagalog", "Hindi", "Urdu", "Bengali", "Nepali",
@@ -166,7 +166,7 @@ fn the_languages_of_the_table_ask_for_a_level() {
     ] {
         assert!(asks_for_a_level(lang), "{lang}");
     }
-    // Wie ein Mensch sie eintippt, und unter ihren anderen Namen.
+    // The way a person types them in, and under their other names.
     for lang in ["korean", " KOREAN ", "Korean (Seoul)", "Laotian", "Filipino", "Bangla", "Sinhalese"] {
         assert!(asks_for_a_level(lang), "{lang}");
     }
@@ -181,10 +181,10 @@ fn every_other_language_does_not() {
     ] {
         assert!(!asks_for_a_level(lang), "{lang}");
     }
-    // Ein ganzes Wort, kein Teil eines anderen: Malaiisch ist nicht Malayalam.
+    // A whole word, not part of another one: Malay is not Malayalam.
     assert!(!asks_for_a_level("Malay"));
     assert!(asks_for_a_level("Malayalam"));
-    // Benannte Grenze: der Name in der Sprache selbst wird nicht erkannt.
+    // Named limit: the name in the language itself is not recognised.
     assert!(!asks_for_a_level("한국어"));
 }
 
@@ -222,9 +222,9 @@ fn an_entry_for_the_reader_goes_before_the_rule() {
 
 #[test]
 fn the_greeting_stays_informal_except_where_the_language_asks_for_a_level() {
-    // Entschieden am 19.11.2026: die Begrüßung duzt. Das galt Russisch und
-    // Deutsch; in einer Sprache mit Stufen wäre die vertraute Form gegenüber
-    // einem Gast, den der Fisch nicht kennt, grob.
+    // Decided on 19 November 2026: the greeting uses the informal "du". That
+    // was meant for Russian and German; in a language with levels the familiar
+    // form would be rude towards a guest the fish does not know.
     let russian = build_prompt(&Request { informal: true, ..into("Russian") });
     assert!(russian.system.contains("Address the reader informally"), "got: {}", russian.system);
 

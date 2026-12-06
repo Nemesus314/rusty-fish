@@ -7,6 +7,7 @@ publish.workspace = true
 license.workspace = true
 authors.workspace = true
 
-# Bewusst ohne Abhängigkeiten: der Kern soll später über flutter_rust_bridge
-# in die App umziehen können, und was er nicht mitbringt, muss dort niemand prüfen.
+# Deliberately without dependencies: the core should be able to move into the
+# app later through flutter_rust_bridge, and what it does not bring along,
+# nobody has to check there.
 [dependencies]

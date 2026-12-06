@@ -1,37 +1,37 @@
-//! Die Sprachen, die der Fisch beim Eintragen vorschlägt. Rein, ohne Netz.
+//! The languages the fish suggests when one is entered. Pure, without network.
 //!
-//! Nemesus am 24.11.2026: „Im Moment muss man die Sprachen manuell eingeben.
-//! Das könnte Fehler verursachen. Besser wäre, wenn Vorschläge kommen würden,
-//! je nachdem, was ich tippe. Beispielsweise ich tippe Ko und ergänzt wird
-//! Koreanisch."
+//! Nemesus on 24 November 2026 (translated from German): "At the moment you
+//! have to enter the languages by hand. That could cause errors. It would be
+//! better if suggestions came up, depending on what I type. For example, I
+//! type Ko and it is completed to Korean."
 //!
-//! Die Sprache eines Tisches bleibt ein freies Wort: jedes andere gilt
-//! weiter, etwa eine Variante, die hier nicht steht. Die Liste hilft nur beim
-//! Tippen. Sie steht im Programm und nicht in der Maske, weil das Programm an
-//! diesen Namen etwas festmacht: die festen Texte des Fischs (Deutsch,
-//! Englisch, Russisch) und die Sprachen, die eine Höflichkeitsstufe verlangen
-//! (siehe [`crate::asks_for_a_level`]). Wer „Deutsch" tippt, bekommt
-//! „German" vorgeschlagen, das Wort, das der Fisch kennt.
+//! The language of a table remains a free word: any other one still counts,
+//! for instance a variant that is not listed here. The list only helps with
+//! typing. It lives in the program and not in the window, because the program
+//! ties something to these names: the fixed texts of the fish (German,
+//! English, Russian) and the languages that ask for a level of politeness
+//! (see [`crate::asks_for_a_level`]). Whoever types "Deutsch" is offered
+//! "German", the word the fish knows.
 //!
-//! Benannte Grenzen:
-//! - Die Liste ist eine Auswahl, kein Verzeichnis aller Sprachen.
-//! - Die anderen Namen sind der deutsche und, wo ich mir sicher bin, der in
-//!   der Sprache selbst. Sie dienen nur dem Finden.
+//! Named limits:
+//! - The list is a selection, not a directory of all languages.
+//! - The other names are the German one and, where I am sure, the one in the
+//!   language itself. They only serve for finding.
 
 use crate::asks_for_a_level;
 
-/// Eine Sprache, wie der Fisch sie vorschlägt.
+/// A language as the fish suggests it.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct Language {
-    /// Das Wort, das ins Profil kommt: der englische Name.
+    /// The word that goes into the profile: the English name.
     pub name: &'static str,
-    /// Andere Namen, unter denen jemand sie beim Tippen sucht.
+    /// Other names under which someone looks for it while typing.
     pub also: &'static [&'static str],
 }
 
 impl Language {
-    /// Verlangt diese Sprache eine Höflichkeitsstufe? Dann nimmt der Fisch
-    /// die alltägliche höfliche, solange über den Leser nichts eingetragen ist.
+    /// Does this language ask for a level of politeness? Then the fish takes
+    /// the ordinary polite one, as long as nothing is entered about the reader.
     pub fn asks_for_a_level(&self) -> bool {
         asks_for_a_level(self.name)
     }
@@ -41,8 +41,8 @@ const fn lang(name: &'static str, also: &'static [&'static str]) -> Language {
     Language { name, also }
 }
 
-/// Die Vorschläge, in der Reihenfolge, in der sie angeboten werden: nach dem
-/// englischen Namen.
+/// The suggestions, in the order in which they are offered: by the English
+/// name.
 pub const LANGUAGES: &[Language] = &[
     lang("Afrikaans", &[]),
     lang("Albanian", &["Albanisch", "Shqip"]),

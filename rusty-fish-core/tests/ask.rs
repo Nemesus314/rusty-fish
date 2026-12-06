@@ -1,4 +1,5 @@
-//! Tests der ansprechbaren KI im Kern. Ohne Netz, die KI ist eine Attrappe.
+//! Tests of the AI that can be addressed, in the core. Without network, the AI
+//! is a fake.
 
 use rusty_fish_core::{
     Ask, FishError, Line, Model, ModelError, Prompt, Reply, addressed, addressed_any, ask,
@@ -78,7 +79,7 @@ fn other_scripts_work_in_the_question_and_in_the_name() {
     assert_eq!(addressed("Rusty Fish, hello", "rusty fish"), Some("hello"));
 }
 
-// --- mehrere Rufnamen --------------------------------------------------------
+// --- several call names ------------------------------------------------------
 
 const CALL_NAMES: [&str; 2] = ["Fish", "Фиш"];
 
@@ -97,10 +98,10 @@ fn a_latin_call_name_works_with_cyrillic_text() {
 
 #[test]
 fn the_longest_call_name_wins_whatever_the_order() {
-    // „Fish" ist der Anfang von „Fish Bot" und darf nicht zu früh greifen.
+    // "Fish" is the beginning of "Fish Bot" and must not catch too early.
     assert_eq!(addressed_any("Fish Bot, hello", &["Fish", "Fish Bot"]), Some("hello"));
     assert_eq!(addressed_any("Fish Bot, hello", &["Fish Bot", "Fish"]), Some("hello"));
-    // Der kürzere Name gilt weiter für sich allein.
+    // The shorter name still counts on its own.
     assert_eq!(addressed_any("Fish, hello", &["Fish", "Fish Bot"]), Some("hello"));
     assert_eq!(addressed_any("Фишка, привет", &["Фиш", "Фишка"]), Some("привет"));
 }
@@ -116,7 +117,7 @@ fn a_call_name_in_the_middle_of_a_sentence_does_not_address() {
 #[test]
 fn no_call_names_means_nobody_is_addressed() {
     assert_eq!(addressed_any("Fish, hello", &[]), None);
-    // Leere Einträge zählen nicht und sprechen niemanden an.
+    // Empty entries do not count and address nobody.
     assert_eq!(addressed_any("Fish, hello", &["", "  "]), None);
     assert_eq!(addressed_any(", hello", &["", "Fish"]), None);
     assert_eq!(addressed_any("Fish, hello", &["  ", " Fish "]), Some("hello"));
@@ -148,7 +149,7 @@ fn the_question_names_the_ai_and_the_language_but_no_person() {
     for id in ["zebra", "quokka", "ai#0"] {
         assert!(!all.contains(id), "speaker id {id:?} must never reach the model");
     }
-    // Menschen stehen unter Buchstaben, die KI unter ihrem Namen.
+    // People stand under letters, the AI under its name.
     assert!(p.user.contains("A: Das passt schon."));
     assert!(p.user.contains("Fisch: Gern geschehen."));
     assert!(p.user.contains("B: Хорошо."));

@@ -1,4 +1,5 @@
-//! Tests des Kerns, ganz ohne Netz und ohne Schlüssel. Die KI ist eine Attrappe.
+//! Tests of the core, entirely without network and without a key. The AI is a
+//! fake.
 
 use rusty_fish_core::{
     FishError, Line, Model, ModelError, Outcome, Prompt, Reply, Request, build_prompt,
@@ -8,7 +9,7 @@ use std::future::Future;
 use std::sync::Mutex;
 use std::task::{Context, Poll, Waker};
 
-/// Attrappe: merkt sich, was sie gefragt wurde, und antwortet, was man ihr gab.
+/// Fake: remembers what it was asked, and answers what it was given.
 struct Fake {
     answer: Result<Reply, ModelError>,
     asked: Mutex<Vec<Prompt>>,
@@ -42,7 +43,7 @@ impl Model for Fake {
     }
 }
 
-/// Die Attrappe antwortet sofort, also reicht ein einziger Poll.
+/// The fake answers at once, so a single poll is enough.
 fn now<F: Future>(f: F) -> F::Output {
     let mut f = std::pin::pin!(f);
     let mut cx = Context::from_waker(Waker::noop());
@@ -106,9 +107,10 @@ fn the_model_is_asked_to_name_the_language_first() {
 
 #[test]
 fn the_code_decides_by_the_named_language_not_the_model() {
-    // Gemessen am 22.11.2026: gpt-6-luna übersetzte Russisch ins Englische,
-    // obwohl Russisch unübersetzt bleiben sollte. Nennt die KI die Sprache,
-    // bleibt der Text stehen, auch wenn sie trotzdem eine Übersetzung anhängt.
+    // Measured on 22 November 2026: gpt-6-luna translated Russian into English
+    // although Russian was meant to stay untranslated. If the AI names the
+    // language, the text stays as it is, even if it appends a translation
+    // all the same.
     let mut r = request("Какая сегодня погода?");
     r.target_lang = "English";
     r.pass_through = &["Russian"];
@@ -174,7 +176,7 @@ fn context_goes_along_but_names_stay_home() {
     let all = format!("{}\n{}", p.system, p.user);
     assert!(!all.contains("quokka"), "speaker ids must never reach the model");
     assert!(!all.contains("zebra"), "speaker ids must never reach the model");
-    // Erste Stimme im Kontext ist A, die zweite B, und B schreibt auch den Text.
+    // The first voice in the context is A, the second B, and B also writes the text.
     assert!(p.user.contains("A: Ты придёшь завтра?"));
     assert!(p.user.contains("B: Ich weiß es noch nicht."));
     assert!(p.user.contains("<translate speaker=\"B\">"));
@@ -212,7 +214,7 @@ fn model_failure_fails_loudly() {
 fn text_without_words_costs_nothing() {
     let fake = Fake::says("should never be asked");
     for text in ["", "   ", "👍", "12:30", "https://", "?!"] {
-        // "https://" enthält Buchstaben und muss deshalb zur KI.
+        // "https://" contains letters and therefore has to go to the AI.
         let expect_call = text.chars().any(char::is_alphabetic);
         let before = fake.calls();
         let out = now(translate(&fake, &request(text)));
@@ -236,7 +238,7 @@ fn missing_target_language_fails_before_the_model_is_asked() {
 
 #[test]
 fn the_bite_can_cross_threads() {
-    // Die Discord-Tür läuft auf mehreren Threads, also muss der Biss Send sein.
+    // The Discord door runs on several threads, so the bite has to be Send.
     fn assert_send<T: Send>(_: T) {}
     let fake = Fake::says("x");
     let r = request("Hallo");
@@ -252,6 +254,6 @@ fn the_informal_address_is_asked_for_only_when_set() {
     r.informal = true;
     let friendly = build_prompt(&r);
     assert!(friendly.system.contains("Address the reader informally"));
-    // Sonst ändert sich am Auftrag nichts.
+    // Apart from that nothing in the request changes.
     assert!(friendly.system.starts_with(&plain.system));
 }
