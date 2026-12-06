@@ -1,78 +1,77 @@
-//! Der Anschluss an Discord.
+//! The connection to Discord.
 //!
-//! Der Fisch meldet sich als Bot an und wählt sich dabei von innen bei
-//! Discord ein. Er braucht keinen offenen Port und keinen Server, ein
-//! gewöhnlicher PC genügt, solange er läuft.
+//! The fish signs in as a bot and in doing so dials in to Discord from the
+//! inside. It needs no open port and no server; an ordinary PC is enough, as
+//! long as it is running.
 //!
-//! Benannte Grenzen dieser ersten Fassung:
-//! - Bearbeitete und gelöschte Nachrichten, Reaktionen und Antwort-Bezüge
-//!   werden nicht gespiegelt.
-//! - Sticker und Einbettungen ohne Text kommen am anderen Platz nicht an.
-//!   Anhänge kommen als Adresse an.
-//! - Die Zustimmung lässt sich noch nicht im Chat widerrufen.
-//! - Die KI hat ein eigenes Bild nur, wenn Discord dem Webhook eines gibt; sie
-//!   erscheint unter ihrem Namen mit dem Standardbild.
-//! - Der Hinweis an den Gastgeber bei leerem Kontingent geht als
-//!   Direktnachricht hinaus. Scheitert sie (etwa weil der Gastgeber keine
-//!   Direktnachrichten von Servermitgliedern annimmt), steht der Grund nur in
-//!   der Programmausgabe, und es gibt keinen zweiten Versuch vor der nächsten
-//!   Erhöhung oder dem nächsten Tag. Der Hinweis ist englisch und wird nicht
-//!   übersetzt.
+//! Named limits of this first version:
+//! - Edited and deleted messages, reactions and reply references are not
+//!   mirrored.
+//! - Stickers and embeds without text do not arrive at the other seat.
+//!   Attachments arrive as an address.
+//! - Consent cannot yet be withdrawn in the chat.
+//! - The AI has a picture of its own only if Discord gives the webhook one; it
+//!   appears under its name with the default picture.
+//! - The notice to the host when the budget is empty goes out as a direct
+//!   message. If it fails (for example because the host accepts no direct
+//!   messages from server members), the reason is only in the program output,
+//!   and there is no second attempt before the next raise or the next day. The
+//!   notice is in English and is not translated.
 //!
-//! - Als Ansprache zählt nur die Erwähnung des Bots selbst am Anfang der
-//!   Nachricht (`<@ID>`). Discord legt für einen Bot meist auch eine Rolle
-//!   gleichen Namens an; wer in der `@`-Liste die Rolle statt des Bots wählt,
-//!   schreibt `<@&ID>` und spricht ihn damit nicht an.
+//! - Only the mention of the bot itself at the beginning of the message
+//!   (`<@ID>`) counts as addressing it. For a bot, Discord usually also creates
+//!   a role of the same name; whoever picks the role instead of the bot in the
+//!   `@` list writes `<@&ID>` and does not address the bot with that.
 //!
-//! Seit dem 20.11.2026 liest der Fisch an allen Tischen eines Raums mit,
-//! schreibt aber nur an die, die er bedient (siehe `config::at_the_table`).
-//! So kann jeder seinen eigenen Fisch mitbringen. Benannte Grenzen dabei:
-//! - Die Fische kennen einander nicht. Was ein Fisch absetzt, überliest jeder
-//!   andere wie alles, was von einem Bot oder Webhook kommt. Die Antwort der
-//!   ansprechbaren KI erscheint deshalb nur an den Tischen des Fischs, der sie
-//!   gab, und fehlt den anderen Fischen als Kontext.
-//! - Jeder Fisch bittet für sich um Zustimmung, denn jeder gibt die Sätze an
-//!   seinen eigenen KI-Dienst. Wer in einem Raum mit zwei Fischen schreibt,
-//!   wird zweimal gefragt.
-//! - Die Mitteilung an Eingeladene geht beim Verbinden hinaus, nicht erst mit
-//!   der ersten Übersetzung. Scheitert sie, steht der Grund in der
-//!   Programmausgabe, und der nächste Start versucht es wieder.
+//! Since 20 November 2026 the fish reads along at all tables of a room, but
+//! writes only at those it serves (see `config::at_the_table`). So everyone can
+//! bring their own fish. Named limits with that:
+//! - The fish do not know each other. What one fish posts, every other one
+//!   ignores like everything that comes from a bot or webhook. The answer of
+//!   the addressable AI therefore appears only at the tables of the fish that
+//!   gave it, and the other fish lack it as context.
+//! - Every fish asks for consent for itself, because each passes the sentences
+//!   to its own AI service. Whoever writes in a room with two fish is asked
+//!   twice.
+//! - The announcement to invited people goes out on connecting, not only with
+//!   the first translation. If it fails, the reason is in the program output,
+//!   and the next start tries again.
 //!
-//! Das Kontingent und die ansprechbare KI stehen in `rusty-fish-room`. Was
-//! nach einer Nachricht zu geschehen hat, entscheidet seit dem 21.11.2026 der
-//! Haushalt (`rusty-fish-house`); er führt auch die Zustandsdatei. Die Tür
-//! reicht herein, was ankam, setzt ab, was er entschieden hat, und lässt
-//! danach speichern.
+//! The budget and the addressable AI are in `rusty-fish-room`. What has to
+//! happen after a message is decided, since 21 November 2026, by the household
+//! (`rusty-fish-house`); it also keeps the state file. The door hands in what
+//! arrived, posts what the household decided, and then has it saved.
 //!
-//! Seit dem 21.11.2026 bedient ein Fisch mehrere Profile über eine einzige
-//! Verbindung. Nemesus an dem Tag: „Wieso kann ich eigentlich nicht alle
-//! Profile gleichzeitig laufen lassen, sondern muss mich für einen
-//! entscheiden?" Bis dahin war ein Profil ein eigenes Programm, und zwei
-//! Programme mit demselben Bot hätten jede Nachricht und jeden Klick doppelt
-//! gesehen. Jetzt gibt es eine Verbindung, und jede Nachricht und jeder Klick
-//! wird dem Profil zugeordnet, in dessen Kanal er fällt. Jedes Profil hat
-//! seinen eigenen Haushalt, seinen eigenen KI-Dienst und sein eigenes Schloss:
-//! eine lange Übersetzung in einem Profil hält die anderen nicht auf.
-//! Benannte Grenzen dabei:
-//! - Ein Kanal gehört zu höchstens einem laufenden Profil. Ein zweites, das
-//!   denselben Kanal nennt, wird nicht gestartet.
-//! - Alle Profile eines Fischs teilen sich einen Bot.
+//! Since 21 November 2026 one fish serves several profiles over a single
+//! connection. Nemesus on that day (translated from German): "Why is it that I
+//! cannot let all profiles run at the same time, but have to decide on one?"
+//! Until then a profile was a program of its own, and two programs with the
+//! same bot would have seen every message and every click twice. Now there is
+//! one connection, and every message and every click is assigned to the profile
+//! in whose channel it falls. Every profile has its own household, its own AI
+//! service and its own lock: a long translation in one profile does not hold up
+//! the others. Named limits with that:
+//! - A channel belongs to at most one running profile. A second one that names
+//!   the same channel is not started.
+//! - All profiles of one fish share one bot.
 //!
-//! Seit dem 23.11.2026 kann ein Profil auch Tische an einer anderen Tür haben
-//! (der gemischte Raum, siehe `rusty_fish_house::between`). Dann teilt diese
-//! Tür den Haushalt des Profils mit der anderen. Was an einem Tisch der
-//! anderen Tür erscheinen soll, reicht sie ihr zu; was die andere für einen
-//! Kanal dieser Tür hat, setzt sie ab. Benannte Grenzen dabei:
-//! - Wer an der anderen Tür schrieb, erscheint hier mit ihr hinter dem Namen,
-//!   etwa „Robin (Matrix)", und mit dem Standardbild des Webhooks.
-//! - Nachgeholt werden nur die Kanäle dieser Tür.
+//! Since 23 November 2026 a profile can also have tables at another door (the
+//! mixed room, see `rusty_fish_house::between`). Then this door shares the
+//! profile's household with the other one. What is to appear at a table of the
+//! other door, it hands to that door; what the other one has for a channel of
+//! this door, it posts. Named limits with that:
+//! - Whoever wrote at the other door appears here with that door after the
+//!   name, for example "Robin (Matrix)", and with the default picture of the
+//!   webhook.
+//! - Only the channels of this door are caught up on.
 //!
-//! Seit dem 24.11.2026 sagt der Fisch auch hier an seinen Tischen, wenn er
-//! ein- und wenn er ausgeschaltet wird (siehe [`announce`]). Bis dahin tat er
-//! das nur in Matrix-Räumen; bei Discord galt der Punkt am Bot als Zeichen.
+//! Since 24 November 2026 the fish says here too, at its tables, when it is
+//! switched on and when it is switched off (see [`announce`]). Until then it
+//! did so only in Matrix rooms; at Discord the dot on the bot counted as the
+//! sign.
 //!
-//! In die Ausgabe des Programms gelangen nur Kanal-Kennungen und Fehlergründe,
-//! nie der Text einer Nachricht.
+//! Only channel IDs and reasons for errors get into the output of the program,
+//! never the text of a message.
 
 use crate::buttons::{Budget, CONSENT, budget_id, budget_of};
 use crate::mention::mention_as_call;
@@ -99,90 +98,87 @@ use std::time::Duration;
 use tokio::sync::mpsc::UnboundedReceiver;
 use tokio::sync::{Mutex, RwLock};
 
-// Was der Aufrufer übergibt und sagen kann, gilt für jede Tür und steht
-// seit dem 22.11.2026 im Haus. Unter diesen Namen bleibt es hier erreichbar.
+// What the caller hands over and can say holds for every door and has been in
+// the house since 22 November 2026. Under these names it stays reachable here.
 pub use rusty_fish_house::served::{Command, OnChange, Profile};
 
 const WEBHOOK_NAME: &str = "Rusty Fish";
 
-/// Die Antwort auf einen Klick, zu dem gerade kein Profil läuft: der Knopf
-/// stammt von einem Profil, das inzwischen angehalten wurde.
+/// The answer to a click for which no profile is running at the moment: the
+/// button comes from a profile that has been stopped in the meantime.
 const NOT_RUNNING: &str = "The profile this button belongs to is not running right now.";
 
-/// So lange hat der Fisch beim Anhalten, um an seinen Tischen zu sagen, dass
-/// er geht: wer ihn ausschaltet, soll nicht auf Discord warten. Dieselbe
-/// Frist wie an der Matrix-Tür.
+/// This is how long the fish has, when stopping, to say at its tables that it
+/// is leaving: whoever switches it off should not have to wait for Discord. The
+/// same time limit as at the Matrix door.
 const LEAVE_WITHIN: Duration = Duration::from_secs(5);
 
-/// Ein Profil im Lauf: seine Einstellungen, seine KI und alles, was sich
-/// ändert.
+/// A running profile: its settings, its AI and everything that changes.
 struct Served<M> {
     name: Option<String>,
     model: M,
     config: Config,
-    /// Der Name des KI-Dienstes, wie er in der Bitte um Zustimmung steht.
+    /// The name of the AI service, as it stands in the request for consent.
     service: String,
-    /// Was der Fisch sich merkt, und was nach einer Nachricht zu geschehen
-    /// hat. Sein Schloss hält die Nachrichten eines Profils in der
-    /// Reihenfolge, in der sie geschrieben wurden: Discord meldet sie
-    /// gleichzeitig, das Schloss lässt sie einzeln durch. Steht das Profil
-    /// auch an einer anderen Tür, ist es derselbe Haushalt wie dort.
+    /// What the fish remembers, and what has to happen after a message. Its
+    /// lock keeps the messages of one profile in the order in which they were
+    /// written: Discord reports them at the same time, the lock lets them
+    /// through one by one. If the profile also stands at another door, it is
+    /// the same household as there.
     house: Arc<Mutex<Household>>,
-    /// Die Leitungen zu den anderen Türen, wenn das Profil auch dort steht.
+    /// The lines to the other doors, if the profile also stands there.
     lines: Option<Arc<Lines>>,
-    /// Dieses Profil ist aus dem Lauf genommen, etwa weil es neu geladen
-    /// wurde. Was es noch vorhatte (Eingeladenen etwas mitteilen, nachholen),
-    /// lässt es dann: das tut der neue Stand.
+    /// This profile has been taken out of the run, for example because it was
+    /// reloaded. What it still meant to do (tell invited people something,
+    /// catch up), it then leaves: the new state does that.
     ///
-    /// Gemessen am 23.11.2026 an einem Test, der in einem von sechs Läufen
-    /// scheiterte: wurde ein Profil genau dann neu geladen, während der alte
-    /// Stand die Mitteilung an Eingeladene absetzte, las der neue die
-    /// Zustandsdatei, bevor der alte gespeichert hatte, und teilte dasselbe
-    /// noch einmal mit.
+    /// Measured on 23 November 2026 on a test that failed in one of six runs:
+    /// if a profile was reloaded exactly while the old state was posting the
+    /// announcement to invited people, the new one read the state file before
+    /// the old one had saved, and announced the same thing once more.
     retired: AtomicBool,
-    /// Ob der Fisch an den Tischen dieses Profils gesagt hat, dass er
-    /// eingeschaltet ist. Nur dann sagt er beim Anhalten, dass er geht.
+    /// Whether the fish has said at the tables of this profile that it is
+    /// switched on. Only then does it say, when stopping, that it is leaving.
     said_on: AtomicBool,
-    /// Die Webhooks der Kanäle, in die der Fisch schon geschrieben hat. Ein
-    /// eigenes Schloss: auch was eine andere Tür zureicht, wird hier
-    /// abgesetzt, während jene das Schloss des Haushalts hält.
+    /// The webhooks of the channels the fish has already written in. A lock of
+    /// its own: what another door hands over is posted here too, while that
+    /// door holds the household's lock.
     hooks: Mutex<HashMap<ChannelId, Webhook>>,
 }
 
-/// Der Fisch an der Discord-Tür: die Profile, die er gerade bedient.
+/// The fish at the Discord door: the profiles it is serving right now.
 struct Fish<M> {
     served: RwLock<Vec<Arc<Served<M>>>>,
-    /// Die Benutzer-ID des Bots selbst, bekannt ab dem Ready-Ereignis. Null
-    /// heißt: noch nicht bekannt. Gebraucht wird sie, um die echte Erwähnung
-    /// des Bots am Anfang einer Nachricht zu erkennen.
+    /// The user ID of the bot itself, known from the Ready event on. Zero
+    /// means: not yet known. It is needed to recognise the real mention of the
+    /// bot at the beginning of a message.
     me: AtomicU64,
-    /// Ob die Verbindung steht. Davor kann der Fisch weder mitteilen noch
-    /// nachholen; das geschieht dann für alle Profile auf einmal.
+    /// Whether the connection is up. Before that the fish can neither announce
+    /// nor catch up; that then happens for all profiles at once.
     ready: AtomicBool,
     on_change: OnChange,
 }
 
-/// Was Discord meldet, geht an den Fisch.
+/// What Discord reports goes to the fish.
 struct Handler<M>(Arc<Fish<M>>);
 
-/// Startet die Tür mit den ersten Profilen und läuft, bis die Verbindung
-/// endet, das Anhalten verlangt wird oder das letzte Profil angehalten ist.
+/// Starts the door with the first profiles and runs until the connection ends,
+/// stopping is demanded or the last profile is stopped.
 ///
-/// `commands` kommt vom Aufrufer: wann ein Programm anhalten soll und welche
-/// Profile es bedient, weiß das Programm, nicht eine seiner Türen. Endet der
-/// Kanal, ohne dass jemand das Anhalten verlangt hat, läuft der Fisch weiter:
-/// als Dienst ohne Terminal hat er niemanden, der ihm etwas sagt.
+/// `commands` comes from the caller: when a program is to stop and which
+/// profiles it serves, the program knows, not one of its doors. If the channel
+/// ends without anyone having demanded stopping, the fish runs on: as a service
+/// without a terminal it has nobody to tell it anything.
 ///
-/// `lenient` entscheidet, was geschieht, wenn eines der ersten Profile nicht
-/// aufgenommen werden kann. Streng (`false`): der Fisch startet nicht, denn
-/// der Aufrufer hat genau diese Profile verlangt. Nachsichtig (`true`): das
-/// Profil bleibt weg und sagt, warum, und die anderen laufen; so startet
-/// „alle Profile". Kann keines aufgenommen werden, startet der Fisch in
-/// beiden Fällen nicht.
+/// `lenient` decides what happens when one of the first profiles cannot be
+/// taken in. Strict (`false`): the fish does not start, because the caller
+/// demanded exactly these profiles. Lenient (`true`): the profile stays out and
+/// says why, and the others run; this is how "all profiles" starts. If none can
+/// be taken in, the fish does not start in either case.
 ///
-/// Über `handed` kommt, was eine andere Tür dieser zureicht (siehe
-/// `rusty_fish_house::between`); wer nur diese eine Tür betreibt, übergibt
-/// eine Leitung, an deren anderem Ende niemand ist.
+/// Through `handed` comes what another door hands to this one (see
+/// `rusty_fish_house::between`); whoever runs only this one door passes a line
+/// with nobody at its other end.
 pub async fn run<M>(
     token: &str,
     first: Vec<Profile<M>>,
@@ -197,8 +193,8 @@ where
     run_with(Http::new(token), first, lenient, commands, handed, on_change).await
 }
 
-/// Wie [`run`], mit einem fertigen Zugang zur Schnittstelle von Discord. So
-/// läuft die Tür in Tests gegen eine nachgestellte Seite.
+/// Like [`run`], with a ready-made access to the API of Discord. This is how
+/// the door runs in tests against a simulated counterpart.
 pub async fn run_with<M>(
     http: Http,
     first: Vec<Profile<M>>,
@@ -216,8 +212,8 @@ where
         ready: AtomicBool::new(false),
         on_change,
     });
-    // Erst alles prüfen, dann verbinden: passt ein Profil nicht, scheitert der
-    // Fisch, bevor er sich bei Discord zeigt.
+    // Check everything first, then connect: if a profile does not fit, the fish
+    // fails before it shows itself at Discord.
     let mut any = false;
     for profile in first {
         let label = label_of(profile.name.as_deref());
@@ -231,19 +227,18 @@ where
         return Err("no profile could be started".to_owned());
     }
 
-    // MESSAGE_CONTENT muss im Entwicklerportal von Discord eingeschaltet sein,
-    // sonst kommen die Nachrichten ohne Text an.
+    // MESSAGE_CONTENT must be switched on in Discord's developer portal,
+    // otherwise the messages arrive without text.
     let intents = GatewayIntents::GUILD_MESSAGES | GatewayIntents::MESSAGE_CONTENT;
     let mut client = ClientBuilder::new_with_http(http, intents)
         .event_handler(Handler(fish.clone()))
         .await
         .map_err(|e| format!("cannot set up the Discord connection: {e}"))?;
 
-    // Was eine andere Tür dieser zureicht. Jeder Auftrag für sich: die Tür,
-    // die ihn zureicht, wartet auf ihn und hält so die Reihenfolge ihres
-    // Profils; ein zweites Profil soll darauf nicht warten. Abgesetzt wird
-    // über die Schnittstelle, nicht über die Verbindung: das geht, sobald
-    // der Zugang eingerichtet ist.
+    // What another door hands to this one. Each errand by itself: the door that
+    // hands it over waits for it and so keeps the order of its profile; a
+    // second profile should not wait for that. Posting goes through the API,
+    // not through the connection: that works as soon as the access is set up.
     tokio::spawn({
         let fish = fish.clone();
         let http = client.http.clone();
@@ -258,10 +253,10 @@ where
         }
     });
 
-    // Sauberes Anhalten. Gemessen von Nemesus am 20.11.2026: wurde der Fisch
-    // hart beendet, stand der Bot in Discord noch eine Weile als online da,
-    // weil Discord erst am ausbleibenden Herzschlag merkt, dass er fort ist.
-    // Meldet er sich ab, ist er sofort grau.
+    // Clean stopping. Measured by Nemesus on 20 November 2026: when the fish
+    // was ended hard, the bot still stood as online in Discord for a while,
+    // because Discord only notices from the missing heartbeat that it is gone.
+    // If it signs off, it is grey at once.
     let stopping = Arc::new(AtomicBool::new(false));
     let shards = client.shard_manager.clone();
     let flag = stopping.clone();
@@ -294,21 +289,21 @@ where
                     }
                 }
                 Some(Command::StopAll) => break,
-                // Niemand kann dem Fisch mehr etwas sagen. Er läuft weiter.
+                // Nobody can tell the fish anything any more. It runs on.
                 None => std::future::pending::<()>().await,
             }
         }
         flag.store(true, Ordering::Relaxed);
-        // Die Tür nennt sich, wie die Matrix-Tür es tut. Gemessen am
-        // 25.11.2026 in Linux Mint: beim Anhalten stand zweimal dieselbe
-        // Zeile „stopping" im Protokoll, einmal vom Fisch und einmal von
-        // hier (19:47:22, 19:47:48). Nemesus am 26.11.2026 zum Abschluss:
-        // beheben.
+        // The door names itself, as the Matrix door does. Measured on 25
+        // November 2026 in Linux Mint: on stopping, the same line "stopping"
+        // stood in the log twice, once from the fish and once from here
+        // (19:47:22, 19:47:48). Nemesus on 26 November 2026, for the wrap-up:
+        // fix it.
         eprintln!("rusty-fish: stopping the Discord door");
-        // Wer jetzt noch bedient wird, liest, dass der Fisch geht. Erst danach
-        // meldet er sich ab: die Zeile geht über die Schnittstelle hinaus, und
-        // die braucht den Zugang, nicht die Verbindung, aber ein Fisch, der
-        // schon grau ist und dann noch schreibt, sähe falsch aus.
+        // Whoever is still being served now reads that the fish is leaving.
+        // Only after that does it sign off: the line goes out through the API,
+        // and that needs the access, not the connection, but a fish that is
+        // already grey and then still writes would look wrong.
         let leaving: Vec<Arc<Served<M>>> = fish.served.read().await.clone();
         announce(&http, &leaving, false).await;
         shards.shutdown_all().await;
@@ -316,7 +311,7 @@ where
 
     match client.start().await {
         Ok(()) => Ok(()),
-        // Nach einem gewollten Anhalten ist das Ende der Verbindung kein Fehler.
+        // After a wanted stop the end of the connection is not an error.
         Err(_) if stopping.load(Ordering::Relaxed) => Ok(()),
         Err(e) => Err(format!("the Discord connection ended: {e}")),
     }
@@ -326,20 +321,20 @@ impl<M> Fish<M>
 where
     M: Model + Send + Sync + 'static,
 {
-    /// Nimmt ein Profil in den Lauf. Steht die Verbindung schon (`http`),
-    /// teilt der Fisch gleich mit, wer eingeladen ist, und holt nach, was in
-    /// den Kanälen dieses Profils verpasst wurde.
+    /// Takes a profile into the run. If the connection is already up (`http`),
+    /// the fish announces at once who is invited and catches up on what was
+    /// missed in the channels of this profile.
     ///
-    /// `said_on`: der Fisch hat an diesen Tischen schon gesagt, dass er
-    /// eingeschaltet ist (ein Profil, das nur neu geladen wird).
+    /// `said_on`: the fish has already said at these tables that it is switched
+    /// on (a profile that is only reloaded).
     async fn start(
         &self,
         http: Option<&Arc<Http>>,
         profile: Profile<M>,
         said_on: bool,
     ) -> Result<(), String> {
-        // Lehnt diese Tür ein Profil ab, das auch an einer anderen steht,
-        // muss das Programm es hören: es hält das Profil dann überall an.
+        // If this door refuses a profile that also stands at another one, the
+        // program must hear of it: it then stops the profile everywhere.
         let shared = profile.shared.as_ref().map(|shared| shared.lines.clone());
         let name = profile.name.clone();
         let started = self.take_in(http, profile, said_on).await;
@@ -361,8 +356,8 @@ where
                 profile.config.door.label()
             ));
         }
-        // Ein Profil an zwei Türen bringt seinen Haushalt mit; sonst führt
-        // ihn diese Tür allein.
+        // A profile at two doors brings its household along; otherwise this
+        // door keeps it alone.
         let (house, lines) = match profile.shared {
             Some(shared) => (shared.house, Some(shared.lines)),
             None => {
@@ -381,17 +376,18 @@ where
             said_on: AtomicBool::new(said_on),
             hooks: Mutex::new(HashMap::new()),
         });
-        // Prüfen und Aufnehmen unter einem Schloss, zusammen mit der Frage,
-        // ob die Verbindung steht: sonst könnte ein Profil genau zwischen dem
-        // Verbinden und dem Nachholen hereinkommen und bliebe ohne beides.
+        // Checking and taking in under one lock, together with the question
+        // whether the connection is up: otherwise a profile could come in
+        // exactly between connecting and catching up and would be left without
+        // both.
         let ready = {
             let mut list = self.served.write().await;
             for other in list.iter() {
                 if served.name.is_some() && other.name == served.name {
                     return Err("this profile is already running".to_owned());
                 }
-                // Ein Kanal in zwei Profilen: jede Nachricht würde doppelt
-                // übersetzt, doppelt zugestellt und doppelt bezahlt.
+                // One channel in two profiles: every message would be
+                // translated twice, delivered twice and paid for twice.
                 if let Some(channel) = other.config.shared_channel(&served.config) {
                     return Err(format!(
                         "channel {channel} already belongs to {}, which is running",
@@ -413,16 +409,18 @@ where
         Ok(())
     }
 
-    /// Nimmt ein Profil neu auf: das laufende gleichen Namens geht, dieses
-    /// kommt, mit frisch gelesenen Einstellungen und frisch geöffnetem
-    /// Zustand. Was das alte gespeichert hat, findet das neue vor.
+    /// Takes a profile in anew: the running one of the same name goes, this one
+    /// comes, with freshly read settings and freshly opened state. What the old
+    /// one saved, the new one finds.
     ///
-    /// Lässt sich das neue nicht aufnehmen, etwa weil es nach der Änderung
-    /// einen Kanal mit einem anderen laufenden Profil teilt, läuft danach
-    /// keines von beiden: das alte gälte nicht mehr, und das neue darf nicht.
+    /// If the new one cannot be taken in, for example because after the change
+    /// it shares a channel with another running profile, neither of the two
+    /// runs afterwards: the old one would no longer be valid, and the new one
+    /// is not allowed to.
     async fn restart(&self, http: &Arc<Http>, profile: Profile<M>) -> Result<(), String> {
-        // Neu geladen ist nicht aus- und wieder eingeschaltet: an den Tischen
-        // steht dazu nichts, wenn dort schon steht, dass der Fisch da ist.
+        // Reloaded is not switched off and on again: nothing about it is
+        // written at the tables if it already says there that the fish is
+        // there.
         let mut said_on = false;
         let mut gone: Vec<Arc<Served<M>>> = Vec::new();
         if let Some(name) = profile.name.as_deref() {
@@ -431,9 +429,9 @@ where
             said_on = gone.iter().any(|served| served.said_on.load(Ordering::SeqCst));
             list.retain(|served| served.name.as_deref() != Some(name));
         }
-        // Der alte Stand lässt, was er noch vorhatte, und was er gerade tut,
-        // bringt er zu Ende: erst dann liest der neue die Zustandsdatei. So
-        // findet der neue wirklich vor, was der alte gespeichert hat.
+        // The old state leaves what it still meant to do, and what it is doing
+        // right now it finishes: only then does the new one read the state
+        // file. So the new one really finds what the old one saved.
         for old in &gone {
             old.retired.store(true, Ordering::Relaxed);
         }
@@ -448,8 +446,8 @@ where
         started
     }
 
-    /// Nimmt ein Profil aus dem Lauf und sagt an seinen Tischen, dass der
-    /// Fisch dort aus ist. Liefert, wie viele noch laufen.
+    /// Takes a profile out of the run and says at its tables that the fish is
+    /// off there. Returns how many are still running.
     async fn stop(&self, http: &Arc<Http>, name: &str) -> usize {
         let (gone, left) = {
             let mut list = self.served.write().await;
@@ -467,26 +465,26 @@ where
             }
             (gone, list.len())
         };
-        // Ohne das Schloss der Liste: die anderen Profile sollen nicht warten,
-        // bis Discord die Zeile angenommen hat.
+        // Without the lock of the list: the other profiles should not wait
+        // until Discord has accepted the line.
         announce(http, &gone, false).await;
         left
     }
 
-    /// Sagt dem Aufrufer, welche Profile jetzt laufen.
+    /// Tells the caller which profiles are running now.
     fn told(&self, list: &[Arc<Served<M>>]) {
         let names: Vec<String> = list.iter().filter_map(|s| s.name.clone()).collect();
         (self.on_change)(&names);
     }
 
-    /// Das Profil, zu dem dieser Kanal gehört.
+    /// The profile this channel belongs to.
     async fn at(&self, channel: &str) -> Option<Arc<Served<M>>> {
         let list = self.served.read().await;
         list.iter().find(|s| s.config.room_index(channel).is_some()).cloned()
     }
 
-    /// Das Profil, zu dem ein Knopf am Hinweis zum leeren Kontingent gehört.
-    /// Ohne Namen am Knopf nur dann eines, wenn überhaupt nur eines läuft.
+    /// The profile a button on the notice about the empty budget belongs to.
+    /// Without a name on the button, one only if just one is running at all.
     async fn named(&self, name: Option<&str>) -> Option<Arc<Served<M>>> {
         let list = self.served.read().await;
         match name {
@@ -496,8 +494,8 @@ where
         }
     }
 
-    /// Erledigt, was eine andere Tür dieser zugereicht hat: Zustellungen für
-    /// Kanäle dieser Tür, oder der Hinweis an den Gastgeber, der hier liest.
+    /// Does what another door has handed to this one: deliveries for channels
+    /// of this door, or the notice to the host, who reads here.
     async fn take(&self, http: &Http, profile: Option<&str>, errand: Errand) -> Result<(), String> {
         let Some(served) = self.named(profile).await else {
             return Err("this profile is not running at the Discord door".to_owned());
@@ -523,36 +521,36 @@ where
     async fn ready(&self, ctx: Context, ready: Ready) {
         let fish = &self.0;
         eprintln!("rusty-fish: connected to Discord as {}", ready.user.name);
-        // Vor dem Nachholen merken, damit auch verpasste Erwähnungen zählen.
+        // Remember before catching up, so that missed mentions count too.
         fish.me.store(ready.user.id.get(), Ordering::Relaxed);
-        // Unter dem Schloss der Liste, siehe `Fish::start`.
+        // Under the lock of the list, see `Fish::start`.
         let served = {
             let list = fish.served.write().await;
             fish.ready.store(true, Ordering::Relaxed);
             list.clone()
         };
         for profile in served {
-            // Zuerst nachsehen, ob der Bot die Kanäle dieses Profils sieht.
+            // First check whether the bot sees the channels of this profile.
             profile.look_at_channels(&ctx.http).await;
-            // Dann sagen, dass der Fisch da ist: vor allem, was er nachholt.
-            // Einmal je Lauf eines Profils; baut Discord die Verbindung neu
-            // auf, steht die Zeile kein zweites Mal da.
+            // Then say that the fish is there: before everything it catches up
+            // on. Once per run of a profile; if Discord rebuilds the
+            // connection, the line is not there a second time.
             announce(&ctx.http, std::slice::from_ref(&profile), true).await;
-            // Erst die Mitteilung, dann das Nachholen: wer eingeladen ist,
-            // soll lesen, was der Fisch hier tut, bevor die ersten
-            // Übersetzungen kommen.
+            // First the announcement, then the catching up: whoever is invited
+            // should read what the fish does here before the first translations
+            // come.
             profile.tell_the_invited(&ctx.http).await;
             profile.catch_up(&ctx.http, ready.user.id.get()).await;
         }
     }
 
     async fn message(&self, ctx: Context, msg: Message) {
-        // Was der Fisch selbst abgesetzt hat, darf nicht wieder hereinkommen.
+        // What the fish itself has posted must not come in again.
         if msg.author.bot || msg.webhook_id.is_some() {
             return;
         }
-        // Ein Kanal außerhalb jedes Raums geht den Fisch nichts an. Geprüft
-        // vor jedem Schloss eines Profils, damit so eine Nachricht nicht wartet.
+        // A channel outside every room is no business of the fish. Checked
+        // before any lock of a profile, so that such a message does not wait.
         let Some(profile) = self.0.at(&msg.channel_id.to_string()).await else { return };
         profile.handle(&ctx.http, &msg, self.0.me.load(Ordering::Relaxed)).await;
     }
@@ -560,12 +558,12 @@ where
     async fn interaction_create(&self, ctx: Context, interaction: Interaction) {
         let Interaction::Component(click) = interaction else { return };
         let id = click.data.custom_id.as_str();
-        // Nur die Kennung des Knopfs, kein Text. Gemessen am 19.11.2026: ein
-        // Klick auf die Zustimmung kam nicht an, und ohne diese Zeile war
-        // nicht zu sehen, ob Discord ihn überhaupt gemeldet hatte.
+        // Only the ID of the button, no text. Measured on 19 November 2026: a
+        // click on the consent did not arrive, and without this line it could
+        // not be seen whether Discord had reported it at all.
         eprintln!("rusty-fish: click received on {id}");
         let (profile, choice) = if id == CONSENT {
-            // Die Bitte steht in einem Kanal, und der gehört zu einem Profil.
+            // The request is in a channel, and that belongs to one profile.
             (self.0.at(&click.channel_id.to_string()).await, None)
         } else if let Some((choice, name)) = budget_of(id) {
             (self.0.named(name).await, Some(choice))
@@ -573,7 +571,7 @@ where
             return;
         };
         let Some(profile) = profile else {
-            // Der Knopf stammt von einem Profil, das gerade nicht läuft.
+            // The button comes from a profile that is not running right now.
             let response = CreateInteractionResponse::Message(
                 CreateInteractionResponseMessage::new().content(NOT_RUNNING).ephemeral(true),
             );
@@ -593,36 +591,36 @@ impl<M> Served<M>
 where
     M: Model + Send + Sync + 'static,
 {
-    /// Wie dieses Profil in einer Fehlermeldung heißt.
+    /// What this profile is called in an error message.
     fn title(&self) -> String {
         title_of(self.name.as_deref())
     }
 
-    /// Eine Zeile in die Programmausgabe, mit dem Namen des Profils davor.
-    /// Kanal-Kennungen und Fehlergründe, nie der Text einer Nachricht.
+    /// A line into the program output, with the name of the profile before it.
+    /// Channel IDs and reasons for errors, never the text of a message.
     fn say(&self, text: impl std::fmt::Display) {
         eprintln!("rusty-fish: {}{text}", label_of(self.name.as_deref()));
     }
 
-    /// Was für einen Aufruf des Haushalts feststeht.
+    /// What is fixed for one call of the household.
     fn terms<'a>(&'a self, today: &'a str) -> Terms<'a> {
         Terms { config: &self.config, service: &self.service, today }
     }
 
-    /// Jemand hat den Knopf unter der Bitte um Zustimmung gedrückt.
+    /// Someone has pressed the button under the request for consent.
     async fn consent_clicked(&self, http: &Http, click: &ComponentInteraction) {
-        // Discord will binnen drei Sekunden eine Antwort, sonst meldet es dem
-        // Menschen „Interaktion fehlgeschlagen". Das Schloss kann länger
-        // besetzt sein, solange eine Nachricht übersetzt wird. Deshalb erst
-        // quittieren (nur für den Klickenden sichtbar), dann speichern.
+        // Discord wants an answer within three seconds, otherwise it tells the
+        // person "This interaction failed". The lock can be taken for longer
+        // while a message is being translated. So acknowledge first (visible
+        // only to the one who clicked), then save.
         if let Err(why) = click.defer_ephemeral(http).await {
             self.say(format_args!("cannot acknowledge the consent click: {why}"));
         }
 
-        // Wer drückt, stimmt für sich selbst zu, für niemanden sonst.
+        // Whoever presses consents for themselves, for nobody else.
         let user = click.user.id.to_string();
-        // Das Schloss bleibt bis zum Ende: was jetzt nachgereicht wird, soll
-        // vor dem stehen, was derselbe Mensch gleich danach schreibt.
+        // The lock stays until the end: what is handed in now should stand
+        // before what the same person writes right after.
         let mut house = self.house.lock().await;
         let saved = house.consent(&user, &self.service);
         let reply = match saved {
@@ -640,15 +638,15 @@ where
             self.say(format_args!("cannot confirm the consent: {why}"));
         }
 
-        // Was dieser Mensch vor dem Klick schrieb, kam unübersetzt an. Jetzt,
-        // da er zugestimmt hat, wird es übersetzt nachgereicht: sonst denkt er,
-        // er habe etwas gesagt, und niemand konnte es lesen.
+        // What this person wrote before the click arrived untranslated. Now
+        // that they have consented, it is handed in translated: otherwise they
+        // think they said something, and nobody could read it.
         let today = today();
         let held = house.held_back(&self.model, &self.terms(&today), &user).await;
         if held.is_empty() {
             return;
         }
-        // Nur die Zahl, kein Text.
+        // Only the number, no text.
         self.say(format_args!("handing in {} delivery(ies) written before consent", held.len()));
         let name = click
             .member
@@ -668,9 +666,9 @@ where
         }
     }
 
-    /// Setzt Zustellungen ab, jede an der Tür ihres Tisches: die für Kanäle
-    /// dieser Tür hier, die anderen reicht sie der Tür zu, an der ihr Tisch
-    /// steht, und wartet darauf. Liefert, ob alles ankam.
+    /// Posts deliveries, each at the door of its table: those for channels of
+    /// this door here; the others it hands to the door where their table
+    /// stands, and waits for that. Returns whether everything arrived.
     async fn deliver(&self, http: &Http, deliveries: &[Delivery], writer: &Writer) -> bool {
         let (mine, others) = by_door(&self.config, Door::Discord, deliveries);
         let mut delivered = self.post_all(http, &mine, writer).await;
@@ -688,14 +686,14 @@ where
         delivered
     }
 
-    /// Setzt Zustellungen in Kanälen dieser Tür ab: was ein Mensch schrieb,
-    /// unter seinem Namen und Bild; was die KI sagt, unter dem Namen, den der
-    /// Gastgeber ihr gab. Liefert, ob alles ankam.
+    /// Posts deliveries in channels of this door: what a person wrote, under
+    /// their name and picture; what the AI says, under the name the host gave
+    /// it. Returns whether everything arrived.
     ///
-    /// Wer an einer anderen Tür schrieb, erscheint mit ihr hinter dem Namen,
-    /// etwa „Robin (Matrix)", und ohne eigenes Bild, wenn jene Tür keines
-    /// hergibt, das Discord abrufen kann (entschieden von Nemesus am
-    /// 23.11.2026).
+    /// Whoever wrote at another door appears with that door after the name, for
+    /// example "Robin (Matrix)", and without a picture of their own if that
+    /// door provides none that Discord can fetch (decided by Nemesus on 23
+    /// November 2026).
     async fn post_all(&self, http: &Http, deliveries: &[Delivery], writer: &Writer) -> bool {
         let assistant = hook_name(self.config.ai_name().unwrap_or(WEBHOOK_NAME));
         let shown = match writer.door {
@@ -705,8 +703,8 @@ where
         let mut hooks = self.hooks.lock().await;
         let mut delivered = true;
         for delivery in deliveries {
-            // Die graue Zeile steht in der Sprache des Tisches, an dem sie
-            // erscheint, nicht in der des Tisches, an dem geschrieben wurde.
+            // The grey line is in the language of the table where it appears,
+            // not in that of the table where it was written.
             let rendered = render_in(delivery, self.config.tongue_at(&delivery.channel));
             let (name, avatar, body) = match delivery.from {
                 Sender::Writer => {
@@ -723,9 +721,9 @@ where
         delivered
     }
 
-    /// Jemand hat einen Knopf am Hinweis zum leeren Kontingent gedrückt.
+    /// Someone has pressed a button on the notice about the empty budget.
     async fn budget_clicked(&self, http: &Http, click: &ComponentInteraction, choice: Budget) {
-        // Nur der Klick des Gastgebers zählt: es ist sein Schlüssel und sein Geld.
+        // Only the host's click counts: it is their key and their money.
         if self.config.host_at(Door::Discord) != Some(click.user.id.to_string().as_str()) {
             let response = CreateInteractionResponse::Message(
                 CreateInteractionResponseMessage::new().content(NOT_THE_HOST).ephemeral(true),
@@ -736,9 +734,9 @@ where
             return;
         }
 
-        // Discord will binnen drei Sekunden eine Antwort. Das Schloss kann
-        // länger besetzt sein, solange eine Nachricht übersetzt wird. Deshalb
-        // erst quittieren, dann rechnen, dann den Hinweis ersetzen.
+        // Discord wants an answer within three seconds. The lock can be taken
+        // for longer while a message is being translated. So acknowledge first,
+        // then calculate, then replace the notice.
         if let Err(why) = click.defer(http).await {
             self.say(format_args!("cannot acknowledge the host's click: {why}"));
         }
@@ -756,21 +754,21 @@ where
             }
         };
 
-        // Die Antwort ersetzt den Hinweis und nimmt die Knöpfe weg, damit kein
-        // alter Knopf stehen bleibt.
+        // The answer replaces the notice and takes the buttons away, so that no
+        // old button is left standing.
         let edit = EditInteractionResponse::new().content(text).components(Vec::new());
         if let Err(why) = click.edit_response(http, edit).await {
             self.say(format_args!("cannot answer the host: {why}"));
         }
     }
 
-    /// Sagt dem Gastgeber, und nur ihm, dass das heutige Kontingent verbraucht
-    /// ist, und fragt, ob er um denselben Betrag erhöhen will: als
-    /// Direktnachricht mit zwei Knöpfen.
+    /// Tells the host, and only the host, that today's budget is used up, and
+    /// asks whether they want to raise by the same amount: as a direct message
+    /// with two buttons.
     ///
-    /// Die Knöpfe tragen den Namen des Profils, und der Hinweis nennt ihn:
-    /// laufen mehrere Profile, muss der Gastgeber wissen, welches leer ist,
-    /// und der Fisch, welches er erhöhen soll.
+    /// The buttons carry the name of the profile, and the notice names it: if
+    /// several profiles are running, the host must know which one is empty, and
+    /// the fish which one it is to raise.
     async fn notify_host(&self, http: &Http, notice: &HostNotice) -> Result<(), String> {
         let id = self.config.host_at(Door::Discord).map(str::parse::<u64>);
         let Some(Ok(id)) = id else {
@@ -778,7 +776,7 @@ where
         };
         let name = self.name.as_deref();
         let content = match name {
-            // `-# ` ist in Discord eine kleine graue Zeile.
+            // `-# ` is a small grey line in Discord.
             Some(name) => format!("{}\n-# Profile: {name}", notice.text),
             None => notice.text.clone(),
         };
@@ -801,11 +799,11 @@ where
         sent.map_err(|why| why.to_string())
     }
 
-    /// Eine Nachricht aus einem Kanal dieses Profils: an alle anderen Plätze
-    /// des Raums verteilen. `me` ist die Benutzer-ID des Bots.
+    /// A message from a channel of this profile: distribute it to all other
+    /// seats of the room. `me` is the user ID of the bot.
     async fn handle(&self, http: &Http, msg: &Message, me: u64) {
-        // Was der Fisch selbst abgesetzt hat, darf nicht wieder hereinkommen.
-        // Auch hier geprüft, weil das Nachholen an `message` vorbeikommt.
+        // What the fish itself has posted must not come in again. Checked here
+        // too, because catching up bypasses `message`.
         if msg.author.bot || msg.webhook_id.is_some() {
             return;
         }
@@ -814,27 +812,28 @@ where
         let mut house = self.house.lock().await;
 
         let author = msg.author.id.to_string();
-        // Die echte Erwähnung des Bots am Anfang zählt wie sein Rufname. Der
-        // Haushalt bekommt dafür den Rufnamen statt des Discord-Kürzels; so
-        // sehen weder die KI noch die anderen Plätze das Kürzel. Ohne Rufnamen
-        // ist die Funktion aus, und die Nachricht bleibt, wie sie ist.
+        // The real mention of the bot at the beginning counts like its call
+        // name. The household gets the call name for it instead of the Discord
+        // code; so neither the AI nor the other seats see the code. Without a
+        // call name the function is off, and the message stays as it is.
         let called =
             self.config.ai_name().and_then(|name| mention_as_call(&msg.content, me, name));
         let arrived = Arrived {
             channel: &channel,
             author: &author,
             text: called.as_deref().unwrap_or(&msg.content),
-            // Discord zählt Nachrichten mit einer Zahl, die wächst.
+            // Discord counts messages with a number that grows.
             mark: msg.id.get(),
         };
         let today = today();
-        // Nichts zu tun, etwa weil Nachholen und Live-Meldung sich überschneiden.
+        // Nothing to do, for example because catching up and the live report
+        // overlap.
         let Some(steps) = house.message(&self.model, &self.terms(&today), &arrived).await else {
             return;
         };
 
-        // Was ein Mensch schrieb, erscheint unter seinem Namen und Bild. Was
-        // die KI sagt, erscheint unter dem Namen, den der Gastgeber ihr gab.
+        // What a person wrote appears under their name and picture. What the AI
+        // says appears under the name the host gave it.
         let writer = Writer {
             door: Door::Discord,
             name: display_name(msg),
@@ -842,18 +841,19 @@ where
             attachments: msg.attachments.iter().map(|a| format!("\n{}", a.url)).collect(),
         };
         let delivered = self.deliver(http, &steps.deliveries, &writer).await;
-        // Kam etwas nicht an, soll der Schreibende es an seiner Nachricht sehen.
+        // If something did not arrive, the writer should see it on their
+        // message.
         if !delivered {
             let _ = msg.react(http, '⚠').await;
         }
 
-        // Die Bitte um Zustimmung geht an den Tisch des Schreibenden.
+        // The request for consent goes to the writer's table.
         if let Some(text) = &steps.ask_consent {
             self.ask_consent(http, msg.channel_id, text).await;
         }
 
-        // Ist das Kontingent leer, erfährt es der Gastgeber, an der Tür, an
-        // der er liest.
+        // If the budget is empty, the host learns of it, at the door where they
+        // read.
         if let Some(notice) = &steps.tell_host {
             let door = self.config.host_door();
             let told = match &self.lines {
@@ -867,26 +867,26 @@ where
             }
         }
 
-        // Erst jetzt, nach dem Absetzen: stürzt der Fisch vorher ab, gilt die
-        // Nachricht als nicht gelesen, und der nächste Start holt sie nach.
+        // Only now, after posting: if the fish crashes before, the message
+        // counts as not read, and the next start catches up on it.
         if let Err(why) = house.save() {
             self.say(why);
         }
     }
 
-    /// Sieht nach, ob der Bot jeden Kanal dieses Profils sieht, und sagt, wo
-    /// nicht und was dann zu tun ist.
+    /// Checks whether the bot sees every channel of this profile, and says
+    /// where not and what is to be done then.
     ///
-    /// Aus dem ersten echten Lauf eines gemischten Raums am 23.11.2026: im
-    /// Profil stand die Kennung des Servers statt des Kanals, und davor war
-    /// der Bot nicht auf dem Server. Beides sah gleich aus. Von Discord kam
-    /// schweigend nichts an, und was dorthin sollte, scheiterte erst beim
-    /// ersten Satz mit „cannot list webhooks ...: Unknown Channel". Die
-    /// Matrix-Tür sagt beim Start, in welchem Raum der Fisch fehlt; diese
-    /// tut es jetzt auch.
+    /// From the first real run of a mixed room on 23 November 2026: the profile
+    /// had the ID of the server instead of the channel, and before that the bot
+    /// was not on the server. Both looked the same. From Discord, silently,
+    /// nothing arrived, and what was to go there failed only at the first
+    /// sentence with "cannot list webhooks ...: Unknown Channel". The Matrix
+    /// door says at the start in which room the fish is missing; this one now
+    /// does so too.
     ///
-    /// Das Profil läuft trotzdem weiter: ein Kanal kann später dazukommen,
-    /// und die anderen Tische sollen nicht darauf warten.
+    /// The profile runs on all the same: a channel can be added later, and the
+    /// other tables should not wait for it.
     async fn look_at_channels(&self, http: &Http) {
         for seat in self.config.rooms.iter().flat_map(|room| room.seats.iter()) {
             if self.config.door_of(&seat.channel) != Some(Door::Discord) {
@@ -898,25 +898,25 @@ where
         }
     }
 
-    /// Teilt Eingeladenen an ihrem Tisch mit, dass dieser Fisch sie jetzt
-    /// bedient: einmal je Mensch, gemerkt in der Zustandsdatei.
+    /// Tells invited people at their table that this fish now serves them: once
+    /// per person, remembered in the state file.
     ///
-    /// Nemesus am 20.11.2026: „Es sollte auch die Funktion ‚Einladen' geben.
-    /// Und dann ein Haken, wer eingeladen wird. Das könnte dann per
-    /// Systemnachricht mitgeteilt werden."
+    /// Nemesus on 20 November 2026 (translated from German): "There should also
+    /// be the function 'Invite'. And then a tick for who is invited. That could
+    /// then be announced by system message."
     async fn tell_the_invited(&self, http: &Http) {
         let mut house = self.house.lock().await;
-        // Inzwischen aus dem Lauf genommen: das tut der neue Stand.
+        // Taken out of the run in the meantime: the new state does that.
         if self.retired.load(Ordering::Relaxed) {
             return;
         }
-        // Nichts fällig und niemand zu vergessen: die Datei bleibt, wie sie ist.
+        // Nothing due and nobody to forget: the file stays as it is.
         let Some(pending) = house.invitations(&self.config) else { return };
 
         let mut reached = Vec::new();
         for invite in &pending.due {
-            // Wessen Tisch an einer anderen Tür steht, dem sagt es die andere
-            // Tür. Hier bleibt er ungemerkt.
+            // Whoever's table stands at another door is told by the other door.
+            // Here they are not remembered.
             if self.config.door_of(&invite.channel) != Some(Door::Discord) {
                 continue;
             }
@@ -924,9 +924,9 @@ where
             let channel = ChannelId::new(id);
             let host = self.host_name(http, channel).await;
             let text = invitation(self.config.tongue_at(&invite.channel), host.as_deref());
-            // Als der Bot selbst, nicht unter fremdem Namen: es ist seine
-            // Mitteilung. Der Anzeigename des Gastgebers ist frei gewählt und
-            // darf niemanden anpingen.
+            // As the bot itself, not under someone else's name: it is its
+            // announcement. The host's display name is freely chosen and must
+            // not ping anyone.
             let message =
                 CreateMessage::new().content(text).allowed_mentions(CreateAllowedMentions::new());
             match channel.send_message(http, message).await {
@@ -934,7 +934,7 @@ where
                     reached.push(invite.person.clone());
                     self.say(format_args!("invitation announced in channel {}", invite.channel));
                 }
-                // Nicht gemerkt: der nächste Start versucht es wieder.
+                // Not remembered: the next start tries again.
                 Err(why) => self.say(format_args!(
                     "cannot announce the invitation in channel {}: {why}",
                     invite.channel
@@ -947,12 +947,11 @@ where
         }
     }
 
-    /// Der Name, unter dem der Gastgeber auf dem Server dieses Kanals
-    /// erscheint, soweit Discord ihn hergibt. Sonst sein allgemeiner
-    /// Anzeigename, sonst nichts: dann nennt die Mitteilung niemanden.
+    /// The name under which the host appears on the server of this channel, as
+    /// far as Discord provides it. Otherwise their general display name,
+    /// otherwise nothing: then the announcement names nobody.
     async fn host_name(&self, http: &Http, channel: ChannelId) -> Option<String> {
-        // Ohne Kennung des Gastgebers an dieser Tür nennt die Mitteilung
-        // niemanden.
+        // Without an ID of the host at this door the announcement names nobody.
         let host = UserId::new(self.config.host_at(Door::Discord)?.parse::<u64>().ok()?);
         if let Ok(Channel::Guild(place)) = channel.to_channel(http).await
             && let Ok(member) = place.guild_id.member(http, host).await
@@ -963,11 +962,11 @@ where
         Some(user.global_name.unwrap_or(user.name))
     }
 
-    /// Setzt die Bitte um Zustimmung ab, mit einem Knopf. Den Wortlaut gibt
-    /// der Haushalt, in der Sprache des Tisches.
+    /// Posts the request for consent, with a button. The wording comes from the
+    /// household, in the language of the table.
     async fn ask_consent(&self, http: &Http, channel_id: ChannelId, text: &str) {
-        // „OK" statt eines Satzes: ein Satz wie „Ich stimme zu" hat in manchen
-        // Sprachen ein Geschlecht, und der Fisch weiß nicht, wer drückt.
+        // "OK" instead of a sentence: a sentence like "I agree" has a gender in
+        // some languages, and the fish does not know who presses.
         let message = CreateMessage::new()
             .content(text)
             .button(CreateButton::new(CONSENT).label("OK").style(ButtonStyle::Success));
@@ -976,8 +975,9 @@ where
         }
     }
 
-    /// Holt nach, was geschrieben wurde, während der Fisch dieses Profil nicht
-    /// bediente. Bei zwei gespiegelten Kanälen käme sonst nichts beim anderen an.
+    /// Catches up on what was written while the fish was not serving this
+    /// profile. With two mirrored channels nothing would otherwise arrive at
+    /// the other one.
     async fn catch_up(&self, http: &Http, me: u64) {
         let marks: Vec<(String, u64)> = {
             let house = self.house.lock().await;
@@ -985,8 +985,8 @@ where
                 .rooms
                 .iter()
                 .flat_map(|r| r.seats.iter())
-                // Nur die Kanäle dieser Tür; die Räume einer anderen holt
-                // jene nach.
+                // Only the channels of this door; the rooms of another one,
+                // that door catches up on.
                 .filter(|s| self.config.door_of(&s.channel) == Some(Door::Discord))
                 .filter_map(|s| house.seen(&s.channel).map(|id| (s.channel.clone(), id)))
                 .collect()
@@ -1017,19 +1017,20 @@ where
             }
         }
 
-        // Über alle Kanäle hinweg in der Reihenfolge, in der geschrieben wurde.
+        // Across all channels in the order in which they were written.
         missed.sort_by_key(|m| m.id);
-        // Gezählt werden nur Nachrichten von Menschen. Die eigenen Spiegelungen
-        // des Fischs liegen auch im Verlauf, werden aber übersprungen; bis zum
-        // 19.11.2026 zählte die Meldung sie mit und war dadurch irreführend.
+        // Only messages from people are counted. The fish's own mirrored
+        // messages are in the history too, but are skipped; until 19 November
+        // 2026 the report counted them as well and was misleading because of
+        // it.
         let from_people =
             missed.iter().filter(|m| !m.author.bot && m.webhook_id.is_none()).count();
         if from_people > 0 {
             self.say(format_args!("catching up on {from_people} missed message(s)"));
         }
         for msg in &missed {
-            // Inzwischen aus dem Lauf genommen: der neue Stand holt nach,
-            // von der Lesemarke an, die dieser hier gespeichert hat.
+            // Taken out of the run in the meantime: the new state catches up,
+            // from the reading mark on that this one has saved.
             if self.retired.load(Ordering::Relaxed) {
                 break;
             }
@@ -1038,49 +1039,50 @@ where
     }
 }
 
-/// Sagt an den Tischen dieser Profile, dass der Fisch ein- oder ausgeschaltet
-/// ist: eine Zeile je Tisch, in der Sprache des Tisches, mit denselben Worten
-/// wie in einem Matrix-Raum.
+/// Says at the tables of these profiles that the fish is switched on or off:
+/// one line per table, in the language of the table, with the same words as in
+/// a Matrix room.
 ///
-/// Nemesus am 24.11.2026, nach dem ersten echten Lauf unter Linux: er hatte
-/// den Fisch angehalten und an seinem Tisch die Zeile erwartet, die es bis
-/// dahin nur in Matrix gab. „Bitte nachrüsten, dass die Zeile auch in Discord
-/// kommt". Bis dahin galt: bei Discord wird ein Bot grau, das genügt. Der
-/// Punkt am Bot sagt aber nur, ob der ganze Fisch läuft, nicht, ob er diesen
-/// Tisch bedient: mit `--profile` ist der Bot auch dort grün, wo der Fisch
-/// nicht bedient.
+/// Nemesus on 24 November 2026, after the first real run under Linux: he had
+/// stopped the fish and expected at his table the line that until then existed
+/// only in Matrix. In his words (translated): "Please retrofit it so that the
+/// line comes in Discord too". Until then the rule was: at Discord a bot turns
+/// grey, that is enough. But the dot on the bot only says whether the whole
+/// fish is running, not whether it serves this table: with `--profile` the bot
+/// is green even where the fish does not serve.
 ///
-/// Dieselben Regeln wie an der Matrix-Tür:
-/// - „ein" einmal je Lauf eines Profils, sobald die Verbindung steht; „aus"
-///   nur, wo „ein" gesagt wurde.
-/// - Nur an den Tischen dieser Tür, und nur, wo dieser Fisch schreibt: am
-///   Tisch eines anderen Fischs sagt er nichts.
-/// - Ein Profil, das nur neu geladen wird, sagt nichts.
-/// - Als der Bot selbst, in der kleinen grauen Schrift von Discord (`-# `),
-///   und ohne jemanden anzupingen.
+/// The same rules as at the Matrix door:
+/// - "on" once per run of a profile, as soon as the connection is up; "off"
+///   only where "on" was said.
+/// - Only at the tables of this door, and only where this fish writes: at the
+///   table of another fish it says nothing.
+/// - A profile that is only reloaded says nothing.
+/// - As the bot itself, in the small grey print of Discord (`-# `), and without
+///   pinging anyone.
 ///
-/// Benannte Grenzen: Endet der Fisch, ohne angehalten zu werden (der PC geht
-/// aus, das Netz fällt weg), steht nichts da. Beim Ausschalten hat er
-/// [`LEAVE_WITHIN`]; was bis dahin nicht ankam, bleibt ungesagt und steht in
-/// der Programmausgabe. Was in dieser Frist noch geschrieben wird, übersetzt
-/// er noch, auch wenn die Zeile schon dasteht. Sieht der Bot einen Kanal
-/// nicht, scheitert die Zeile dort wie alles andere, und der Fisch läuft
-/// weiter. Gelaufen bisher nur gegen das nachgestellte Discord der Tests.
+/// Named limits: if the fish ends without being stopped (the PC goes off, the
+/// network is gone), nothing is written. On switching off it has
+/// [`LEAVE_WITHIN`]; what has not arrived by then stays unsaid and is in the
+/// program output. What is still written within this time limit it still
+/// translates, even if the line is already there. If the bot does not see a
+/// channel, the line fails there like everything else, and the fish runs on. So
+/// far this has run only against the simulated Discord of the tests.
 async fn announce<M>(http: &Arc<Http>, profiles: &[Arc<Served<M>>], on: bool)
 where
     M: Model + Send + Sync + 'static,
 {
     let word = if on { "on" } else { "off" };
-    // Alle Kanäle zugleich: beim Ausschalten bleibt wenig Zeit.
+    // All channels at once: on switching off there is little time.
     let mut posts = tokio::task::JoinSet::new();
     for served in profiles {
         let due = if on {
-            // Ein Profil, das inzwischen aus dem Lauf genommen wurde, sagt
-            // nichts mehr; sonst einmal je Lauf.
+            // A profile that has been taken out of the run in the meantime says
+            // nothing any more; otherwise once per run.
             !served.retired.load(Ordering::Relaxed)
                 && !served.said_on.swap(true, Ordering::SeqCst)
         } else {
-            // Wer nie gesagt hat, dass er da ist, sagt nicht, dass er geht.
+            // Whoever never said that they are there does not say that they are
+            // leaving.
             served.said_on.swap(false, Ordering::SeqCst)
         };
         if !due {
@@ -1092,7 +1094,7 @@ where
             {
                 continue;
             }
-            // Was keine Kennung ist, hat `look_at_channels` schon gesagt.
+            // What is not an ID, `look_at_channels` has already said.
             let Some(id) = seat.channel.parse::<u64>().ok().filter(|id| *id > 0) else { continue };
             let text = format!("-# {}", switched(served.config.tongue_at(&seat.channel), on));
             let label = label_of(served.name.as_deref());
@@ -1122,7 +1124,7 @@ where
     }
 }
 
-/// Der Name, unter dem jemand auf diesem Server erscheint.
+/// The name under which someone appears on this server.
 fn display_name(msg: &Message) -> String {
     msg.member
         .as_ref()
@@ -1131,8 +1133,8 @@ fn display_name(msg: &Message) -> String {
         .unwrap_or_else(|| msg.author.name.clone())
 }
 
-/// Setzt einen Text unter fremdem Namen in einem Kanal ab. Ohne Bild gilt das
-/// Standardbild des Webhooks.
+/// Posts a text under someone else's name in a channel. Without a picture the
+/// default picture of the webhook is used.
 async fn post(
     http: &Http,
     hooks: &mut HashMap<ChannelId, Webhook>,
@@ -1150,13 +1152,13 @@ async fn post(
         let mut message = ExecuteWebhook::new()
             .content(part)
             .username(name)
-            // Eine gespiegelte Nachricht darf niemanden ein zweites Mal anpingen.
+            // A mirrored message must not ping anyone a second time.
             .allowed_mentions(CreateAllowedMentions::new());
         if let Some(url) = avatar {
             message = message.avatar_url(url);
         }
         if let Err(why) = hooks[&channel_id].execute(http, false, message).await {
-            // Vielleicht wurde der Webhook gelöscht. Beim nächsten Mal neu suchen.
+            // Perhaps the webhook was deleted. Search anew next time.
             hooks.remove(&channel_id);
             return Err(why.to_string());
         }
@@ -1164,14 +1166,14 @@ async fn post(
     Ok(())
 }
 
-/// Sieht der Bot diesen Kanal? Wenn nicht, sagt die Meldung, woran es liegt
-/// und was zu tun ist.
+/// Does the bot see this channel? If not, the message says what the cause is
+/// and what is to be done.
 pub async fn look_at(http: &Http, channel: &str) -> Result<(), String> {
     let id = channel.parse::<u64>().ok().filter(|id| *id > 0);
     let Some(id) = id else { return Err("this is not a channel id".to_owned()) };
     match ChannelId::new(id).to_channel(http).await {
-        // Eine Direktnachricht hat keine Webhooks; dort kann der Fisch nicht
-        // unter fremdem Namen schreiben.
+        // A direct message has no webhooks; there the fish cannot write under
+        // someone else's name.
         Ok(Channel::Private(_)) => Err(
             "this is a direct message, not a channel on a server; the fish needs a text channel"
                 .to_owned(),
@@ -1181,9 +1183,9 @@ pub async fn look_at(http: &Http, channel: &str) -> Result<(), String> {
     }
 }
 
-/// Die Fehler von Discord, die an einem falschen Eintrag im Profil oder an
-/// einem fehlenden Zugang liegen, in Worten, die sagen, was zu tun ist.
-/// Jeder andere Fehler bleibt, wie Discord ihn nennt.
+/// The errors of Discord that are due to a wrong entry in the profile or to
+/// missing access, in words that say what is to be done. Every other error
+/// stays as Discord names it.
 fn why_not(error: &serenity::Error) -> String {
     const UNKNOWN_CHANNEL: isize = 10003;
     const MISSING_ACCESS: isize = 50001;
@@ -1207,8 +1209,8 @@ fn why_not(error: &serenity::Error) -> String {
 
 async fn find_or_create_hook(http: &Http, channel: ChannelId) -> Result<Webhook, String> {
     let existing = channel.webhooks(http).await.map_err(|e| match why_not(&e) {
-        // Discord nennt nur seinen eigenen Namen für den Fehler: dann fehlt
-        // am ehesten das Recht.
+        // Discord gives only its own name for the error: then the permission is
+        // most likely what is missing.
         plain if plain == e.to_string() => {
             format!("cannot list webhooks (is the permission Manage Webhooks granted?): {e}")
         }

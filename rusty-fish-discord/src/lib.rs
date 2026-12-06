@@ -1,11 +1,11 @@
-//! Rusty Fish, die Discord-Tür.
+//! Rusty Fish, the Discord door.
 //!
-//! Die Tür ist dünn. Was ein Raum ist und wer was in welcher Sprache bekommt,
-//! steht in `rusty-fish-room`. Das Profil, was der Fisch sich merkt, seine
-//! festen Texte und der Ablauf einer Nachricht stehen in `rusty-fish-house`.
-//! Hier steht nur, was Discord eigen ist: die Verbindung, Nachrichten
-//! hereinreichen, Zustellungen unter dem Namen des Schreibenden absetzen,
-//! Knöpfe, die Erwähnung des Bots, Verpasstes nachholen.
+//! The door is thin. What a room is and who gets what in which language is in
+//! `rusty-fish-room`. The profile, what the fish remembers, its fixed texts and
+//! the course of a message are in `rusty-fish-house`. Here is only what is
+//! peculiar to Discord: the connection, handing messages in, posting deliveries
+//! under the writer's name, buttons, the mention of the bot, catching up on
+//! what was missed.
 
 pub mod buttons;
 pub mod door;

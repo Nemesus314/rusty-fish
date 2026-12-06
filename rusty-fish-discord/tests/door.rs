@@ -1,18 +1,18 @@
-//! Die ganze Tür gegen ein nachgestelltes Discord im selben Prozess: kein
-//! Netz nach außen, kein Konto, keine echte KI.
+//! The whole door against a simulated Discord in the same process: no network
+//! to the outside, no account, no real AI.
 //!
-//! Nachgestellt sind die beiden Seiten, über die ein Bot mit Discord spricht:
-//! die Schnittstelle (ein Server, der Anfragen annimmt und sich merkt) und die
-//! Verbindung, über die Discord meldet, was geschieht (ein WebSocket, über
-//! den der Test Nachrichten und Klicks hineinreicht). Geprüft wird das
-//! Zusammenspiel, das sich sonst nur auf einem echten Server zeigt.
+//! Simulated are the two sides through which a bot talks to Discord: the API (a
+//! server that accepts requests and remembers them) and the connection through
+//! which Discord reports what happens (a WebSocket through which the test hands
+//! in messages and clicks). What is tested is the interplay that otherwise
+//! shows only on a real server.
 //!
-//! Seit dem 23.11.2026, mit dem gemischten Raum. Die Matrix-Tür ist hier
-//! nicht dabei: an ihrer Stelle steht der Test am anderen Ende der Leitung,
-//! so wie in `rusty-fish-matrix/tests/mixed.rs` umgekehrt.
+//! Since 23 November 2026, with the mixed room. The Matrix door is not part of
+//! this: in its place the test stands at the other end of the line, just as in
+//! `rusty-fish-matrix/tests/mixed.rs` the other way round.
 //!
-//! Was die Attrappe nicht kann: sie prüft nicht, ob Discord eine Anfrage
-//! annähme (Rechte, Längen, verbotene Namen), und sie drosselt nicht.
+//! What the fake cannot do: it does not check whether Discord would accept a
+//! request (permissions, lengths, forbidden names), and it does not throttle.
 
 use futures_util::{SinkExt, StreamExt};
 use rusty_fish_core::{Model, ModelError, Prompt, Reply};
@@ -35,8 +35,8 @@ use tokio_tungstenite::tungstenite::Message as Frame;
 use wiremock::matchers::{method, path, path_regex};
 use wiremock::{Mock, MockServer, ResponseTemplate};
 
-/// Ein Gespräch an zwei Türen: der Gastgeber liest Deutsch in einem
-/// Discord-Kanal, sein Gast Englisch in einem Matrix-Raum.
+/// A conversation at two doors: the host reads German in a Discord channel,
+/// their guest English in a Matrix room.
 const MIXED: &str = r#"
 model = "some-model"
 host = "nemo"
@@ -64,7 +64,7 @@ matrix = "@robin:localhost"
 invited = true
 "#;
 
-/// Ein Gespräch nur bei Discord, wie von Anfang an.
+/// A conversation at Discord only, as from the beginning.
 const PLAIN: &str = r#"
 model = "some-model"
 host = "100"
@@ -80,9 +80,9 @@ host = "100"
   lang = "English"
 "#;
 
-/// Zwei Profile nebeneinander brauchen eigene Kanäle. Hier liest der
-/// Gastgeber Russisch, und der zweite Tisch gehört jemandem, der seinen
-/// eigenen Fisch mitbringt: dort schreibt dieser Fisch nicht.
+/// Two profiles side by side need channels of their own. Here the host reads
+/// Russian, and the second table belongs to someone who brings their own fish:
+/// this fish does not write there.
 const OTHERS: &str = r#"
 model = "some-model"
 host = "nemo"
@@ -108,10 +108,10 @@ name = "kim"
 discord = "200"
 "#;
 
-/// Ist dies eine Zeile zum Ein- oder Ausschalten? Dann in welcher Sprache,
-/// und welche von beiden.
+/// Is this a line for switching on or off? Then in which language, and which of
+/// the two.
 fn switch_line(body: &Value) -> Option<(Tongue, bool)> {
-    // Die kleine graue Schrift von Discord.
+    // The small grey print of Discord.
     let said = body["content"].as_str()?.strip_prefix("-# ")?;
     [Tongue::German, Tongue::English, Tongue::Russian]
         .into_iter()
@@ -119,7 +119,7 @@ fn switch_line(body: &Value) -> Option<(Tongue, bool)> {
         .find(|(tongue, on)| said == switched(*tongue, *on))
 }
 
-/// Attrappe einer KI: antwortet sofort, immer dasselbe, und zählt mit.
+/// Fake of an AI: answers at once, always the same, and keeps count.
 #[derive(Clone, Default)]
 struct Fake(Arc<Mutex<Vec<Prompt>>>);
 
@@ -142,7 +142,7 @@ fn user(id: &str, name: &str, shown: &str) -> Value {
     json!({ "id": id, "username": name, "discriminator": "0", "global_name": shown, "avatar": null })
 }
 
-/// Eine Nachricht, wie Discord sie meldet.
+/// A message as Discord reports it.
 fn message(id: u64, channel: &str, author: Value, content: &str) -> Value {
     json!({
         "id": id.to_string(), "channel_id": channel, "author": author, "content": content,
@@ -152,12 +152,12 @@ fn message(id: u64, channel: &str, author: Value, content: &str) -> Value {
     })
 }
 
-/// Das nachgestellte Discord.
+/// The simulated Discord.
 struct Discord {
     rest: MockServer,
-    /// Was Discord der Tür meldet: Art des Ereignisses und Inhalt.
+    /// What Discord reports to the door: kind of event and content.
     events: UnboundedSender<(String, Value)>,
-    /// Wird gesetzt, sobald der Bot sich über die Verbindung angemeldet hat.
+    /// Is set as soon as the bot has signed in over the connection.
     identified: Arc<tokio::sync::Notify>,
 }
 
@@ -174,16 +174,16 @@ impl Discord {
         let from_the_fish = message(5000, "111", bot.clone(), "");
         let answers = [
             ("GET", r"^/api/v10/gateway$", 200, json!({ "url": gateway })),
-            // Jeder Kanal, nach dem die Tür fragt, ist ein Textkanal auf einem
-            // Server, den der Bot sieht. Ein Test, der es anders braucht,
-            // stellt seine Antwort davor.
+            // Every channel the door asks about is a text channel on a server
+            // the bot sees. A test that needs it otherwise puts its answer
+            // before this one.
             (
                 "GET",
                 r"^/api/v10/channels/\d+$",
                 200,
                 json!({ "id": "111", "type": 0, "guild_id": "1", "name": "table" }),
             ),
-            // Der Webhook des Fischs ist schon da.
+            // The fish's webhook is already there.
             (
                 "GET",
                 r"^/api/v10/channels/\d+/webhooks$",
@@ -211,12 +211,12 @@ impl Discord {
             };
             Mock::given(method(verb)).and(path_regex(route)).respond_with(answer).mount(&rest).await;
         }
-        // Alles andere gibt es hier nicht; die Tür soll es nicht brauchen.
+        // Nothing else exists here; the door should not need it.
         Mock::given(path("/never")).respond_with(ResponseTemplate::new(404)).mount(&rest).await;
         Discord { rest, events, identified }
     }
 
-    /// Der Zugang der Tür zu dieser Schnittstelle.
+    /// The door's access to this API.
     fn http(&self) -> serenity::all::Http {
         HttpBuilder::new("not-a-real-token")
             .proxy(self.rest.uri())
@@ -224,12 +224,12 @@ impl Discord {
             .build()
     }
 
-    /// Discord meldet der Tür etwas.
+    /// Discord reports something to the door.
     fn tell(&self, kind: &str, data: Value) {
         self.events.send((kind.to_owned(), data)).unwrap();
     }
 
-    /// Wonach die Tür bei Discord gefragt hat, ohne etwas abzusetzen.
+    /// What the door asked Discord about, without posting anything.
     async fn asked(&self) -> Vec<String> {
         self.rest
             .received_requests()
@@ -241,7 +241,7 @@ impl Discord {
             .collect()
     }
 
-    /// Discord antwortet auf die Frage nach diesem Kanal mit einem Fehler.
+    /// Discord answers the question about this channel with an error.
     async fn refuses_channel(&self, channel: &str, status: u16, code: i64, message: &str) {
         Mock::given(method("GET"))
             .and(path(format!("/api/v10/channels/{channel}")))
@@ -254,10 +254,10 @@ impl Discord {
             .await;
     }
 
-    /// Was die Tür bei Discord abgesetzt hat: Verb, Pfad, Inhalt. Ohne die
-    /// Fragen nach der Verbindung und nach Webhooks, und seit dem 24.11.2026
-    /// ohne die Zeilen zum Ein- und Ausschalten: die stehen in [`Self::lines`]
-    /// und haben ihre eigenen Tests.
+    /// What the door posted at Discord: verb, path, content. Without the
+    /// questions about the connection and about webhooks, and since 24 November
+    /// 2026 without the lines for switching on and off: those are in
+    /// [`Self::lines`] and have their own tests.
     async fn sent(&self) -> Vec<(String, String, Value)> {
         let mut out = Vec::new();
         for request in self.rest.received_requests().await.unwrap_or_default() {
@@ -274,9 +274,9 @@ impl Discord {
         out
     }
 
-    /// Die Zeilen zum Ein- und Ausschalten, in der Reihenfolge, in der sie
-    /// ankamen: Kanal, Sprache, ein oder aus. Nur was der Bot selbst in einem
-    /// Kanal absetzt, nicht was über einen Webhook unter fremdem Namen kommt.
+    /// The lines for switching on and off, in the order in which they arrived:
+    /// channel, language, on or off. Only what the bot itself posts in a
+    /// channel, not what comes through a webhook under someone else's name.
     async fn lines(&self) -> Vec<(String, Tongue, bool)> {
         let mut out = Vec::new();
         for request in self.rest.received_requests().await.unwrap_or_default() {
@@ -287,7 +287,7 @@ impl Discord {
             let (Some(channel), "POST") = (channel, request.method.as_str()) else { continue };
             let body: Value = serde_json::from_slice(&request.body).unwrap_or(Value::Null);
             if let Some((tongue, on)) = switch_line(&body) {
-                // Die Zeile pingt niemanden an.
+                // The line pings nobody.
                 assert_eq!(body["allowed_mentions"]["parse"], json!([]), "got {body}");
                 out.push((channel.to_owned(), tongue, on));
             }
@@ -326,15 +326,15 @@ impl Discord {
     }
 }
 
-/// Die Verbindung: begrüßt den Bot, nimmt seine Anmeldung an, antwortet auf
-/// seinen Herzschlag und meldet, was der Test hineinreicht.
+/// The connection: greets the bot, accepts its sign-in, answers its heartbeat
+/// and reports what the test hands in.
 async fn serve_gateway(
     listener: TcpListener,
     mut to_send: UnboundedReceiver<(String, Value)>,
     gateway: String,
     identified: Arc<tokio::sync::Notify>,
 ) {
-    // Eine Verbindung genügt; baut der Bot neu auf, nimmt die Schleife sie an.
+    // One connection is enough; if the bot rebuilds it, the loop accepts it.
     while let Ok((stream, _)) = listener.accept().await {
         let Ok(mut socket) = tokio_tungstenite::accept_async(stream).await else { continue };
         let hello = json!({ "op": 10, "d": { "heartbeat_interval": 45000 } });
@@ -349,7 +349,7 @@ async fn serve_gateway(
                     let Frame::Text(text) = frame else { continue };
                     let Ok(said) = serde_json::from_str::<Value>(&text) else { continue };
                     match said["op"].as_u64() {
-                        // Die Anmeldung: Discord antwortet mit „bereit".
+                        // The sign-in: Discord answers with "ready".
                         Some(2) => {
                             sequence += 1;
                             let ready = json!({ "op": 0, "t": "READY", "s": sequence, "d": {
@@ -365,7 +365,7 @@ async fn serve_gateway(
                             }
                             identified.notify_one();
                         }
-                        // Der Herzschlag wird quittiert.
+                        // The heartbeat is acknowledged.
                         Some(1) => {
                             let ack = json!({ "op": 11 });
                             if socket.send(Frame::Text(ack.to_string())).await.is_err() {
@@ -388,7 +388,7 @@ async fn serve_gateway(
     }
 }
 
-/// Wartet, bis am Matrix-Ende der Leitung so viele Aufträge angekommen sind.
+/// Waits until this many errands have arrived at the Matrix end of the line.
 async fn handed_at_least(
     seen: &Arc<Mutex<Vec<(Option<String>, Errand)>>>,
     count: usize,
@@ -425,7 +425,7 @@ async fn a_conversation_at_discord_alone_takes_its_course_as_before() {
         .await
         .expect("the bot identifies itself");
 
-    // Beim Verbinden sieht die Tür nach, ob der Bot ihre Kanäle sieht.
+    // On connecting the door checks whether the bot sees its channels.
     for _ in 0..100 {
         if discord.asked().await.iter().filter(|path| path.contains("/channels/")).count() >= 2 {
             break;
@@ -436,8 +436,8 @@ async fn a_conversation_at_discord_alone_takes_its_course_as_before() {
     assert!(asked.contains(&"/api/v10/channels/111".to_owned()), "got {asked:?}");
     assert!(asked.contains(&"/api/v10/channels/222".to_owned()), "got {asked:?}");
 
-    // Der Gastgeber schreibt: am anderen Tisch erscheint die Übersetzung
-    // unter seinem Namen und mit seinem Bild.
+    // The host writes: at the other table the translation appears under their
+    // name and with their picture.
     discord.tell("MESSAGE_CREATE", message(6001, "111", user("100", "nemo", "Nemo"), "Guten Morgen"));
     let all = discord.sent_at_least(1).await;
     assert_eq!(all.len(), 1, "got {all:?}");
@@ -448,7 +448,7 @@ async fn a_conversation_at_discord_alone_takes_its_course_as_before() {
     assert!(body["avatar_url"].as_str().is_some_and(|url| url.starts_with("https://")), "got {body}");
     assert_eq!(fake.0.lock().unwrap().len(), 1);
 
-    // Ein Gast wird um Zustimmung gebeten, mit einem Knopf, an seinem Tisch.
+    // A guest is asked for consent, with a button, at their table.
     discord.tell("MESSAGE_CREATE", message(6002, "222", user("555", "guest", "Guest"), "Hello"));
     let all = discord.sent_at_least(3).await;
     assert_eq!(all[1].1, "/api/v10/webhooks/900/hook-token");
@@ -470,7 +470,7 @@ async fn the_discord_door_shares_a_household_and_hands_over_what_belongs_to_matr
     let discord = Discord::start().await;
     let dir = folder("mixed");
 
-    // --- was das Programm für ein Profil an zwei Türen anlegt -------------------
+    // --- what the program sets up for a profile at two doors --------------------
     let config = Config::parse(MIXED).unwrap();
     let state_path = dir.join("tea.state.json");
     let lines = Lines::new();
@@ -479,8 +479,8 @@ async fn the_discord_door_shares_a_household_and_hands_over_what_belongs_to_matr
     let house = Arc::new(tokio::sync::Mutex::new(Household::open(&config, &state_path).unwrap()));
     let shared = Shared { house: house.clone(), lines: lines.clone() };
 
-    // Das Matrix-Ende der Leitung: merkt sich, was ankommt, und sagt, es sei
-    // abgesetzt.
+    // The Matrix end of the line: remembers what arrives, and says it has been
+    // posted.
     let seen: Arc<Mutex<Vec<(Option<String>, Errand)>>> = Arc::default();
     tokio::spawn({
         let seen = seen.clone();
@@ -510,9 +510,9 @@ async fn the_discord_door_shares_a_household_and_hands_over_what_belongs_to_matr
         .await
         .expect("the bot identifies itself");
 
-    // --- Discord nach Matrix -------------------------------------------------------
-    // Der Gastgeber schreibt im Kanal. Im Kanal selbst erscheint nichts; für
-    // den Matrix-Raum kommt die Zustellung am anderen Ende der Leitung an.
+    // --- Discord to Matrix ---------------------------------------------------------
+    // The host writes in the channel. In the channel itself nothing appears;
+    // for the Matrix room the delivery arrives at the other end of the line.
     discord.tell("MESSAGE_CREATE", message(6001, "111", user("100", "nemo", "Nemo"), "Guten Morgen"));
     let handed = handed_at_least(&seen, 1).await;
     let (profile, errand) = &handed[0];
@@ -526,10 +526,10 @@ async fn the_discord_door_shares_a_household_and_hands_over_what_belongs_to_matr
     assert!(writer.face.is_some(), "Discord gives a picture anyone can fetch");
     assert!(discord.sent().await.is_empty(), "nothing is posted at Discord: {:?}", discord.sent().await);
 
-    // --- Matrix nach Discord -------------------------------------------------------
-    // Der Gast schreibt im Matrix-Raum, bevor er zugestimmt hat. Die
-    // Matrix-Tür fragt den gemeinsamen Haushalt und reicht der Discord-Tür zu,
-    // was im Kanal erscheint.
+    // --- Matrix to Discord ---------------------------------------------------------
+    // The guest writes in the Matrix room before they have consented. The
+    // Matrix door asks the shared household and hands the Discord door what
+    // appears in the channel.
     let terms = Terms { config: &config, service: "ai.example", today: "2026-11-23" };
     let robin = Writer {
         door: Door::Matrix,
@@ -557,13 +557,15 @@ async fn the_discord_door_shares_a_household_and_hands_over_what_belongs_to_matr
     assert_eq!(all.len(), 1, "got {all:?}");
     let (verb, path, body) = &all[0];
     assert_eq!((verb.as_str(), path.as_str()), ("POST", "/api/v10/webhooks/900/hook-token"));
-    // Unter dem Namen aus dem Matrix-Raum, mit der Tür dahinter, ohne Bild.
+    // Under the name from the Matrix room, with the door after it, without a
+    // picture.
     assert_eq!(body["username"], "Robin (Matrix)");
     assert!(body.get("avatar_url").is_none(), "got {body}");
-    // Die graue Zeile steht in der Sprache des Tisches, an dem sie erscheint.
+    // The grey line is in the language of the table where it appears.
     assert!(body["content"].as_str().unwrap().starts_with("Hello\n-# nicht übersetzt"), "got {body}");
 
-    // Nach seiner Zustimmung (im Matrix-Raum) kommt der Satz übersetzt nach.
+    // After their consent (in the Matrix room) the sentence follows,
+    // translated.
     {
         let mut house = house.lock().await;
         house.consent("@robin:localhost", "ai.example").unwrap();
@@ -577,7 +579,7 @@ async fn the_discord_door_shares_a_household_and_hands_over_what_belongs_to_matr
     assert_eq!(all[1].2["content"], "TRANSLATED");
     assert_eq!(all[1].2["username"], "Robin (Matrix)");
 
-    // --- ein Gast bei Discord: Bitte mit Knopf, dann der Klick ------------------------
+    // --- a guest at Discord: request with a button, then the click --------------------
     discord.tell("MESSAGE_CREATE", message(6002, "111", user("555", "guest", "Gast"), "Hallo"));
     let handed = handed_at_least(&seen, 2).await;
     let Errand::Deliver { deliveries, writer } = &handed[1].1 else { panic!("got {handed:?}") };
@@ -605,8 +607,8 @@ async fn the_discord_door_shares_a_household_and_hands_over_what_belongs_to_matr
     assert_eq!(deliveries[0].mark, Mark::Translated);
     assert_eq!(writer.name, "Gast");
 
-    // --- der Hinweis zum leeren Kontingent, zugereicht von der Matrix-Tür ------------
-    // Der Tisch des Gastgebers steht bei Discord; dort liest er den Hinweis.
+    // --- the notice about the empty budget, handed over by the Matrix door -----------
+    // The host's table stands at Discord; there they read the notice.
     assert_eq!(config.host_door(), Door::Discord);
     let notice = HostNotice {
         text: "the budget is used up".to_owned(),
@@ -620,7 +622,7 @@ async fn the_discord_door_shares_a_household_and_hands_over_what_belongs_to_matr
     assert!(body["content"].as_str().unwrap().contains("the budget is used up"));
     assert!(body["content"].as_str().unwrap().contains("Profile: tea"));
 
-    // --- ein Zustand für beide Türen ------------------------------------------------
+    // --- one state for both doors ---------------------------------------------------
     let state: Value =
         serde_json::from_str(&std::fs::read_to_string(&state_path).unwrap()).unwrap();
     assert_eq!(state["last_seen"]["111"], 6002);
@@ -644,10 +646,10 @@ fn plain(dir: &std::path::Path, fake: &Fake) -> Profile<Fake> {
     }
 }
 
-/// Nemesus am 24.11.2026, nach dem ersten echten Lauf unter Linux: er hielt
-/// den Fisch an und suchte an seinem Discord-Tisch die Zeile, die es bis
-/// dahin nur in Matrix gab. „Bitte nachrüsten, dass die Zeile auch in Discord
-/// kommt".
+/// Nemesus on 24 November 2026, after the first real run under Linux: he
+/// stopped the fish and looked at his Discord table for the line that until
+/// then existed only in Matrix. In his words (translated): "Please retrofit it
+/// so that the line comes in Discord too".
 #[tokio::test(flavor = "multi_thread")]
 async fn the_fish_says_at_its_discord_tables_when_it_is_switched_on_and_off() {
     let discord = Discord::start().await;
@@ -660,7 +662,8 @@ async fn the_fish_says_at_its_discord_tables_when_it_is_switched_on_and_off() {
         run_with(http, vec![profile], false, commands, no_line(), Box::new(|_| {})).await
     });
 
-    // Sobald die Verbindung steht: eine Zeile je Tisch, in dessen Sprache.
+    // As soon as the connection is up: one line per table, in that table's
+    // language.
     let mut on = discord.lines_at_least(2).await;
     on.sort_by(|a, b| a.0.cmp(&b.0));
     assert_eq!(
@@ -668,15 +671,15 @@ async fn the_fish_says_at_its_discord_tables_when_it_is_switched_on_and_off() {
         [("111".to_owned(), Tongue::German, true), ("222".to_owned(), Tongue::English, true)]
     );
 
-    // Übersetzt wird wie zuvor, und die Zeile steht kein zweites Mal da.
+    // Translating goes on as before, and the line is not there a second time.
     discord.tell("MESSAGE_CREATE", message(6001, "111", user("100", "nemo", "Nemo"), "Guten Morgen"));
     let all = discord.sent_at_least(1).await;
     assert_eq!(all[0].2["content"], "TRANSLATED");
     assert_eq!(discord.lines().await.len(), 2);
 
-    // Angehalten, auf `stop` oder auf das Signal eines Servers: beides kommt
-    // als derselbe Befehl an. Wenn die Tür zu ist, stehen die Zeilen schon da;
-    // der Fisch sagt es, bevor er die Verbindung schließt.
+    // Stopped, on `stop` or on the signal of a server: both arrive as the same
+    // command. When the door is closed, the lines are already there; the fish
+    // says it before it closes the connection.
     to_door.send(Command::StopAll).unwrap();
     let ended = tokio::time::timeout(Duration::from_secs(10), door).await;
     assert_eq!(ended.expect("the door stops when told").unwrap(), Ok(()));
@@ -689,9 +692,9 @@ async fn the_fish_says_at_its_discord_tables_when_it_is_switched_on_and_off() {
     let _ = std::fs::remove_dir_all(&dir);
 }
 
-/// Dieselben Regeln wie an der Matrix-Tür: neu geladen ist nicht aus- und
-/// eingeschaltet; ein Profil, das kommt oder geht, sagt es an seinen eigenen
-/// Tischen und nur dort; und am Tisch eines anderen Fischs sagt dieser nichts.
+/// The same rules as at the Matrix door: reloaded is not switched off and on; a
+/// profile that comes or goes says so at its own tables and only there; and at
+/// the table of another fish this one says nothing.
 #[tokio::test(flavor = "multi_thread")]
 async fn a_reload_says_nothing_and_a_profile_speaks_at_its_own_tables_only() {
     let discord = Discord::start().await;
@@ -700,8 +703,8 @@ async fn a_reload_says_nothing_and_a_profile_speaks_at_its_own_tables_only() {
     let (to_door, commands) = unbounded_channel();
     let http = discord.http();
     let profile = plain(&dir, &fake);
-    // Die Tür sagt, wenn sich ändert, welche Profile sie bedient. Daran sieht
-    // der Test, dass ein Befehl angekommen ist, bevor er weitermacht.
+    // The door says, when it changes, which profiles it serves. From that the
+    // test sees that a command has arrived before it goes on.
     let changes = Arc::new(std::sync::atomic::AtomicUsize::new(0));
     let counted = changes.clone();
     let door = tokio::spawn(async move {
@@ -724,8 +727,9 @@ async fn a_reload_says_nothing_and_a_profile_speaks_at_its_own_tables_only() {
     };
     assert_eq!(discord.lines_at_least(2).await.len(), 2);
 
-    // Neu geladen, etwa nach einer Änderung in der Maske. Dass der neue Stand
-    // läuft, zeigt die Übersetzung danach; an den Tischen steht nichts Neues.
+    // Reloaded, for example after a change in the window. That the new state is
+    // running is shown by the translation after it; at the tables there is
+    // nothing new.
     to_door.send(Command::Restart(Box::new(plain(&dir, &fake)))).unwrap();
     changed(2).await;
     discord.tell("MESSAGE_CREATE", message(6001, "111", user("100", "nemo", "Nemo"), "Guten Morgen"));
@@ -733,8 +737,8 @@ async fn a_reload_says_nothing_and_a_profile_speaks_at_its_own_tables_only() {
     assert_eq!(all[0].2["content"], "TRANSLATED");
     assert_eq!(discord.lines().await.len(), 2, "got {:?}", discord.lines().await);
 
-    // Ein zweites Profil kommt im Lauf dazu: „ein" an seinem Tisch, in dessen
-    // Sprache. Am Tisch von Kim, die ihren eigenen Fisch mitbringt, nichts.
+    // A second profile joins during the run: "on" at its table, in that table's
+    // language. At the table of Kim, who brings her own fish, nothing.
     let others = Profile {
         name: Some("others".to_owned()),
         config: Config::parse(OTHERS).unwrap(),
@@ -748,14 +752,15 @@ async fn a_reload_says_nothing_and_a_profile_speaks_at_its_own_tables_only() {
     let lines = discord.lines_at_least(3).await;
     assert_eq!(lines[2], ("333".to_owned(), Tongue::Russian, true));
 
-    // Es geht wieder: „aus" an seinem Tisch. Das andere Profil läuft weiter
-    // und sagt nichts.
+    // It goes again: "off" at its table. The other profile runs on and says
+    // nothing.
     to_door.send(Command::Stop("others".to_owned())).unwrap();
     let lines = discord.lines_at_least(4).await;
     assert_eq!(lines[3], ("333".to_owned(), Tongue::Russian, false));
     assert!(!door.is_finished(), "the other profile is still served");
 
-    // Ein Profil, das schon fort ist, sagt beim Anhalten des Fischs nichts mehr.
+    // A profile that is already gone says nothing more when the fish is
+    // stopped.
     to_door.send(Command::StopAll).unwrap();
     let ended = tokio::time::timeout(Duration::from_secs(10), door).await;
     assert_eq!(ended.expect("the door stops when told").unwrap(), Ok(()));
@@ -769,12 +774,12 @@ async fn a_reload_says_nothing_and_a_profile_speaks_at_its_own_tables_only() {
     let _ = std::fs::remove_dir_all(&dir);
 }
 
-/// Ein Kanal, den der Bot nicht erreicht, hält den Fisch nicht auf: die
-/// anderen Tische lesen ihre Zeile, und er läuft und hält an wie sonst.
+/// A channel the bot does not reach does not hold up the fish: the other tables
+/// read their line, and it runs and stops as usual.
 #[tokio::test(flavor = "multi_thread")]
 async fn a_line_that_cannot_be_said_does_not_stop_the_fish() {
     let discord = Discord::start().await;
-    // Am zweiten Tisch nimmt Discord nichts an.
+    // At the second table Discord accepts nothing.
     Mock::given(method("POST"))
         .and(path("/api/v10/channels/222/messages"))
         .respond_with(
@@ -792,7 +797,7 @@ async fn a_line_that_cannot_be_said_does_not_stop_the_fish() {
         run_with(http, vec![profile], false, commands, no_line(), Box::new(|_| {})).await
     });
 
-    // Versucht wird es an beiden Tischen.
+    // It is tried at both tables.
     assert_eq!(discord.lines_at_least(2).await.len(), 2);
     discord.tell("MESSAGE_CREATE", message(6001, "111", user("100", "nemo", "Nemo"), "Guten Morgen"));
     assert_eq!(discord.sent_at_least(1).await[0].2["content"], "TRANSLATED");
@@ -804,32 +809,32 @@ async fn a_line_that_cannot_be_said_does_not_stop_the_fish() {
     let _ = std::fs::remove_dir_all(&dir);
 }
 
-/// Aus dem ersten echten Lauf eines gemischten Raums am 23.11.2026: im Profil
-/// stand die Kennung des Servers statt des Kanals, und davor war der Bot nicht
-/// auf dem Server. Die Ausgabe sagte nur „Unknown Channel", und erst beim
-/// ersten Satz. Jetzt sieht die Tür beim Start nach und sagt, was zu tun ist.
+/// From the first real run of a mixed room on 23 November 2026: the profile had
+/// the ID of the server instead of the channel, and before that the bot was not
+/// on the server. The output only said "Unknown Channel", and only at the first
+/// sentence. Now the door checks at the start and says what is to be done.
 #[tokio::test(flavor = "multi_thread")]
 async fn a_channel_the_bot_cannot_see_is_named_with_what_to_do() {
     let discord = Discord::start().await;
     let http = discord.http();
 
-    // Ein Textkanal auf einem Server, den der Bot sieht.
+    // A text channel on a server the bot sees.
     assert_eq!(look_at(&http, "111").await, Ok(()));
 
-    // Die Kennung eines Servers, oder ein Kanal auf einem Server ohne den Bot.
+    // The ID of a server, or a channel on a server without the bot.
     discord.refuses_channel("404", 404, 10003, "Unknown Channel").await;
     let why = look_at(&http, "404").await.unwrap_err();
     assert!(why.contains("knows no channel with this id"), "got {why}");
     assert!(why.contains("not the id of the server"), "got {why}");
     assert!(why.contains("bring the bot onto that server"), "got {why}");
 
-    // Ein privater Kanal, zu dem der Bot nicht gehört.
+    // A private channel the bot does not belong to.
     discord.refuses_channel("403", 403, 50001, "Missing Access").await;
     let why = look_at(&http, "403").await.unwrap_err();
     assert!(why.contains("may not see this channel"), "got {why}");
     assert!(why.contains("Add the bot to the channel"), "got {why}");
 
-    // Eine Direktnachricht ist kein Tisch.
+    // A direct message is not a table.
     Mock::given(method("GET"))
         .and(path("/api/v10/channels/777"))
         .respond_with(ResponseTemplate::new(200).set_body_json(json!({
@@ -842,11 +847,11 @@ async fn a_channel_the_bot_cannot_see_is_named_with_what_to_do() {
     let why = look_at(&http, "777").await.unwrap_err();
     assert!(why.contains("direct message"), "got {why}");
 
-    // Was keine Kennung ist, fragt Discord gar nicht erst.
+    // What is not an ID, Discord is not even asked about.
     assert_eq!(look_at(&http, "!room:example.org").await, Err("this is not a channel id".to_owned()));
     assert_eq!(look_at(&http, "0").await, Err("this is not a channel id".to_owned()));
 
-    // Ein anderer Fehler bleibt, wie Discord ihn nennt.
+    // Another error stays as Discord names it.
     discord.refuses_channel("500", 500, 0, "Internal Server Error").await;
     let why = look_at(&http, "500").await.unwrap_err();
     assert!(why.contains("Internal Server Error"), "got {why}");

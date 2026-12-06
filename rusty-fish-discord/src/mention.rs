@@ -1,41 +1,41 @@
-//! Die echte Discord-Erwähnung als Ansprache. Rein, ohne Netz.
+//! The real Discord mention as a way of addressing the AI. Pure, without
+//! network.
 //!
-//! Wer in Discord `@` tippt und den Bot aus der Liste wählt, schreibt im Text
-//! der Nachricht `<@ID>` (in alten Fassungen `<@!ID>`), mit der Benutzer-ID
-//! des Bots. Das geht mit jeder Tastatur, auch mit einer kyrillischen, und
-//! zählt deshalb wie der Rufname am Anfang (entschieden am 19.11.2026).
+//! Whoever types `@` in Discord and picks the bot from the list writes `<@ID>`
+//! in the text of the message (in old versions `<@!ID>`), with the user ID of
+//! the bot. That works with every keyboard, a Cyrillic one too, and therefore
+//! counts like the call name at the beginning (decided on 19 November 2026).
 //!
-//! Die Raum-Logik kennt keine Discord-Kürzel. Die Tür übersetzt die Erwähnung
-//! deshalb in das, was die Raum-Logik versteht: den Rufnamen am Anfang. So
-//! gelten Kontingent, Zustimmung und alles andere unverändert, und weder die
-//! KI noch die anderen Plätze bekommen das Kürzel zu sehen.
+//! The room logic knows no Discord codes. The door therefore translates the
+//! mention into what the room logic understands: the call name at the
+//! beginning. So budget, consent and everything else hold unchanged, and
+//! neither the AI nor the other seats get to see the code.
 
-/// Beginnt der Text mit der Erwähnung genau dieses Bots? Wenn ja, kommt der
-/// Rest dahinter zurück, die Frage.
+/// Does the text begin with the mention of exactly this bot? If so, the rest
+/// after it comes back, the question.
 ///
-/// Eine Erwähnung mitten im Satz, die Erwähnung eines anderen Benutzers oder
-/// einer Rolle (`<@&ID>`) und eine Erwähnung ohne Text dahinter sprechen
-/// nicht an.
+/// A mention in the middle of a sentence, the mention of another user or of a
+/// role (`<@&ID>`) and a mention without text after it do not address the bot.
 pub fn mention_question(text: &str, bot_id: u64) -> Option<&str> {
-    // Solange der Bot seine eigene ID nicht kennt, spricht ihn nichts an.
+    // As long as the bot does not know its own ID, nothing addresses it.
     if bot_id == 0 {
         return None;
     }
     let rest = text.trim_start().strip_prefix("<@")?;
     let rest = rest.strip_prefix('!').unwrap_or(rest);
-    // Die ID muss ganz stimmen, bis zur schließenden Klammer: `<@420>` ist
-    // nicht `<@42>`, und `<@&42>` ist eine Rolle.
+    // The ID must match completely, up to the closing bracket: `<@420>` is not
+    // `<@42>`, and `<@&42>` is a role.
     let rest = rest.strip_prefix(bot_id.to_string().as_str())?.strip_prefix('>')?;
-    // Nach dem Kürzel darf ein Komma oder Doppelpunkt stehen, wie nach dem
-    // Rufnamen. Nötig ist es nicht: das Kürzel endet von selbst.
+    // After the code there may be a comma or a colon, as after the call name.
+    // It is not needed: the code ends by itself.
     let question =
         rest.trim_start_matches(|c: char| c.is_whitespace() || c == ',' || c == ':').trim_end();
     if question.is_empty() { None } else { Some(question) }
 }
 
-/// Der Text, wie ihn die Raum-Logik bekommt: aus „<@ID> wie spät?" wird
-/// „Fish, wie spät?". Ohne Erwähnung am Anfang kommt nichts zurück, und der
-/// Text bleibt, wie er ist.
+/// The text as the room logic gets it: "<@ID> wie spät?" becomes "Fish, wie
+/// spät?". Without a mention at the beginning nothing comes back, and the text
+/// stays as it is.
 pub fn mention_as_call(text: &str, bot_id: u64, name: &str) -> Option<String> {
     let question = mention_question(text, bot_id)?;
     Some(format!("{}, {question}", name.trim()))

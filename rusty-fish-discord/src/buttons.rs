@@ -1,31 +1,31 @@
-//! Die Kennungen der Knöpfe, die der Fisch in Discord setzt. Rein, ohne Netz.
+//! The IDs of the buttons the fish sets in Discord. Pure, without network.
 //!
-//! Ein Klick kommt als Kennung des Knopfs zurück. Seit ein Fisch mehrere
-//! Profile bedient, muss ein Knopf sagen können, zu welchem er gehört.
+//! A click comes back as the ID of the button. Since one fish serves several
+//! profiles, a button must be able to say which one it belongs to.
 //!
-//! - Der Knopf unter der Bitte um Zustimmung braucht das nicht: er steht in
-//!   einem Kanal, und ein Kanal gehört zu genau einem Profil.
-//! - Die Knöpfe am Hinweis zum leeren Kontingent stehen in einer
-//!   Direktnachricht an den Gastgeber. Dort gibt es keinen Kanal eines Raums,
-//!   deshalb trägt die Kennung den Namen des Profils.
+//! - The button under the request for consent does not need that: it is in a
+//!   channel, and a channel belongs to exactly one profile.
+//! - The buttons on the notice about the empty budget are in a direct message
+//!   to the host. There is no channel of a room there, so the ID carries the
+//!   name of the profile.
 
-/// Der Knopf unter der Bitte um Zustimmung.
+/// The button under the request for consent.
 pub const CONSENT: &str = "rusty-fish-consent";
 
 const RAISE: &str = "rusty-fish-raise";
 const KEEP: &str = "rusty-fish-keep";
 
-/// Was der Gastgeber am Hinweis zum leeren Kontingent wählen kann.
+/// What the host can choose on the notice about the empty budget.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Budget {
-    /// Um einen Tagesbetrag erhöhen.
+    /// Raise by one daily amount.
     Raise,
-    /// Es dabei belassen.
+    /// Leave it at that.
     Keep,
 }
 
-/// Die Kennung eines Knopfs am Hinweis zum leeren Kontingent. Mit dem Namen
-/// des Profils, wenn es einen hat: `rusty-fish-raise:tea-time`.
+/// The ID of a button on the notice about the empty budget. With the name of
+/// the profile, if it has one: `rusty-fish-raise:tea-time`.
 pub fn budget_id(choice: Budget, profile: Option<&str>) -> String {
     let base = match choice {
         Budget::Raise => RAISE,
@@ -37,12 +37,11 @@ pub fn budget_id(choice: Budget, profile: Option<&str>) -> String {
     }
 }
 
-/// Liest die Kennung eines geklickten Knopfs: welche Wahl, und für welches
-/// Profil. `None`, wenn es keiner der beiden Knöpfe ist.
+/// Reads the ID of a clicked button: which choice, and for which profile.
+/// `None` if it is neither of the two buttons.
 ///
-/// Ohne Namen kommt der Knopf von einem Fisch, der mit einer einzelnen
-/// Einstellungsdatei lief, oder von einem Hinweis aus der Zeit vor dem
-/// 21.11.2026.
+/// Without a name the button comes from a fish that ran with a single settings
+/// file, or from a notice from the time before 21 November 2026.
 pub fn budget_of(custom_id: &str) -> Option<(Budget, Option<&str>)> {
     let (base, profile) = match custom_id.split_once(':') {
         Some((base, name)) if !name.is_empty() => (base, Some(name)),

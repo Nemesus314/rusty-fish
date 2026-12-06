@@ -1,6 +1,6 @@
-//! Tests der Teile der Tür, die ohne Verbindung zu Discord auskommen: die
-//! Erwähnung des Bots, die graue Zeile, die Länge einer Nachricht und die
-//! Namen, die ein Webhook tragen darf.
+//! Tests of the parts of the door that get by without a connection to Discord:
+//! the mention of the bot, the grey line, the length of a message and the names
+//! a webhook may bear.
 
 use rusty_fish_discord::mention::{mention_as_call, mention_question};
 use rusty_fish_discord::render::{
@@ -17,7 +17,7 @@ fn delivery(text: &str, mark: Mark) -> Delivery {
     Delivery { channel: "222".to_owned(), text: text.to_owned(), mark, from: Sender::Writer }
 }
 
-// --- die Knöpfe, seit ein Fisch mehrere Profile bedient ----------------------
+// --- the buttons, since one fish serves several profiles ---------------------
 
 #[test]
 fn a_budget_button_says_which_profile_it_belongs_to() {
@@ -28,10 +28,10 @@ fn a_budget_button_says_which_profile_it_belongs_to() {
     assert_ne!(raise, keep);
     assert_eq!(budget_of(&raise), Some((Budget::Raise, Some("tea-time"))));
     assert_eq!(budget_of(&keep), Some((Budget::Keep, Some("tea-time"))));
-    // Zwei Profile, zwei verschiedene Knöpfe: ein Klick erhöht nur eines.
+    // Two profiles, two different buttons: a click raises only one.
     assert_ne!(raise, budget_id(Budget::Raise, Some("probe")));
-    // Discord nimmt höchstens 100 Zeichen für die Kennung eines Knopfs, und ein
-    // Profilname hat höchstens 40.
+    // Discord takes at most 100 characters for the ID of a button, and a
+    // profile name has at most 40.
     assert!(budget_id(Budget::Raise, Some(&"n".repeat(40))).chars().count() <= 100);
 }
 
@@ -39,8 +39,8 @@ fn a_budget_button_says_which_profile_it_belongs_to() {
 fn a_button_without_a_profile_is_still_understood() {
     use rusty_fish_discord::buttons::{Budget, budget_id, budget_of};
 
-    // So heißt der Knopf bei einem Fisch mit einer einzelnen Einstellungsdatei
-    // und an Hinweisen von vor dem 21.11.2026.
+    // This is what the button is called with a fish with a single settings file
+    // and on notices from before 21 November 2026.
     assert_eq!(budget_id(Budget::Raise, None), "rusty-fish-raise");
     assert_eq!(budget_of("rusty-fish-raise"), Some((Budget::Raise, None)));
     assert_eq!(budget_of("rusty-fish-keep"), Some((Budget::Keep, None)));
@@ -56,17 +56,17 @@ fn what_is_no_budget_button_is_none() {
     assert_eq!(budget_of(""), None);
 }
 
-// --- die echte Erwähnung -----------------------------------------------------
+// --- the real mention --------------------------------------------------------
 
 #[test]
 fn a_mention_of_the_bot_at_the_start_is_a_question() {
     assert_eq!(mention_question("<@42> wie spät ist es?", 42), Some("wie spät ist es?"));
-    // Die alte Schreibweise mit Ausrufezeichen.
+    // The old spelling with an exclamation mark.
     assert_eq!(mention_question("<@!42> как дела?", 42), Some("как дела?"));
     assert_eq!(mention_question("   <@42>   hallo  ", 42), Some("hallo"));
     assert_eq!(mention_question("<@42>, hallo", 42), Some("hallo"));
     assert_eq!(mention_question("<@42>: hallo", 42), Some("hallo"));
-    // Das Kürzel endet von selbst; ein Leerzeichen danach ist nicht nötig.
+    // The code ends by itself; a space after it is not needed.
     assert_eq!(mention_question("<@42>hallo", 42), Some("hallo"));
 }
 
@@ -83,7 +83,7 @@ fn other_mentions_are_no_question() {
     assert_eq!(mention_question("<@42 hallo", 42), None, "not closed");
     assert_eq!(mention_question("hallo", 42), None);
     assert_eq!(mention_question("", 42), None);
-    // Solange der Bot seine eigene ID nicht kennt, spricht ihn nichts an.
+    // As long as the bot does not know its own ID, nothing addresses it.
     assert_eq!(mention_question("<@0> hallo", 0), None);
 }
 
@@ -96,12 +96,12 @@ fn the_room_gets_the_call_name_instead_of_the_discord_code() {
     assert_eq!(mention_as_call("<@!42>: как дела?", 42, "Fish").as_deref(), Some("Fish, как дела?"));
     assert_eq!(mention_as_call("hallo <@42>", 42, "Fish"), None);
     assert_eq!(mention_as_call("<@43> hallo", 42, "Fish"), None);
-    // Was dabei herauskommt, versteht die Ansprechregel des Kerns.
+    // What comes out of this, the core's rule for addressing understands.
     let handed = mention_as_call("<@42> hallo?", 42, "Fish").unwrap();
     assert_eq!(rusty_fish_core::addressed_any(&handed, &["Fish", "Фиш"]), Some("hallo?"));
 }
 
-// --- wie eine Zustellung aussieht ---------------------------------------------
+// --- what a delivery looks like -----------------------------------------------
 
 #[test]
 fn a_notice_is_shown_as_it_is() {
@@ -153,21 +153,21 @@ fn hook_names_are_ones_discord_accepts() {
     assert_eq!(hook_name(&"ä".repeat(200)).chars().count(), 80);
 }
 
-/// Entschieden von Nemesus am 23.11.2026: wer in einem Matrix-Raum schreibt,
-/// erscheint bei Discord mit der Tür hinter dem Namen.
+/// Decided by Nemesus on 23 November 2026: whoever writes in a Matrix room
+/// appears at Discord with the door after the name.
 #[test]
 fn a_writer_from_another_door_carries_that_door_behind_the_name() {
     assert_eq!(hook_name_from("Robin", Door::Matrix), "Robin (Matrix)");
     assert_eq!(hook_name_from("  ", Door::Matrix), "Guest (Matrix)");
-    // Ein langer Name wird gekürzt, nicht der Zusatz.
+    // A long name is shortened, not the addition.
     let long = hook_name_from(&"ä".repeat(200), Door::Matrix);
     assert_eq!(long.chars().count(), 80);
     assert!(long.ends_with(" (Matrix)"), "got {long}");
-    // Auch hier kein Wort, das Discord in Namen verbietet.
+    // Here too no word that Discord forbids in names.
     assert!(!hook_name_from("Discord Fan", Door::Matrix).to_lowercase().contains("discord"));
 }
 
-// --- die graue Zeile in drei Sprachen ----------------------------------------
+// --- the grey line in three languages ----------------------------------------
 
 #[test]
 fn a_translation_carries_no_note_in_any_language() {
@@ -209,7 +209,7 @@ fn any_other_reason_stays_as_the_service_gave_it() {
     assert_eq!(render_in(&out, Tongue::German), "Hallo\n-# nicht übersetzt: HTTP 429: quota");
     assert_eq!(render_in(&out, Tongue::Russian), "Hallo\n-# не переведено: HTTP 429: quota");
     assert_eq!(render_in(&out, Tongue::English), "Hallo\n-# not translated: HTTP 429: quota");
-    // Der Grund wird gekürzt, die Nachricht nie.
+    // The reason is shortened, the message never.
     let long = delivery("Hallo", Mark::Untranslated(Reason::Failed("x".repeat(500))));
     for tongue in ALL {
         let text = render_in(&long, tongue);

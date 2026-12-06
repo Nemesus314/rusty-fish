@@ -1,32 +1,31 @@
-//! Wie eine Zustellung in Discord aussieht. Rein, ohne Netz.
+//! What a delivery looks like in Discord. Pure, without network.
 //!
-//! Der Wortlaut der festen Texte steht in `rusty-fish-house`. Hier steht nur,
-//! was Discord eigen ist: die graue Zeile, die Länge einer Nachricht und
-//! welche Namen ein Webhook tragen darf.
+//! The wording of the fixed texts is in `rusty-fish-house`. Here is only what
+//! is peculiar to Discord: the grey line, the length of a message and which
+//! names a webhook may bear.
 
 use rusty_fish_house::config::Door;
 use rusty_fish_house::texts::untranslated_note;
 
-// Das Teilen eines langen Textes braucht jede Tür; es steht seit dem
-// 22.11.2026 im Haus und bleibt unter diesem Namen hier erreichbar.
+// Every door needs the splitting of a long text; since 22 November 2026 it is
+// in the house and stays reachable here under this name.
 pub use rusty_fish_house::texts::chunks;
 use rusty_fish_room::Delivery;
 use rusty_fish_room::tongue::Tongue;
 
-/// Discord nimmt höchstens 2000 Zeichen je Nachricht. Etwas Abstand, falls
-/// Discord anders zählt als wir.
+/// Discord takes at most 2000 characters per message. Some margin in case
+/// Discord counts differently from us.
 pub const MESSAGE_LIMIT: usize = 1900;
 
-/// Text einer Zustellung samt ehrlicher Kennzeichnung, auf Englisch. Die Tür
-/// nimmt [`render_in`], damit die Zeile in der Sprache des Tisches steht; das
-/// hier ist dessen englische Fassung, so wie sie bis zum 20.11.2026 an jedem
-/// Tisch stand.
+/// Text of a delivery together with its honest mark, in English. The door uses
+/// [`render_in`] so that the line is in the language of the table; this here is
+/// its English version, as it stood at every table until 20 November 2026.
 pub fn render(delivery: &Delivery) -> String {
     render_in(delivery, Tongue::English)
 }
 
-/// Text einer Zustellung samt ehrlicher Kennzeichnung, in der Sprache des
-/// Tisches, an dem sie erscheint. `-# ` ist in Discord eine kleine graue Zeile.
+/// Text of a delivery together with its honest mark, in the language of the
+/// table where it appears. `-# ` is a small grey line in Discord.
 pub fn render_in(delivery: &Delivery, tongue: Tongue) -> String {
     match untranslated_note(&delivery.mark, tongue) {
         None => delivery.text.clone(),
@@ -34,10 +33,10 @@ pub fn render_in(delivery: &Delivery, tongue: Tongue) -> String {
     }
 }
 
-/// Name, unter dem erscheint, was an einer anderen Tür geschrieben wurde: mit
-/// der Tür dahinter, etwa „Robin (Matrix)". So sieht man im Kanal, über
-/// welche Tür jemand schreibt (entschieden von Nemesus am 23.11.2026). Ein
-/// langer Name wird gekürzt, nicht der Zusatz.
+/// Name under which appears what was written at another door: with the door
+/// after it, for example "Robin (Matrix)". So one sees in the channel through
+/// which door someone writes (decided by Nemesus on 23 November 2026). A long
+/// name is shortened, not the addition.
 pub fn hook_name_from(name: &str, door: Door) -> String {
     let suffix = format!(" ({})", door.label());
     let room = HOOK_NAME_LIMIT.saturating_sub(suffix.chars().count());
@@ -45,16 +44,16 @@ pub fn hook_name_from(name: &str, door: Door) -> String {
     format!("{}{suffix}", short.trim_end())
 }
 
-/// So lang darf der Name eines Webhooks bei Discord sein.
+/// This is how long the name of a webhook may be at Discord.
 const HOOK_NAME_LIMIT: usize = 80;
 
-/// Name, unter dem eine Zustellung erscheint. Discord lehnt manche Namen ab.
+/// Name under which a delivery appears. Discord refuses some names.
 pub fn hook_name(name: &str) -> String {
     let mut out: String = name.trim().chars().take(HOOK_NAME_LIMIT).collect();
-    // Discord verbietet diese Wörter in Namen von Webhooks.
+    // Discord forbids these words in names of webhooks.
     for banned in ["discord", "clyde"] {
         while let Some(at) = out.to_ascii_lowercase().find(banned) {
-            // Der zweite Buchstabe wird ersetzt; beide Wörter sind reines ASCII.
+            // The second letter is replaced; both words are pure ASCII.
             out.replace_range(at + 1..at + 2, "-");
         }
     }
