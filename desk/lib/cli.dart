@@ -447,7 +447,7 @@ class FishLocation {
 /// Looks for the program `rusty-fish`.
 ///
 /// 1. The environment variable RUSTY_FISH_EXE, if set.
-/// 2. Next to the own exe: this is how the pair is shipped later.
+/// 2. Next to the own exe: this is how the pair is shipped (see `packaging/`).
 /// 3. From the own exe upwards for `target/debug`: the development case, in
 ///    which the user interface lies deep in the build folder of the repository.
 FishLocation locateFish({

@@ -75,7 +75,7 @@ fn a_profile_can_stand_at_the_matrix_door() {
     assert_eq!(c.room_index("!deutsch:example.org"), Some(0));
     // Both tables are served: the host's own and the invited person's.
     assert!(c.serves("!deutsch:example.org") && c.serves("!russisch:example.org"));
-    // Who may be asked depends on the same rules as at Discord.
+    // Who may ask the AI depends on the same rules as at Discord.
     assert!(c.may_ask("@nemo:example.org", "!deutsch:example.org"));
     assert!(c.may_ask("@robin:example.org", "!russisch:example.org"));
     assert!(!c.may_ask("@stranger:example.org", "!russisch:example.org"));

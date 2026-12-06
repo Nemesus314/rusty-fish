@@ -152,7 +152,7 @@ pub struct Written {
     pub lang: String,
     pub gender: Option<Gender>,
     /// The person whose table this is: their key in [`Config::people`].
-    /// Whoever is entered with a bare Discord ID does not have to be under
+    /// Whoever is entered with a bare Discord or Matrix ID does not have to be under
     /// `[[person]]` for that.
     pub owner: Option<String>,
     /// The owner as written in the profile: their name or their ID.
@@ -661,7 +661,7 @@ impl Config {
     }
 
     /// Whose table is this channel? The key of the person in
-    /// [`Config::people`]: their Discord ID, otherwise their name.
+    /// [`Config::people`]: their Discord or Matrix ID, otherwise their name.
     pub fn owner_of(&self, channel: &str) -> Option<&str> {
         self.written.get(channel).and_then(|w| w.owner.as_deref())
     }

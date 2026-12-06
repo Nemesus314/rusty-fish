@@ -4,7 +4,7 @@
 //! inside. It needs no open port and no server; an ordinary PC is enough, as
 //! long as it is running.
 //!
-//! Named limits of this first version:
+//! Named limits of this door:
 //! - Edited and deleted messages, reactions and reply references are not
 //!   mirrored.
 //! - Stickers and embeds without text do not arrive at the other seat.
@@ -1065,8 +1065,9 @@ where
 /// [`LEAVE_WITHIN`]; what has not arrived by then stays unsaid and is in the
 /// program output. What is still written within this time limit it still
 /// translates, even if the line is already there. If the bot does not see a
-/// channel, the line fails there like everything else, and the fish runs on. So
-/// far this has run only against the simulated Discord of the tests.
+/// channel, the line fails there like everything else, and the fish runs on.
+/// The tests use a simulated Discord; the lines were also seen at the real
+/// Discord on 24 November 2026 (see GUIDE.md).
 async fn announce<M>(http: &Arc<Http>, profiles: &[Arc<Served<M>>], on: bool)
 where
     M: Model + Send + Sync + 'static,

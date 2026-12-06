@@ -1,7 +1,7 @@
 // Light or dark.
 //
 // Noted by Nemesus on 21 November 2026: a switch between dark and light.
-// Without a choice the window follows what is set in Windows. Whoever switches
+// Without a choice the window follows what is set in the system. Whoever switches
 // finds their choice again at the next opening.
 //
 // The choice belongs to the window, not to the fish: it is in a small file of
@@ -23,7 +23,7 @@ class ThemeChoice extends ValueNotifier<ThemeMode> {
   final void Function(ThemeMode mode)? remember;
 
   /// Switches, starting from what is shown right now. That way the first click
-  /// does something visible even when the window still follows Windows.
+  /// does something visible even when the window still follows the system.
   void toggle(Brightness shown) {
     value = shown == Brightness.dark ? ThemeMode.light : ThemeMode.dark;
     remember?.call(value);
@@ -74,7 +74,7 @@ String? deskSettingsPath({
 }
 
 /// Reads the remembered choice. If the file is missing or cannot be read, the
-/// window follows Windows: no start fails because of a colour.
+/// window follows the system: no start fails because of a colour.
 ThemeMode readThemeMode(String path) {
   try {
     final json = jsonDecode(File(path).readAsStringSync());

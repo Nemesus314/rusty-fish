@@ -1,5 +1,5 @@
 // The overview: one card per profile. It shows which chat a profile goes into
-// and who it is meant for, and lets it be started and stopped.
+// and who it is meant for. One switch for all profiles starts and stops the fish.
 
 import 'dart:async';
 import 'dart:ui' show AppExitResponse;

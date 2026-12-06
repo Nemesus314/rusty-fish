@@ -33,7 +33,7 @@ void main(List<String> args) {
     windows: Platform.isWindows,
   );
   final exe = location.found;
-  // Light or dark: what was chosen last time, otherwise as Windows has it.
+  // Light or dark: what was chosen last time, otherwise as the system has it.
   final settings = deskSettingsPath(
     environment: Platform.environment,
     windows: Platform.isWindows,

@@ -110,7 +110,9 @@ pub struct Request<'a> {
     /// of address. Measured on 19 November 2026: the request for consent
     /// arrived in Russian with "вы". Nemesus on the same day (translated from
     /// German): "Change to du". For sentences that people write to each other
-    /// this stays off: there the form of address follows the original.
+    /// this stays off: there the form of address follows the original. For the
+    /// languages with levels the polite level wins, unless the host has entered
+    /// how the reader is addressed.
     pub informal: bool,
     /// How the person who reads the translation is addressed, if the host has
     /// entered it for them. Without that information the form of address
@@ -129,8 +131,9 @@ pub struct Prompt {
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Reply {
     pub text: String,
-    /// Usage, if the provider reports it. It will be counted at this point
-    /// later, because every call comes past here, the failed one too.
+    /// Usage, if the provider reports it. It is counted in the budget
+    /// (`Metered` in the room crate), because every call comes past there, the
+    /// failed one too.
     pub tokens: Option<u64>,
 }
 

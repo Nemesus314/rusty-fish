@@ -423,13 +423,8 @@ class Language {
 /// name.
 typedef LanguageHit = ({String name, String? via});
 
-/// The languages that match what was typed. First those whose name begins that
-/// way, then those with another name that begins that way ("Deutsch" leads to
-/// German), last those in whose name a word begins that way.
-///
-/// If exactly one name of the list is already there, there is nothing to
-/// suggest. What is shown under a language field when it holds a word that is
-/// not exactly a name of the list. `null` if everything is on the list or the
+/// What is shown under a language field when it holds a word that is not
+/// exactly a name of the list. `null` if everything is on the list or the
 /// program names no list (older version): then there is nothing to say.
 ///
 /// Nemesus on 26 November 2026 (translated from German), after he had added a
@@ -461,6 +456,12 @@ String? languageHint(List<Language> all, String text, {bool many = false}) {
   return notes.isEmpty ? null : notes.join(' ');
 }
 
+/// The languages that match what was typed. First those whose name begins that
+/// way, then those with another name that begins that way ("Deutsch" leads to
+/// German), last those in whose name a word begins that way.
+///
+/// If exactly one name of the list is already there, there is nothing to
+/// suggest.
 List<LanguageHit> suggestLanguages(List<Language> all, String typed) {
   final exact = typed.trim();
   final start = exact.toLowerCase();

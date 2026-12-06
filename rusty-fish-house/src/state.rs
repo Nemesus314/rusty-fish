@@ -1,4 +1,4 @@
-//! What the door must know across restarts: who has consented and up to
+//! What the household must know across restarts: who has consented and up to
 //! where each channel is already processed. A small JSON file.
 //!
 //! No message texts: the fish saves no conversation.

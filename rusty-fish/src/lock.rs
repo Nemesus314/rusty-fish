@@ -12,9 +12,9 @@
 //! a file next to it; that file is believed only while the lock is really
 //! taken.
 //!
-//! Named limit: as long as there is only one bot entry (`discord`), at most
-//! one profile runs at a time. Several profiles side by side need either a
-//! bot of their own each or one fish that serves several profiles.
+//! Named limit: for one bot entry (`discord`), at most one fish runs at a
+//! time. Several profiles side by side need either a bot of their own each
+//! or one fish that serves several profiles.
 
 use serde_json::json;
 use std::fs::{File, OpenOptions, TryLockError};

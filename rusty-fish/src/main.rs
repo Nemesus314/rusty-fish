@@ -627,7 +627,7 @@ async fn run(command: Command) -> Result<(), String> {
             // it.
             let folder = folder();
             // Check everything first, then connect: if something is missing, the
-            // fish fails before it shows itself to Discord.
+            // fish fails before it shows itself anywhere.
             let mut first = Vec::new();
             // Which profiles this fish serves from the start, by name.
             let mut profile = profile;

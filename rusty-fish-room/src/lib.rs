@@ -7,7 +7,7 @@
 //!
 //! This layer knows nothing of Discord or Matrix. The doors stay thin: they
 //! hand messages in and deliver what comes out here. That is why the same logic
-//! will later carry the Matrix door too.
+//! carries the Matrix door too.
 //!
 //! Two rules are fixed here:
 //!

@@ -27,7 +27,7 @@
 //!   or one with an earlier time (the clocks of two servers never run quite
 //!   alike), the door counts on instead of swallowing one.
 //!
-//! Named limits of this first version:
+//! Named limits of this door:
 //! - Edited and deleted messages are not mirrored, nor are pictures, files and
 //!   voice messages. Other people's reactions stay where they are.
 //! - What is caught up is what the server hands over at the next connect: at

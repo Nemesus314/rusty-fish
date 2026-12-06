@@ -84,7 +84,7 @@ pub struct DocSeat {
     #[serde(default)]
     pub gender: Option<String>,
     /// The person whose table this is: their name, as under `people`, or their
-    /// ID at the door of the profile. `null` if the table belongs to nobody.
+    /// ID at a door of the profile. `null` if the table belongs to nobody.
     #[serde(default)]
     pub owner: Option<String>,
     /// Does this fish write to this table? Computed, not set: it is only in
