@@ -1,43 +1,43 @@
-//! Wie eine Zustellung in Matrix aussieht. Rein, ohne Netz.
+//! What a delivery looks like in Matrix. Pure, without network.
 //!
-//! Der Wortlaut der festen Texte steht in `rusty-fish-house`. Hier steht nur,
-//! was Matrix eigen ist.
+//! The wording of the fixed texts is in `rusty-fish-house`. Here is only what
+//! is particular to Matrix.
 //!
-//! - Bei Matrix kann der Fisch nicht unter fremdem Namen schreiben; so etwas
-//!   wie die Webhooks von Discord gibt es dort nicht. Jede Zustellung ist eine
-//!   Nachricht des Fischs, und der Name des Schreibenden steht davor.
-//! - Eine Nachricht hat zwei Fassungen: reinen Text und HTML. Die Programme
-//!   zeigen das HTML, wenn sie es können.
-//! - Der Fisch sendet als „Notiz" (`m.notice`). Matrix kennt kein Kennzeichen
-//!   für Bots am Konto; die Regel dort heißt: Bots senden Notizen und
-//!   antworten nie auf eine. Daran erkennt ein zweiter Fisch im selben Raum,
-//!   was er zu überlesen hat.
+//! - In Matrix the fish cannot write under someone else's name; there is
+//!   nothing there like the webhooks of Discord. Every delivery is a message
+//!   of the fish, and the name of the writer is in front of it.
+//! - A message has two forms: plain text and HTML. The apps show the HTML when
+//!   they can.
+//! - The fish sends as a "notice" (`m.notice`). Matrix knows no mark for bots
+//!   on the account; the rule there is: bots send notices and never answer
+//!   one. That is how a second fish in the same room recognises what it has to
+//!   pass over.
 
 use rusty_fish_house::texts::{chunks, untranslated_note};
 use rusty_fish_room::Delivery;
 use rusty_fish_room::tongue::Tongue;
 
-/// So viele Zeichen Text je Nachricht. Matrix nimmt ein Ereignis bis 65536
-/// Bytes an, und der Text steht zweimal darin, als reiner Text und als HTML.
+/// This many characters of text per message. Matrix accepts an event of up to
+/// 65536 bytes, and the text is in it twice, as plain text and as HTML.
 pub const MESSAGE_LIMIT: usize = 4000;
 
-/// Eine Nachricht, wie sie hinausgeht: reiner Text und dasselbe als HTML.
+/// A message as it goes out: plain text and the same as HTML.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Rendered {
     pub body: String,
     pub html: String,
 }
 
-/// Eine Zustellung als eine oder, wenn sie sehr lang ist, mehrere Nachrichten.
-/// Vor jeder steht der Name dessen, von dem sie stammt; die ehrliche
-/// Kennzeichnung einer unübersetzten Zustellung steht unter der letzten, in
-/// der Sprache des Tisches, an dem sie erscheint.
+/// A delivery as one message or, when it is very long, several. In front of
+/// each is the name of the one it comes from; the honest marking of an
+/// untranslated delivery is under the last one, in the language of the table
+/// where it appears.
 pub fn render_in(delivery: &Delivery, tongue: Tongue, name: &str) -> Vec<Rendered> {
     let name = shown_name(name);
     let note = untranslated_note(&delivery.mark, tongue);
     let mut parts = chunks(&delivery.text, MESSAGE_LIMIT);
-    // Auch ein leerer Text ist eine Zustellung, etwa wenn nur die
-    // Kennzeichnung etwas sagt.
+    // Even an empty text is a delivery, for instance when only the marking
+    // says something.
     if parts.is_empty() {
         parts.push(String::new());
     }
@@ -57,23 +57,23 @@ pub fn render_in(delivery: &Delivery, tongue: Tongue, name: &str) -> Vec<Rendere
         .collect()
 }
 
-/// Ein fester Text des Fischs, etwa die Bitte um Zustimmung: derselbe Text in
-/// beiden Fassungen.
+/// A fixed text of the fish, for instance the request for consent: the same
+/// text in both forms.
 pub fn plain(text: &str) -> Rendered {
     Rendered { body: text.to_owned(), html: escape(text) }
 }
 
-/// Der Name, wie er vor einer Zustellung stehen darf: in einer Zeile und
-/// nicht beliebig lang. Ein Anzeigename ist frei gewählt; ein Zeilenumbruch
-/// darin würde die Zeile zerreißen. Ein leerer wird zu „Guest".
+/// The name as it may stand in front of a delivery: on one line and not
+/// arbitrarily long. A display name is freely chosen; a line break in it would
+/// tear the line apart. An empty one becomes "Guest".
 pub fn shown_name(name: &str) -> String {
     let one_line = name.split_whitespace().collect::<Vec<_>>().join(" ");
     if one_line.is_empty() { "Guest".to_owned() } else { one_line.chars().take(80).collect() }
 }
 
-/// Text als HTML: die Zeichen, die in HTML etwas bedeuten, werden maskiert,
-/// und ein Zeilenende wird ein Umbruch. So kann kein Text eines Menschen als
-/// Auszeichnung gelesen werden.
+/// Text as HTML: the characters that mean something in HTML are escaped, and a
+/// line end becomes a break. That way no text of a person can be read as
+/// markup.
 pub fn escape(text: &str) -> String {
     let mut out = String::with_capacity(text.len());
     for c in text.chars() {
@@ -90,14 +90,14 @@ pub fn escape(text: &str) -> String {
     out
 }
 
-/// Der Text einer Antwort ohne das vorangestellte Zitat.
+/// The text of a reply without the quote put in front of it.
 ///
-/// Ältere Programme stellen einer Antwort den Satz voran, auf den sie
-/// antwortet, jede Zeile mit `> ` davor, dann eine Leerzeile. Das ist ein
-/// Satz eines anderen Menschen und würde sonst als Wort des Antwortenden
-/// übersetzt. Neuere Programme senden das Zitat nicht mehr; dann bleibt der
-/// Text, wie er ist. Nur aufzurufen, wenn die Nachricht eine Antwort ist: ein
-/// Mensch kann auch selbst mit `> ` beginnen.
+/// Older apps put the sentence a reply answers in front of it, every line with
+/// `> ` before it, then an empty line. That is a sentence of another person
+/// and would otherwise be translated as the words of the one replying. Newer
+/// apps no longer send the quote; then the text stays as it is. To be called
+/// only when the message is a reply: a person can also begin with `> `
+/// themselves.
 pub fn without_quote(body: &str) -> &str {
     let mut rest = body;
     let mut quoted = false;
@@ -107,12 +107,13 @@ pub fn without_quote(body: &str) -> &str {
             quoted = true;
             rest = &rest[line_end + 1..];
         } else if quoted && line.trim().is_empty() {
-            // Die Leerzeile hinter dem Zitat gehört noch dazu.
+            // The empty line after the quote still belongs to it.
             return &rest[line_end + 1..];
         } else {
             break;
         }
     }
-    // Ein Zitat ohne Leerzeile und Text dahinter war keines: nichts abschneiden.
+    // A quote without an empty line and text after it was not one: cut nothing
+    // off.
     body
 }

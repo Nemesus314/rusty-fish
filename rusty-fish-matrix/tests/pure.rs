@@ -1,6 +1,7 @@
-//! Tests der Teile der Tür, die ohne Verbindung zu Matrix auskommen: wie eine
-//! Zustellung aussieht, die Erwähnung des Fischs, die Zeichen, die bei Matrix
-//! die Knöpfe ersetzen, und der Zugang, wie er in der Schlüsselablage liegt.
+//! Tests of the parts of the door that get by without a connection to Matrix:
+//! what a delivery looks like, the mention of the fish, the signs that take
+//! the place of the buttons in Matrix, and the access as it lies in the
+//! credential store.
 
 use rusty_fish_house::config::Door;
 use rusty_fish_house::texts::{consent_text_at, invitation_at};
@@ -25,7 +26,7 @@ fn delivery(text: &str, mark: Mark) -> Delivery {
     }
 }
 
-// --- wie eine Zustellung aussieht ----------------------------------------------
+// --- what a delivery looks like ----------------------------------------------
 
 #[test]
 fn a_delivery_carries_the_name_of_who_wrote_it() {
@@ -46,10 +47,10 @@ fn an_untranslated_delivery_says_so_in_the_language_of_its_table() {
     let ru = &render_in(&d, Tongue::Russian, "Robin")[0];
     assert!(ru.body.contains("\n(не переведено: "), "got {}", ru.body);
 
-    // Das verbrauchte Kontingent hat seinen festen Wortlaut.
+    // The used-up budget has its fixed wording.
     let used = delivery("Hallo", Mark::Untranslated(Reason::Failed(BUDGET_USED_UP.to_owned())));
     assert!(render_in(&used, Tongue::German, "Robin")[0].body.contains("Kontingent"));
-    // Was keine Kennzeichnung braucht, bekommt keine.
+    // What needs no marking gets none.
     for mark in [Mark::Translated, Mark::Original, Mark::Notice] {
         let parts = render_in(&delivery("Hallo", mark), Tongue::German, "Robin");
         assert_eq!(parts[0].body, "Robin: Hallo");
@@ -65,7 +66,7 @@ fn nothing_a_person_wrote_can_act_as_markup() {
         "<strong>&lt;i&gt;Robin&lt;/i&gt;</strong>: &lt;b&gt;laut&lt;/b&gt; &amp; \
          &quot;leise&quot;<br>zweite Zeile"
     );
-    // Der reine Text bleibt, wie er geschrieben wurde.
+    // The plain text stays as it was written.
     assert_eq!(part.body, "<i>Robin</i>: <b>laut</b> & \"leise\"\nzweite Zeile");
     assert_eq!(escape("a\r\nb"), "a<br>b");
 }
@@ -80,14 +81,14 @@ fn a_very_long_delivery_is_split_and_loses_nothing() {
     for (n, part) in parts.iter().enumerate() {
         let text = part.body.strip_prefix("Robin: ").expect("every part names the writer");
         let last = n == parts.len() - 1;
-        // Die Kennzeichnung steht einmal, unter dem letzten Stück.
+        // The marking appears once, under the last piece.
         assert_eq!(text.contains("(not translated"), last);
         let text = text.split("\n(not translated").next().unwrap();
         assert!(text.chars().count() <= MESSAGE_LIMIT);
         together.push_str(text);
     }
     assert_eq!(together, long);
-    // Ein Ereignis von Matrix fasst 65536 Bytes, und der Text steht zweimal darin.
+    // A Matrix event holds 65536 bytes, and the text is in it twice.
     for part in &parts {
         assert!(part.body.len() + part.html.len() < 60_000);
     }
@@ -109,7 +110,7 @@ fn the_fixed_texts_fit_into_one_message() {
         assert!(consent.chars().count() < MESSAGE_LIMIT);
         let invited = invitation_at(Door::Matrix, tongue, Some(&"z".repeat(5000)));
         assert!(invited.chars().count() < MESSAGE_LIMIT);
-        // Ein fester Text geht in beiden Fassungen gleich hinaus.
+        // A fixed text goes out the same in both forms.
         assert_eq!(plain(&consent).body, consent);
     }
 }
@@ -118,15 +119,15 @@ fn the_fixed_texts_fit_into_one_message() {
 fn a_reply_loses_the_quote_an_older_app_puts_before_it() {
     let reply = "> <@robin:example.org> Wie geht es dir?\n> zweite Zeile\n\nGut, danke!";
     assert_eq!(without_quote(reply), "Gut, danke!");
-    // Ein neueres Programm sendet kein Zitat: der Text bleibt.
+    // A newer app sends no quote: the text stays.
     assert_eq!(without_quote("Gut, danke!"), "Gut, danke!");
-    // Ein Zitat ohne Antwort dahinter wird nicht zu einer leeren Nachricht.
+    // A quote with no reply after it does not become an empty message.
     assert_eq!(without_quote("> nur ein Zitat"), "> nur ein Zitat");
     assert_eq!(without_quote("> Zitat\nohne Leerzeile"), "> Zitat\nohne Leerzeile");
     assert_eq!(without_quote("> Zitat\n\nerste\n\n> eigenes Zitat"), "erste\n\n> eigenes Zitat");
 }
 
-// --- die Erwähnung -------------------------------------------------------------
+// --- the mention -------------------------------------------------------------
 
 const OWN: [&str; 3] = ["Rusty Fish", "fish", "@fish:example.org"];
 
@@ -141,26 +142,26 @@ fn a_mention_of_the_fish_at_the_start_is_a_question() {
 
 #[test]
 fn the_full_id_counts_even_without_the_mention_field() {
-    // Ältere Programme setzen das Feld nicht; die ganze Kennung meint niemand sonst.
+    // Older apps do not set the field; the whole ID means nobody else.
     assert_eq!(mention_question("@fish:example.org wie spät?", false, &OWN), Some("wie spät?"));
-    // Ein bloßer Name ohne das Feld ist ein gewöhnlicher Satzanfang.
+    // A bare name without the field is an ordinary start of a sentence.
     assert_eq!(mention_question("Rusty Fish: wie spät?", false, &OWN), None);
     assert_eq!(mention_question("fish schmeckt gut", false, &OWN), None);
 }
 
 #[test]
 fn what_is_no_mention_at_the_start_does_not_call() {
-    // Mitten im Satz.
+    // In the middle of a sentence.
     assert_eq!(mention_question("Frag doch Rusty Fish, wie spät es ist", true, &OWN), None);
-    // Ohne Text dahinter.
+    // With no text after it.
     assert_eq!(mention_question("Rusty Fish", true, &OWN), None);
     assert_eq!(mention_question("Rusty Fish:  ", true, &OWN), None);
-    // Der Name muss zu Ende sein.
+    // The name must have ended.
     assert_eq!(mention_question("fishing ist schön", true, &OWN), None);
-    // Eine andere Kennung.
+    // Another ID.
     assert_eq!(mention_question("@fish:other.example wie spät?", false, &OWN), None);
     assert_eq!(mention_question("@fisher:example.org wie spät?", true, &["@fish:example.org"]), None);
-    // Ohne Namen spricht nichts an.
+    // Without names nothing addresses the fish.
     assert_eq!(mention_question("Rusty Fish: wie spät?", true, &[]), None);
     assert_eq!(mention_question("irgendwas", true, &["", "  "]), None);
 }
@@ -171,13 +172,13 @@ fn a_mention_becomes_the_call_name_the_room_understands() {
         mention_as_call("Rusty Fish: wie spät ist es?", true, &OWN, "Fish"),
         Some("Fish, wie spät ist es?".to_owned())
     );
-    // Die Kennung des Fischs erreicht weder die KI noch die anderen Plätze.
+    // The fish's ID reaches neither the AI nor the other seats.
     let called = mention_as_call("@fish:example.org wie spät?", true, &OWN, " Фиш ").unwrap();
     assert_eq!(called, "Фиш, wie spät?");
     assert_eq!(mention_as_call("ganz normaler Satz", true, &OWN, "Fish"), None);
 }
 
-// --- die Zeichen statt der Knöpfe -----------------------------------------------
+// --- the signs instead of the buttons ----------------------------------------
 
 fn consent() -> Ask {
     Ask::Consent { service: "ai.example".to_owned() }
@@ -197,10 +198,10 @@ fn a_request_survives_the_trip_through_its_own_message() {
         let content = notice("text", "text", Some(&ask));
         assert_eq!(Ask::from_content(&content), Some(ask));
     }
-    // Eine gewöhnliche Zustellung fragt nichts.
+    // An ordinary delivery asks nothing.
     assert_eq!(Ask::from_content(&notice("text", "text", None)), None);
     assert_eq!(Ask::from_content(&json!({ "body": "hi" })), None);
-    // Ein Feld, das sich nicht lesen lässt, fragt auch nichts.
+    // A field that cannot be read asks nothing either.
     assert_eq!(Ask::from_content(&json!({ FIELD: { "ask": "something-else" } })), None);
     assert_eq!(Ask::from_content(&json!({ FIELD: { "ask": "budget" } })), None);
     assert_eq!(Ask::from_content(&json!({ FIELD: "consent" })), None);
@@ -215,14 +216,15 @@ fn the_sign_under_the_request_is_the_ok_the_request_speaks_of() {
     }
     assert!(consent().agrees("OK", "ai.example"));
     assert!(consent().agrees(" OK ", "ai.example"));
-    // Ein anderes Zeichen unter der Bitte ist keine Zustimmung.
+    // Another sign under the request is not consent.
     assert!(!consent().agrees("👍", "ai.example"));
     assert!(!consent().agrees("ok", "ai.example"));
 }
 
 #[test]
 fn consent_under_an_old_request_does_not_cover_a_new_service() {
-    // Die Bitte nannte ai.example; inzwischen übersetzt ein anderer Dienst.
+    // The request named ai.example; in the meantime another service
+    // translates.
     assert!(!consent().agrees("OK", "other.example"));
 }
 
@@ -233,7 +235,7 @@ fn the_budget_notice_carries_both_answers_and_its_profile() {
     assert_eq!(ask.budget_choice("Raise by 100,000"), Some(Budget::Raise));
     assert_eq!(ask.budget_choice("Leave it"), Some(Budget::Keep));
     assert_eq!(ask.budget_choice("OK"), None);
-    // Die Zeichen der einen Frage beantworten die andere nicht.
+    // The signs of the one question do not answer the other.
     assert!(!ask.agrees("OK", "ai.example"));
     assert_eq!(consent().budget_choice("Raise by 100,000"), None);
 }
@@ -241,7 +243,7 @@ fn the_budget_notice_carries_both_answers_and_its_profile() {
 #[test]
 fn the_fish_sends_notices_that_mention_nobody() {
     let content = notice("Robin: hi", "<strong>Robin</strong>: hi", None);
-    // Eine Notiz: daran erkennt ein anderer Fisch, was er zu überlesen hat.
+    // A notice: that is how another fish recognises what it has to pass over.
     assert_eq!(content["msgtype"], "m.notice");
     assert_eq!(content["body"], "Robin: hi");
     assert_eq!(content["format"], "org.matrix.custom.html");
@@ -259,9 +261,9 @@ fn a_sign_points_at_its_message() {
     );
 }
 
-// --- der Zugang ------------------------------------------------------------------
+// --- the access --------------------------------------------------------------
 
-/// Ein erfundener Zugang. Kein echter Schlüssel.
+/// An invented access. Not a real key.
 const SECRET: &str = r#"{"h":"https://matrix.example.org/","u":"@fish:example.org","d":"DEVICEID","t":"not-a-real-token","p":"not-a-real-passphrase"}"#;
 
 #[test]
@@ -271,7 +273,7 @@ fn the_access_survives_the_trip_through_the_credential_store() {
     assert_eq!(access.homeserver(), "https://matrix.example.org/");
     let again = Access::parse(&access.to_secret()).unwrap();
     assert_eq!(again.to_secret(), access.to_secret());
-    // Ein Zeilenende vom Einlesen stört nicht.
+    // A line end from reading it in does no harm.
     assert!(Access::parse(&format!("{SECRET}\r\n")).is_ok());
 }
 
@@ -294,9 +296,9 @@ fn a_damaged_access_is_refused_without_quoting_it() {
 
 #[test]
 fn the_access_fits_into_the_credential_store_of_windows() {
-    // Die Ablage von Windows fasst 2560 Bytes je Eintrag, in UTF-16 also 1280
-    // Zeichen. Ein Zugangsschlüssel ist je nach Server bis zu einigen hundert
-    // Zeichen lang.
+    // The credential store of Windows holds 2560 bytes per entry, so 1280
+    // characters in UTF-16. An access token is up to a few hundred characters
+    // long, depending on the server.
     let long = SECRET.replace("not-a-real-token", &"t".repeat(600)).replace(
         "not-a-real-passphrase",
         &"p".repeat(64),

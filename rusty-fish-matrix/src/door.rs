@@ -1,63 +1,61 @@
-//! Der Anschluss an Matrix.
+//! The connection to Matrix.
 //!
-//! Der Fisch meldet sich als gewöhnliches Konto an und wählt sich von innen
-//! bei seinem Server ein, wie bei Discord: kein offener Port, kein eigener
-//! Server, ein gewöhnlicher PC genügt, solange er läuft. Ein Tisch ist ein
-//! Matrix-Raum, in den der Gastgeber das Konto des Fischs eingeladen hat.
+//! The fish logs in as an ordinary account and dials in to its server from the
+//! inside, as with Discord: no open port, no server of its own, an ordinary PC
+//! is enough as long as it runs. A table is a Matrix room into which the host
+//! has invited the fish's account.
 //!
-//! Was nach einer Nachricht zu geschehen hat, entscheidet der Haushalt
-//! (`rusty-fish-house`), derselbe wie an der Discord-Tür. Diese Tür reicht
-//! herein, was ankam, setzt ab, was er entschieden hat, und lässt danach
-//! speichern. Keine Regel steht hier ein zweites Mal.
+//! What has to happen after a message is decided by the household
+//! (`rusty-fish-house`), the same one as at the Discord door. This door hands
+//! in what arrived, posts what the household decided, and has it saved
+//! afterwards. No rule is written here a second time.
 //!
-//! Was bei Matrix anders ist als bei Discord:
-//! - Der Fisch kann nicht unter fremdem Namen schreiben. Eine Zustellung ist
-//!   seine Nachricht, und der Name des Schreibenden steht davor (`render`).
-//! - Es gibt keine Knöpfe. Unter der Bitte um Zustimmung und unter dem
-//!   Hinweis zum leeren Kontingent stehen Zeichen, die man antippt (`signs`).
-//! - Es gibt kein Kennzeichen für Bots am Konto. Der Fisch sendet als
-//!   „Notiz" und überliest alle Notizen und alles Eigene; so überliest er
-//!   auch jeden anderen Fisch und jeden Bot, der sich an die Regel hält.
-//! - Ein Raum kann Ende zu Ende verschlüsselt sein. Dann ist der Fisch ein
-//!   Mitglied mit eigenen Geräteschlüsseln (`session`) und liest mit wie
-//!   jedes Mitglied. Die Verschlüsselung reicht bis zu ihm: was er übersetzen
-//!   lässt, geht danach an den KI-Dienst des Gastgebers.
-//! - Matrix zählt Nachrichten nicht. Die Lesemarke des Haushalts ist deshalb
-//!   die Zeit der Nachricht in Millisekunden; kämen zwei mit derselben Zeit
-//!   oder eine mit einer früheren (die Uhren zweier Server gehen nie ganz
-//!   gleich), zählt die Tür weiter, statt eine zu verschlucken.
+//! What is different in Matrix from Discord:
+//! - The fish cannot write under someone else's name. A delivery is its
+//!   message, and the name of the writer is in front of it (`render`).
+//! - There are no buttons. Under the request for consent and under the notice
+//!   about the used-up budget there are signs that one taps (`signs`).
+//! - There is no mark for bots on the account. The fish sends as a "notice"
+//!   and passes over all notices and everything of its own; that way it also
+//!   passes over every other fish and every bot that keeps to the rule.
+//! - A room can be end-to-end encrypted. Then the fish is a member with device
+//!   keys of its own (`session`) and reads along like every member. The
+//!   encryption reaches as far as the fish: what it sends off to be translated
+//!   goes to the host's AI service after that.
+//! - Matrix does not count messages. The household's reading mark is therefore
+//!   the time of the message in milliseconds; if two came with the same time
+//!   or one with an earlier time (the clocks of two servers never run quite
+//!   alike), the door counts on instead of swallowing one.
 //!
-//! Benannte Grenzen dieser ersten Fassung:
-//! - Bearbeitete und gelöschte Nachrichten werden nicht gespiegelt, Bilder,
-//!   Dateien und Sprachnachrichten auch nicht. Fremde Reaktionen bleiben, wo
-//!   sie sind.
-//! - Nachgeholt wird, was der Server beim nächsten Verbinden nachreicht:
-//!   höchstens [`CATCH_UP`] Nachrichten je Raum. Waren es mehr, sagt es die
-//!   Programmausgabe. Was geschrieben wurde, während nur dieses eine Profil
-//!   angehalten war und der Fisch für andere weiterlief, wird nicht
-//!   nachgeholt.
-//! - Nach einer neuen Anmeldung ist der Fisch ein neues Gerät. Was in einem
-//!   verschlüsselten Raum davor geschrieben wurde, kann er nicht lesen.
-//! - Kann er eine Nachricht nicht entschlüsseln, steht das in der
-//!   Programmausgabe, und am anderen Tisch erscheint nichts.
-//! - Die Zustimmung lässt sich noch nicht im Chat widerrufen.
-//! - Der Hinweis an den Gastgeber bei leerem Kontingent geht in einen Raum zu
-//!   zweit, den der Fisch dafür anlegt; der Gastgeber muss die Einladung
-//!   dorthin annehmen. Der Hinweis ist englisch und wird nicht übersetzt.
-//! - Alle Profile eines Fischs teilen sich ein Konto, und ein Raum gehört zu
-//!   höchstens einem laufenden Profil.
+//! Named limits of this first version:
+//! - Edited and deleted messages are not mirrored, nor are pictures, files and
+//!   voice messages. Other people's reactions stay where they are.
+//! - What is caught up is what the server hands over at the next connect: at
+//!   most [`CATCH_UP`] messages per room. If there were more, the output of
+//!   the program says so. What was written while only this one profile was
+//!   stopped and the fish went on running for others is not caught up.
+//! - After a new login the fish is a new device. What was written in an
+//!   encrypted room before that, it cannot read.
+//! - If it cannot decrypt a message, that is in the output of the program, and
+//!   nothing appears at the other table.
+//! - Consent cannot yet be withdrawn in the chat.
+//! - The notice to the host when the budget is used up goes into a room for
+//!   two that the fish creates for it; the host must accept the invitation to
+//!   it. The notice is English and is not translated.
+//! - All profiles of one fish share one account, and a room belongs to at most
+//!   one running profile.
 //!
-//! Seit dem 23.11.2026 kann ein Profil auch Tische an einer anderen Tür haben
-//! (der gemischte Raum, siehe `rusty_fish_house::between`). Dann teilt diese
-//! Tür den Haushalt des Profils mit der anderen. Was an einem Tisch der
-//! anderen Tür erscheinen soll, reicht sie ihr zu; was die andere für einen
-//! Raum dieser Tür hat, setzt sie ab. Benannte Grenzen dabei:
-//! - Das Bild eines Schreibenden reicht diese Tür nicht weiter: es liegt
-//!   hinter der Anmeldung seines Servers.
-//! - Anhänge von der anderen Tür kommen als Adresse an.
+//! Since 23 November 2026 a profile can also have tables at another door (the
+//! mixed room, see `rusty_fish_house::between`). Then this door shares the
+//! household of the profile with the other one. What is to appear at a table
+//! of the other door, it hands to that door; what the other one has for a room
+//! of this door, it posts. Named limits there:
+//! - This door does not pass on the picture of a writer: it lies behind the
+//!   login of their server.
+//! - Attachments from the other door arrive as an address.
 //!
-//! In die Ausgabe des Programms gelangen nur Kennungen und Fehlergründe, nie
-//! der Text einer Nachricht.
+//! Only IDs and reasons for errors get into the output of the program, never
+//! the text of a message.
 
 use crate::mention::mention_as_call;
 use crate::render::{Rendered, plain, render_in, shown_name, without_quote};
@@ -95,68 +93,66 @@ use tokio::sync::{Mutex, Notify, RwLock, watch};
 
 pub use rusty_fish_house::served::{Command, OnChange, Profile};
 
-/// Der Name vor dem, was die KI sagt, wenn der Gastgeber ihr keinen gab.
+/// The name in front of what the AI says, if the host gave it none.
 const FISH_NAME: &str = "Rusty Fish";
 
-/// So viele Nachrichten je Raum reicht der Server nach einer Pause nach.
+/// This many messages per room the server hands over after a pause.
 pub const CATCH_UP: u32 = 100;
 
-/// So viele Nachrichten merkt sich ein Profil als schon verarbeitet, damit
-/// eine doppelt gemeldete nicht zweimal übersetzt wird.
+/// This many messages a profile remembers as already handled, so that one
+/// reported twice is not translated twice.
 const REMEMBERED: usize = 1000;
 
-/// So lange nimmt sich der Fisch beim Ausschalten, um in seinen Räumen zu
-/// sagen, dass er geht. Danach geht er, auch wenn es nicht überall ankam:
-/// wer ihn ausschaltet, soll nicht auf einen Server warten.
+/// This long the fish takes when it is switched off to say in its rooms that
+/// it is leaving. After that it leaves, even if that did not arrive
+/// everywhere: whoever switches it off should not wait for a server.
 const LEAVE_WITHIN: Duration = Duration::from_secs(5);
 
-/// So lange wartet ein Auftrag einer anderen Tür darauf, dass diese mit
-/// ihrem Server verbunden ist. Danach scheitert er und sagt es.
+/// This long an errand from another door waits for this one to be connected to
+/// its server. After that it fails and says so.
 const CONNECT_WITHIN: Duration = Duration::from_secs(30);
 
-/// Ein Profil im Lauf: seine Einstellungen, seine KI und alles, was sich
-/// ändert.
+/// A profile while it runs: its settings, its AI and everything that changes.
 struct Served<M> {
     name: Option<String>,
     model: M,
     config: Config,
-    /// Der Name des KI-Dienstes, wie er in der Bitte um Zustimmung steht.
+    /// The name of the AI service as it stands in the request for consent.
     service: String,
-    /// Seit wann der Fisch dieses Profil bedient, in Millisekunden. In einem
-    /// Raum, den er noch nie bedient hat, beginnt er hier und nicht bei dem,
-    /// was dort früher geschrieben wurde.
+    /// Since when the fish has been serving this profile, in milliseconds. In
+    /// a room it has never served, it begins here and not with what was
+    /// written there earlier.
     since: u64,
-    /// Wann der Fisch in diesem Lauf welchen Raum betreten hat. Betritt er
-    /// einen Raum, zeigt ihm der Server, was dort zuletzt geschrieben wurde;
-    /// das ist älter als sein Eintritt und wird nicht übersetzt.
+    /// When the fish entered which room in this run. When it enters a room,
+    /// the server shows it what was last written there; that is older than its
+    /// entry and is not translated.
     entered: std::sync::Mutex<HashMap<OwnedRoomId, u64>>,
-    /// Ob der Fisch an den Tischen dieses Profils gesagt hat, dass er
-    /// eingeschaltet ist. Nur dann sagt er beim Anhalten, dass er geht.
+    /// Whether the fish has said at the tables of this profile that it is
+    /// switched on. Only then does it say, when stopped, that it is leaving.
     said_on: AtomicBool,
-    /// Dieses Profil ist aus dem Lauf genommen, etwa weil es neu geladen
-    /// wurde. Was es noch vorhatte (Eingeladenen etwas mitteilen, nachholen),
-    /// lässt es dann: das tut der neue Stand.
+    /// This profile has been taken out of the run, for instance because it was
+    /// reloaded. What it still meant to do (announce something to the invited,
+    /// catch up), it then leaves: the new instance does that.
     ///
-    /// Gemessen am 23.11.2026 an einem Test, der in einem von sechs Läufen
-    /// scheiterte: wurde ein Profil genau dann neu geladen, während der alte
-    /// Stand die Mitteilung an Eingeladene absetzte, las der neue die
-    /// Zustandsdatei, bevor der alte gespeichert hatte, und teilte dasselbe
-    /// noch einmal mit.
+    /// Measured on 23 November 2026 with a test that failed in one of six
+    /// runs: if a profile was reloaded at exactly the moment when the old
+    /// instance was posting the announcement to the invited, the new one read
+    /// the state file before the old one had saved, and announced the same
+    /// thing once more.
     retired: AtomicBool,
-    /// Was der Fisch sich merkt, und was nach einer Nachricht zu geschehen
-    /// hat. Sein Schloss lässt die Nachrichten des Profils einzeln durch.
-    /// Steht das Profil auch an einer anderen Tür, ist es derselbe Haushalt
-    /// wie dort.
+    /// What the fish remembers, and what has to happen after a message. Its
+    /// lock lets the messages of the profile through one at a time. If the
+    /// profile also stands at another door, it is the same household as there.
     house: Arc<Mutex<Household>>,
-    /// Die Leitungen zu den anderen Türen, wenn das Profil auch dort steht.
+    /// The lines to the other doors, if the profile stands there too.
     lines: Option<Arc<Lines>>,
-    /// Was nur diese Tür sich merkt. Wer beide Schlösser braucht, nimmt
-    /// dieses zuerst.
+    /// What only this door remembers. Whoever needs both locks takes this one
+    /// first.
     inner: Mutex<Inner>,
 }
 
 struct Inner {
-    /// Die zuletzt verarbeiteten Nachrichten, nach ihrer Kennung.
+    /// The most recently handled messages, by their ID.
     handled: HashSet<OwnedEventId>,
     handled_order: VecDeque<OwnedEventId>,
 }
@@ -174,67 +170,66 @@ impl Inner {
     }
 }
 
-/// Eine Nachricht eines Menschen, wie die Tür sie gehört hat.
+/// A message of a person, as the door heard it.
 struct Heard {
     room: OwnedRoomId,
     event: OwnedEventId,
     sender: OwnedUserId,
-    /// Die Zeit der Nachricht, wie der Server des Schreibenden sie angibt.
+    /// The time of the message as the writer's server states it.
     at: u64,
     text: String,
-    /// Nennt die Nachricht den Fisch in ihrem Feld für Erwähnungen?
+    /// Does the message name the fish in its field for mentions?
     mentioned: bool,
-    /// Kann diese Nachricht eine alte sein, die der Server nur noch einmal
-    /// zeigt (nach einer neuen Anmeldung, oder weil der Fisch den Raum eben
-    /// erst betreten hat)? Dann gilt sie nur, wenn sie neuer ist als die
-    /// Lesemarke.
+    /// Can this message be an old one that the server is only showing once
+    /// more (after a new login, or because the fish has only just entered the
+    /// room)? Then it counts only if it is newer than the reading mark.
     maybe_old: bool,
 }
 
-/// Ein laufendes Profil in der Liste des Fischs. Der Sender gehört zum
-/// Eintrag: verlässt das Profil die Liste, endet seine Warteschlange, und
-/// wer sie abarbeitet, hört von selbst auf.
+/// A running profile in the fish's list. The sender belongs to the entry: when
+/// the profile leaves the list, its queue ends, and whoever works through it
+/// stops of their own accord.
 struct Entry<M> {
     served: Arc<Served<M>>,
     queue: UnboundedSender<Heard>,
 }
 
-/// Was der Fisch über eine eigene Nachricht weiß, die etwas fragt.
+/// What the fish knows about a message of its own that asks something.
 struct Asked {
     ask: Ask,
-    /// Die Zeichen, die er selbst daruntergesetzt hat.
+    /// The signs it has set under it itself.
     signs: Vec<OwnedEventId>,
 }
 
-/// Der Fisch an der Matrix-Tür: sein Konto und die Profile, die er bedient.
+/// The fish at the Matrix door: its account and the profiles it serves.
 struct Fish<M> {
     client: Client,
     me: OwnedUserId,
     served: RwLock<Vec<Entry<M>>>,
-    /// Ob die Verbindung steht. Davor kann der Fisch weder mitteilen noch
-    /// Räume betreten.
+    /// Whether the connection is up. Before that the fish can neither announce
+    /// anything nor enter rooms.
     ready: watch::Sender<bool>,
-    /// Die Räume, in denen der Fisch beim letzten Abgleich mit dem Server
-    /// schon war. `None` vor dem ersten Abgleich einer leeren Ablage: dann
-    /// kann alles, was kommt, alt sein.
+    /// The rooms the fish was already in at the last sync with the server.
+    /// `None` before the first sync of an empty store: then everything that
+    /// comes can be old.
     known: std::sync::Mutex<Option<HashSet<OwnedRoomId>>>,
-    /// Die Räume, die der Fisch in diesem Lauf betreten hat und die ihm der
-    /// Server seither noch nicht gezeigt hat. Was er beim ersten Zeigen
-    /// mitbringt, kann alt sein.
+    /// The rooms the fish has entered in this run and that the server has not
+    /// yet shown it since. What the server brings along when it first shows
+    /// them can be old.
     fresh: std::sync::Mutex<HashSet<OwnedRoomId>>,
-    /// Die eigenen Nachrichten dieses Laufs, die etwas fragen.
+    /// The fish's own messages of this run that ask something.
     asked: Mutex<HashMap<OwnedEventId, Asked>>,
     on_change: OnChange,
 }
 
-/// Startet die Tür mit den ersten Profilen und läuft, bis die Verbindung
-/// endet, das Anhalten verlangt wird oder das letzte Profil angehalten ist.
+/// Starts the door with the first profiles and runs until the connection ends,
+/// a stop is asked for or the last profile is stopped.
 ///
-/// `access` ist der Zugang aus der Schlüsselablage, `store` der Ordner mit
-/// den Geräteschlüsseln des Fischs. `commands` und `lenient` bedeuten
-/// dasselbe wie an der Discord-Tür. Über `handed` kommt, was eine andere Tür
-/// dieser zureicht (siehe `rusty_fish_house::between`); wer nur diese eine
-/// Tür betreibt, übergibt eine Leitung, an deren anderem Ende niemand ist.
+/// `access` is the access from the credential store, `store` the folder with
+/// the fish's device keys. `commands` and `lenient` mean the same as at the
+/// Discord door. Through `handed` comes what another door hands to this one
+/// (see `rusty_fish_house::between`); whoever runs only this one door passes a
+/// line with nobody at its other end.
 pub async fn run<M>(
     access: &Access,
     store: &Path,
@@ -247,11 +242,11 @@ pub async fn run<M>(
 where
     M: Model + Send + Sync + 'static,
 {
-    // Die Ablage öffnen und die Sitzung einstellen; mit dem Server spricht
-    // das noch nicht.
+    // Open the store and set the session; this does not talk to the server
+    // yet.
     let client = connect(access, store).await?;
-    // War der Fisch mit dieser Ablage schon einmal verbunden, kennt sie seine
-    // Räume, und der Server reicht nur nach, was neu ist.
+    // If the fish has been connected with this store before, the store knows
+    // its rooms, and the server hands over only what is new.
     let known: Option<HashSet<OwnedRoomId>> = if client.rooms().is_empty() {
         None
     } else {
@@ -268,8 +263,8 @@ where
         on_change,
     });
 
-    // Erst alles prüfen, dann verbinden: passt ein Profil nicht, scheitert
-    // der Fisch, bevor er sich bei Matrix zeigt.
+    // Check everything first, then connect: if a profile does not fit, the
+    // fish fails before it shows itself at Matrix.
     let mut any = false;
     for profile in first {
         let label = label_of(profile.name.as_deref());
@@ -312,9 +307,9 @@ where
         }
     });
 
-    // Was eine andere Tür dieser zureicht. Jeder Auftrag für sich: die Tür,
-    // die ihn zureicht, wartet auf ihn und hält so die Reihenfolge ihres
-    // Profils; ein zweites Profil soll darauf nicht warten.
+    // What another door hands to this one. Each errand on its own: the door
+    // that hands it over waits for it and so keeps the order of its profile; a
+    // second profile should not wait for that.
     tokio::spawn({
         let fish = fish.clone();
         async move {
@@ -328,7 +323,7 @@ where
         }
     });
 
-    // Was dem laufenden Fisch gesagt wird.
+    // What the running fish is told.
     let stop = Arc::new(Notify::new());
     tokio::spawn({
         let fish = fish.clone();
@@ -361,12 +356,14 @@ where
                         }
                     }
                     Some(Command::StopAll) => break,
-                    // Niemand kann dem Fisch mehr etwas sagen. Er läuft weiter.
+                    // Nobody can tell the fish anything any more. It keeps
+                    // running.
                     None => std::future::pending::<()>().await,
                 }
             }
             eprintln!("rusty-fish: stopping the Matrix door");
-            // Wer jetzt noch bedient wird, liest, dass der Fisch geht.
+            // Whoever is still being served now reads that the fish is
+            // leaving.
             let leaving: Vec<Arc<Served<M>>> =
                 fish.served.read().await.iter().map(|entry| entry.served.clone()).collect();
             let leaving: Vec<&Served<M>> = leaving.iter().map(Arc::as_ref).collect();
@@ -375,8 +372,8 @@ where
         }
     });
 
-    // Je Raum reicht der Server nach einer Pause höchstens so viele
-    // Nachrichten nach; ohne Angabe wären es je nach Server nur zehn.
+    // Per room the server hands over at most this many messages after a pause;
+    // without a number it would be only ten, depending on the server.
     let mut filter = FilterDefinition::with_lazy_loading();
     filter.room.timeline.limit = Some(UInt::from(CATCH_UP));
     let settings = SyncSettings::default()
@@ -391,11 +388,11 @@ where
                     fish.synced(&response).await;
                     Ok(LoopCtrl::Continue)
                 }
-                // Der Server kennt den Zugang nicht mehr: weiterzuversuchen
-                // hülfe nicht.
+                // The server no longer knows the access: trying again would
+                // not help.
                 Err(why) if logged_out(&why) => Err(why),
-                // Alles andere ist vermutlich das Netz. Die Bibliothek
-                // versucht es nach einer Pause wieder.
+                // Everything else is probably the network. The library tries
+                // again after a pause.
                 Err(why) => {
                     eprintln!("rusty-fish: the Matrix connection stumbled: {why}");
                     Ok(LoopCtrl::Continue)
@@ -412,12 +409,12 @@ where
             ),
             Err(why) => Err(format!("the Matrix connection ended: {why}")),
         },
-        // Nach einem gewollten Anhalten ist das Ende kein Fehler.
+        // After a wanted stop the end is not an error.
         () = stop.notified() => Ok(()),
     }
 }
 
-/// Sagt dieser Fehler, dass der Server den Zugang nicht mehr kennt?
+/// Does this error say that the server no longer knows the access?
 fn logged_out(error: &matrix_sdk::Error) -> bool {
     use matrix_sdk::ruma::api::error::ErrorKind;
     matches!(error.client_api_error_kind(), Some(ErrorKind::UnknownToken { .. }))
@@ -431,19 +428,19 @@ impl<M> Fish<M>
 where
     M: Model + Send + Sync + 'static,
 {
-    /// Nimmt ein Profil in den Lauf. Steht die Verbindung schon, betritt der
-    /// Fisch gleich die Räume, in die er eingeladen ist, und teilt mit, wer
-    /// eingeladen ist; sonst geschieht beides, sobald sie steht.
+    /// Takes a profile into the run. If the connection is already up, the fish
+    /// enters the rooms it is invited to straight away and announces who is
+    /// invited; otherwise both happen as soon as it is up.
     ///
-    /// `said_on`: der Fisch hat an diesen Tischen schon gesagt, dass er
-    /// eingeschaltet ist (ein Profil, das nur neu geladen wird).
+    /// `said_on`: the fish has already said at these tables that it is
+    /// switched on (a profile that is only being reloaded).
     async fn start(
         fish: &Arc<Fish<M>>,
         profile: Profile<M>,
         said_on: bool,
     ) -> Result<(), String> {
-        // Lehnt diese Tür ein Profil ab, das auch an einer anderen steht,
-        // muss das Programm es hören: es hält das Profil dann überall an.
+        // If this door refuses a profile that also stands at another one, the
+        // program must hear of it: it then stops the profile everywhere.
         let shared = profile.shared.as_ref().map(|shared| shared.lines.clone());
         let name = profile.name.clone();
         let started = Fish::take_in(fish, profile, said_on).await;
@@ -464,8 +461,8 @@ where
                 profile.config.door.label()
             ));
         }
-        // Ein Profil an zwei Türen bringt seinen Haushalt mit; sonst führt
-        // ihn diese Tür allein.
+        // A profile at two doors brings its household along; otherwise this
+        // door keeps it alone.
         let (house, lines) = match profile.shared {
             Some(shared) => (shared.house, Some(shared.lines)),
             None => {
@@ -496,8 +493,8 @@ where
                 if served.name.is_some() && other.name == served.name {
                     return Err("this profile is already running".to_owned());
                 }
-                // Ein Raum in zwei Profilen: jede Nachricht würde doppelt
-                // übersetzt, doppelt zugestellt und doppelt bezahlt.
+                // One room in two profiles: every message would be translated
+                // twice, delivered twice and paid for twice.
                 if let Some(room) = other.config.shared_channel(&served.config) {
                     return Err(format!(
                         "room {room} already belongs to {}, which is running",
@@ -513,13 +510,13 @@ where
         Ok(())
     }
 
-    /// Nimmt ein Profil neu auf: das laufende gleichen Namens geht, dieses
-    /// kommt, mit frisch gelesenen Einstellungen und frisch geöffnetem
-    /// Zustand. Lässt sich das neue nicht aufnehmen, läuft danach keines von
-    /// beiden, wie an der Discord-Tür.
+    /// Takes a profile in anew: the running one of the same name goes, this
+    /// one comes, with freshly read settings and freshly opened state. If the
+    /// new one cannot be taken in, neither of the two runs afterwards, as at
+    /// the Discord door.
     async fn restart(fish: &Arc<Fish<M>>, profile: Profile<M>) -> Result<(), String> {
-        // Neu geladen ist nicht aus- und wieder eingeschaltet: an den Tischen
-        // steht dazu nichts, wenn dort schon steht, dass der Fisch da ist.
+        // Reloaded is not switched off and on again: nothing is said about it
+        // at the tables if it already says there that the fish is here.
         let mut said_on = false;
         let mut gone: Vec<Arc<Served<M>>> = Vec::new();
         if let Some(name) = profile.name.as_deref() {
@@ -532,9 +529,9 @@ where
             said_on = gone.iter().any(|served| served.said_on.load(Ordering::SeqCst));
             list.retain(|entry| entry.served.name.as_deref() != Some(name));
         }
-        // Der alte Stand lässt, was er noch vorhatte, und was er gerade tut,
-        // bringt er zu Ende: erst dann liest der neue die Zustandsdatei. So
-        // findet der neue wirklich vor, was der alte gespeichert hat.
+        // The old instance leaves what it still meant to do, and finishes what
+        // it is doing right now: only then does the new one read the state
+        // file. That way the new one really finds what the old one saved.
         for old in &gone {
             old.retired.store(true, Ordering::SeqCst);
         }
@@ -549,7 +546,7 @@ where
         started
     }
 
-    /// Nimmt ein Profil aus dem Lauf. Liefert, wie viele noch laufen.
+    /// Takes a profile out of the run. Returns how many are still running.
     async fn stop(&self, name: &str) -> usize {
         let (gone, left) = {
             let mut list = self.served.write().await;
@@ -575,42 +572,44 @@ where
         left
     }
 
-    /// Sagt an den Tischen dieser Profile, dass der Fisch ein- oder
-    /// ausgeschaltet ist, in der Sprache des Tisches.
+    /// Says at the tables of these profiles that the fish is switched on or
+    /// off, in the language of the table.
     ///
-    /// Nemesus am 23.11.2026, nach dem ersten Tag mit der Matrix-Tür: der
-    /// Fisch stand in der Liste der Mitglieder, auch als er aus war. Bei
-    /// Discord wird ein Bot grau; bei matrix.org zeigt niemand, wer online
-    /// ist. Deshalb sagt der Fisch es selbst.
+    /// Nemesus on 23 November 2026, after the first day with the Matrix door:
+    /// the fish was in the list of members even when it was off. In Discord a
+    /// bot turns grey; at matrix.org nobody shows who is online. Therefore the
+    /// fish says so itself.
     ///
-    /// Benannte Grenzen: Endet der Fisch, ohne angehalten zu werden (der PC
-    /// geht aus, das Netz fällt weg, der Server nimmt den Zugang nicht mehr
-    /// an), steht nichts da. Beim Ausschalten hat er [`LEAVE_WITHIN`]; was bis
-    /// dahin nicht ankam, bleibt ungesagt und steht in der Programmausgabe.
+    /// Named limits: if the fish ends without being stopped (the PC goes off,
+    /// the network drops, the server no longer accepts the access), nothing is
+    /// said. When it is switched off it has [`LEAVE_WITHIN`]; what has not
+    /// arrived by then stays unsaid and is in the output of the program.
     async fn announce(&self, profiles: &[&Served<M>], on: bool) {
         let word = if on { "on" } else { "off" };
-        // Alle Räume zugleich: beim Ausschalten bleibt wenig Zeit.
+        // All rooms at once: when switching off there is little time.
         let mut posts = tokio::task::JoinSet::new();
         for served in profiles {
             let due = if on {
-                // Einmal je Lauf eines Profils.
+                // Once per run of a profile.
                 !served.said_on.swap(true, Ordering::SeqCst)
             } else {
-                // Wer nie gesagt hat, dass er da ist, sagt nicht, dass er geht.
+                // Whoever never said that it is here does not say that it is
+                // leaving.
                 served.said_on.swap(false, Ordering::SeqCst)
             };
             if !due {
                 continue;
             }
             for seat in served.config.rooms.iter().flat_map(|room| room.seats.iter()) {
-                // Nur an den Tischen dieser Tür, und nur, wo der Fisch schreibt.
+                // Only at the tables of this door, and only where the fish
+                // writes.
                 if served.config.door_of(&seat.channel) != Some(Door::Matrix)
                     || !served.config.serves(&seat.channel)
                 {
                     continue;
                 }
-                // Wo der Fisch nicht ist, kann er nichts sagen; das steht
-                // schon in der Programmausgabe.
+                // Where the fish is not, it can say nothing; that is already
+                // in the output of the program.
                 let Ok(room) = self.room(&seat.channel) else { continue };
                 let text = plain(switched(served.config.tongue_at(&seat.channel), on));
                 let content = notice(&text.body, &text.html, None);
@@ -640,13 +639,13 @@ where
         }
     }
 
-    /// Sagt dem Aufrufer, welche Profile jetzt laufen.
+    /// Tells the caller which profiles are running now.
     fn told(&self, list: &[Entry<M>]) {
         let names: Vec<String> = list.iter().filter_map(|e| e.served.name.clone()).collect();
         (self.on_change)(&names);
     }
 
-    /// Das Profil, zu dem dieser Raum gehört, und seine Warteschlange.
+    /// The profile this room belongs to, and its queue.
     async fn at(&self, room: &RoomId) -> Option<(Arc<Served<M>>, UnboundedSender<Heard>)> {
         let list = self.served.read().await;
         list.iter()
@@ -654,8 +653,8 @@ where
             .map(|entry| (entry.served.clone(), entry.queue.clone()))
     }
 
-    /// Das Profil, zu dem ein Hinweis zum leeren Kontingent gehört. Ohne
-    /// Namen am Hinweis nur dann eines, wenn überhaupt nur eines läuft.
+    /// The profile a notice about the used-up budget belongs to. Without a
+    /// name on the notice, one only if just one is running at all.
     async fn named(&self, name: Option<&str>) -> Option<Arc<Served<M>>> {
         let list = self.served.read().await;
         match name {
@@ -668,7 +667,7 @@ where
         }
     }
 
-    /// Kann, was jetzt aus diesem Raum kommt, alt sein?
+    /// Can what now comes from this room be old?
     fn maybe_old(&self, room: &RoomId) -> bool {
         if self.fresh.lock().unwrap_or_else(|poisoned| poisoned.into_inner()).contains(room) {
             return true;
@@ -677,10 +676,10 @@ where
         known.as_ref().is_none_or(|rooms| !rooms.contains(room))
     }
 
-    /// Ein Abgleich mit dem Server ist durch.
+    /// A sync with the server is done.
     async fn synced(&self, response: &SyncResponse) {
-        // Was der Server nicht mehr nachgereicht hat, soll wenigstens
-        // dastehen: der Fisch hat dann etwas verschluckt.
+        // What the server no longer handed over should at least be stated: the
+        // fish has then swallowed something.
         for (room, update) in &response.rooms.joined {
             if update.timeline.limited
                 && !self.maybe_old(room)
@@ -692,8 +691,8 @@ where
                 ));
             }
         }
-        // Ein eben betretener Raum ist jetzt gezeigt worden; was von nun an
-        // aus ihm kommt, ist neu.
+        // A room just entered has now been shown; what comes from it from now
+        // on is new.
         {
             let mut fresh = self.fresh.lock().unwrap_or_else(|poisoned| poisoned.into_inner());
             for room in response.rooms.joined.keys() {
@@ -709,20 +708,20 @@ where
         }
     }
 
-    /// Jemand hat in einem Raum geschrieben.
+    /// Someone has written in a room.
     async fn hear(&self, event: OriginalSyncRoomMessageEvent, room: Room) {
-        // Was der Fisch selbst abgesetzt hat, darf nicht wieder hereinkommen.
+        // What the fish itself posted must not come in again.
         if event.sender == self.me {
             return;
         }
-        // Ein Raum außerhalb jedes Profils geht den Fisch nichts an.
+        // A room outside every profile is none of the fish's business.
         let Some((_, queue)) = self.at(room.room_id()).await else { return };
-        // Eine Bearbeitung ist keine neue Nachricht.
+        // An edit is not a new message.
         if matches!(event.content.relates_to, Some(Relation::Replacement(_))) {
             return;
         }
-        // Nur Text. Eine Notiz kommt von einem Bot, auch von einem anderen
-        // Fisch; Bilder und Dateien spiegelt diese Fassung nicht.
+        // Text only. A notice comes from a bot, also from another fish; this
+        // version does not mirror pictures and files.
         let MessageType::Text(text) = &event.content.msgtype else { return };
         let body = match event.content.relates_to {
             Some(Relation::Reply { .. }) => without_quote(&text.body),
@@ -741,23 +740,22 @@ where
                 .is_some_and(|mentions| mentions.user_ids.contains(&self.me)),
             maybe_old: self.maybe_old(room.room_id()),
         };
-        // Der Abgleich mit dem Server wartet nicht auf die Übersetzung: die
-        // Nachricht kommt in die Warteschlange ihres Profils.
+        // The sync with the server does not wait for the translation: the
+        // message goes into the queue of its profile.
         let _ = queue.send(heard);
     }
 
-    /// Jemand hat ein Zeichen unter eine Nachricht gesetzt.
+    /// Someone has set a sign under a message.
     async fn sign_set(&self, event: OriginalSyncReactionEvent, room: Room) {
         if event.sender == self.me {
             return;
         }
         let target = &event.content.relates_to.event_id;
         let key = event.content.relates_to.key.as_str();
-        // Menschen setzen ständig Zeichen unter Nachrichten. Beim Server
-        // nachgesehen wird nur, wo es eine Antwort an den Fisch sein kann:
-        // ein „OK" in einem Raum eines Profils, oder ein Zeichen eines
-        // Gastgebers außerhalb davon (der Hinweis zum Kontingent steht in
-        // einem Raum zu zweit).
+        // People set signs under messages all the time. The server is asked
+        // only where it can be an answer to the fish: an "OK" in a room of a
+        // profile, or a sign of a host outside of one (the budget notice is in
+        // a room for two).
         let look_up = if self.at(room.room_id()).await.is_some() {
             key.trim() == CONSENT_KEY
         } else {
@@ -770,10 +768,11 @@ where
         let at = u64::from(event.origin_server_ts.0);
         match &ask {
             Ask::Consent { .. } => {
-                // Die Bitte steht in einem Raum, und der gehört zu einem Profil.
+                // The request stands in a room, and that room belongs to a
+                // profile.
                 let Some((served, _)) = self.at(room.room_id()).await else { return };
-                // Ein altes Zeichen, das der Server nur noch einmal zeigt,
-                // ist keine neue Zustimmung.
+                // An old sign that the server is only showing once more is not
+                // a new consent.
                 if self.maybe_old(room.room_id()) && at <= served.since {
                     return;
                 }
@@ -793,8 +792,8 @@ where
                 if self.maybe_old(room.room_id()) && at <= served.since {
                     return;
                 }
-                // Nur das Zeichen des Gastgebers zählt: es ist sein Schlüssel
-                // und sein Geld.
+                // Only the host's sign counts: it is their key and their
+                // money.
                 if served.config.host_at(Door::Matrix) != Some(event.sender.as_str()) {
                     served.say("someone who is not the host set a sign on the budget notice");
                     return;
@@ -804,9 +803,9 @@ where
         }
     }
 
-    /// Was die Nachricht fragt, auf die ein Zeichen zeigt, falls sie vom
-    /// Fisch stammt und etwas fragt. Aus dem Gedächtnis dieses Laufs, sonst
-    /// aus der Nachricht selbst: so gilt eine Bitte auch nach einem Neustart.
+    /// What the message a sign points at asks, if it comes from the fish and
+    /// asks something. From the memory of this run, otherwise from the message
+    /// itself: that way a request holds even after a restart.
     async fn asked_by(&self, room: &Room, target: &EventId, look_up: bool) -> Option<Ask> {
         if let Some(asked) = self.asked.lock().await.get(target) {
             return Some(asked.ask.clone());
@@ -822,8 +821,8 @@ where
         Ask::from_content(event.get("content")?)
     }
 
-    /// Der Fisch ist in einen Raum eingeladen worden. Er betritt ihn, wenn er
-    /// ein Tisch eines laufenden Profils ist, und sonst nicht.
+    /// The fish has been invited into a room. It enters it if it is a table of
+    /// a running profile, and otherwise not.
     async fn invited(&self, event: StrippedRoomMemberEvent, room: Room) {
         if event.state_key != self.me || room.state() != RoomState::Invited {
             return;
@@ -838,7 +837,7 @@ where
         }
     }
 
-    /// Eine Nachricht, die der Fisch nicht entschlüsseln konnte.
+    /// A message the fish could not decrypt.
     async fn unreadable(&self, event: OriginalSyncRoomEncryptedEvent, room: Room) {
         if event.sender == self.me || self.maybe_old(room.room_id()) {
             return;
@@ -853,7 +852,7 @@ where
         }
     }
 
-    /// Der Raum mit dieser Kennung, wenn der Fisch darin ist.
+    /// The room with this ID, if the fish is in it.
     fn room(&self, channel: &str) -> Result<Room, String> {
         let id = RoomId::parse(channel).map_err(|_| "not a room id".to_owned())?;
         match self.client.get_room(&id) {
@@ -862,8 +861,8 @@ where
         }
     }
 
-    /// Setzt eine Nachricht des Fischs ab. Fragt sie etwas, setzt er die
-    /// Zeichen darunter, die man antippt, und merkt sie sich.
+    /// Posts a message of the fish. If it asks something, the fish sets the
+    /// signs under it that one taps, and remembers them.
     async fn post(&self, room: &Room, text: &Rendered, ask: Option<Ask>) -> Result<(), String> {
         let content = notice(&text.body, &text.html, ask.as_ref());
         let sent = room.send_raw("m.room.message", content).await.map_err(|e| e.to_string())?;
@@ -880,13 +879,13 @@ where
         Ok(())
     }
 
-    /// Erledigt, was eine andere Tür dieser zugereicht hat: Zustellungen für
-    /// Tische dieser Tür, oder der Hinweis an den Gastgeber, der hier liest.
+    /// Carries out what another door has handed to this one: deliveries for
+    /// tables of this door, or the notice to the host, who reads here.
     async fn take(&self, profile: Option<&str>, errand: Errand) -> Result<(), String> {
         let Some(served) = self.named(profile).await else {
             return Err("this profile is not running at the Matrix door".to_owned());
         };
-        // Die andere Tür kann schneller verbunden sein als diese.
+        // The other door can be connected sooner than this one.
         let mut ready = self.ready.subscribe();
         let connected = matches!(
             tokio::time::timeout(CONNECT_WITHIN, ready.wait_for(|ready| *ready)).await,
@@ -907,7 +906,7 @@ where
         }
     }
 
-    /// Der Name, unter dem jemand in diesem Raum erscheint.
+    /// The name under which someone appears in this room.
     async fn name_in(&self, room: &Room, user: &UserId) -> String {
         match room.get_member_no_sync(user).await {
             Ok(Some(member)) => member.name().to_owned(),
@@ -916,21 +915,21 @@ where
     }
 }
 
-/// Arbeitet ab, was in den Räumen eines Profils geschrieben wurde, eines nach
-/// dem anderen, bis das Profil die Liste verlässt.
+/// Works through what was written in the rooms of a profile, one after the
+/// other, until the profile leaves the list.
 async fn work<M>(fish: Arc<Fish<M>>, served: Arc<Served<M>>, mut heard: UnboundedReceiver<Heard>)
 where
     M: Model + Send + Sync + 'static,
 {
-    // Erst wenn die Verbindung steht. Bis dahin sammelt sich, was der Server
-    // nachreicht.
+    // Only once the connection is up. Until then, what the server hands over
+    // piles up.
     let mut ready = fish.ready.subscribe();
     if ready.wait_for(|ready| *ready).await.is_err() {
         return;
     }
-    // Erst die Räume und die Mitteilung, dann das Nachgeholte: wer eingeladen
-    // ist, soll lesen, was der Fisch hier tut, bevor die ersten Übersetzungen
-    // kommen.
+    // First the rooms and the announcement, then what is caught up: whoever is
+    // invited should read what the fish does here before the first
+    // translations come.
     served.settle(&fish).await;
 
     let mut batch = Vec::new();
@@ -939,8 +938,8 @@ where
         while let Ok(more) = heard.try_recv() {
             batch.push(more);
         }
-        // Der Server reicht Raum für Raum nach. Über alle Räume hinweg gilt
-        // die Reihenfolge, in der geschrieben wurde.
+        // The server hands over room by room. Across all rooms the order in
+        // which things were written holds.
         batch.sort_by_key(|heard| heard.at);
         if batch.len() > 1 {
             served.say(format_args!("{} messages waiting", batch.len()));
@@ -955,20 +954,20 @@ impl<M> Served<M>
 where
     M: Model + Send + Sync + 'static,
 {
-    /// Eine Zeile in die Programmausgabe, mit dem Namen des Profils davor.
-    /// Kennungen und Fehlergründe, nie der Text einer Nachricht.
+    /// A line into the output of the program, with the name of the profile in
+    /// front. IDs and reasons for errors, never the text of a message.
     fn say(&self, text: impl std::fmt::Display) {
         eprintln!("rusty-fish: {}{text}", label_of(self.name.as_deref()));
     }
 
-    /// Was für einen Aufruf des Haushalts feststeht.
+    /// What is fixed for one call of the household.
     fn terms<'a>(&'a self, today: &'a str) -> Terms<'a> {
         Terms { config: &self.config, service: &self.service, today }
     }
 
-    /// Aus dem ersten echten Lauf am 22.11.2026: im Profil standen die
-    /// Kennungen zweier Spaces. Ein Space ist für Matrix auch ein Raum, der
-    /// Fisch trat ein und meldete nichts; schreiben kann dort niemand.
+    /// From the first real run on 22 November 2026: the profile held the IDs
+    /// of two spaces. To Matrix a space is a room too; the fish joined and
+    /// reported nothing; nobody can write there.
     fn not_a_table(&self, room: &RoomId) {
         self.say(format_args!(
             "{room} is a space, not a room: nobody can write there; put the id of a room in its \
@@ -976,17 +975,17 @@ where
         ));
     }
 
-    /// Betritt einen Raum, in den der Fisch eingeladen ist. Gleich nach der
-    /// Einladung kennt der Server den Raum manchmal noch nicht ganz; deshalb
-    /// mehr als ein Versuch.
+    /// Enters a room the fish is invited to. Right after the invitation the
+    /// server sometimes does not know the room completely yet; hence more than
+    /// one attempt.
     async fn enter(&self, fish: &Fish<M>, room: &Room) {
         if room.is_space() {
             self.not_a_table(room.room_id());
             return;
         }
-        // Vor der Bitte gemerkt: was ab jetzt geschrieben wird, gilt.
+        // Noted before asking: what is written from now on counts.
         let asked = now_ms();
-        // Bis der Server den Raum gezeigt hat, kann alles aus ihm alt sein.
+        // Until the server has shown the room, everything from it can be old.
         let fresh = |is: bool| {
             let mut fresh = fish.fresh.lock().unwrap_or_else(|poisoned| poisoned.into_inner());
             if is {
@@ -1019,15 +1018,15 @@ where
         }
     }
 
-    /// Die Verbindung steht: die Räume dieses Profils betreten, in die der
-    /// Fisch eingeladen ist, sagen, in welchen er fehlt, und Eingeladenen
-    /// mitteilen, dass er sie bedient.
+    /// The connection is up: enter the rooms of this profile that the fish is
+    /// invited to, say in which ones it is missing, and announce to the
+    /// invited that it serves them.
     async fn settle(&self, fish: &Fish<M>) {
         if self.retired.load(Ordering::SeqCst) {
             return;
         }
         for seat in self.config.rooms.iter().flat_map(|room| room.seats.iter()) {
-            // Ein Tisch an einer anderen Tür ist kein Raum dieser Tür.
+            // A table at another door is not a room of this door.
             if self.config.door_of(&seat.channel) != Some(Door::Matrix) {
                 continue;
             }
@@ -1049,28 +1048,28 @@ where
         self.tell_the_invited(fish).await;
     }
 
-    /// Teilt Eingeladenen an ihrem Tisch mit, dass dieser Fisch sie jetzt
-    /// bedient: einmal je Mensch, gemerkt in der Zustandsdatei.
+    /// Announces to the invited at their table that this fish serves them now:
+    /// once per person, noted in the state file.
     async fn tell_the_invited(&self, fish: &Fish<M>) {
         let mut house = self.house.lock().await;
-        // Inzwischen aus dem Lauf genommen: das tut der neue Stand.
+        // Taken out of the run in the meantime: the new instance does that.
         if self.retired.load(Ordering::SeqCst) {
             return;
         }
-        // Nichts fällig und niemand zu vergessen: die Datei bleibt, wie sie ist.
+        // Nothing due and nobody to forget: the file stays as it is.
         let Some(pending) = house.invitations(&self.config) else { return };
 
         let mut reached = Vec::new();
         for invite in &pending.due {
-            // Wessen Tisch an einer anderen Tür steht, dem sagt es die andere
-            // Tür. Hier bleibt er ungemerkt.
+            // Whoever has their table at another door is told by the other
+            // door. Here they stay unnoted.
             if self.config.door_of(&invite.channel) != Some(Door::Matrix) {
                 continue;
             }
             let sent = match fish.room(&invite.channel) {
                 Ok(room) => {
-                    // Ohne Kennung des Gastgebers an dieser Tür nennt die
-                    // Mitteilung niemanden.
+                    // Without an ID of the host at this door the announcement
+                    // names nobody.
                     let host = self.config.host_at(Door::Matrix);
                     let host = match host.map(UserId::parse) {
                         Some(Ok(host)) => Some(fish.name_in(&room, &host).await),
@@ -1090,7 +1089,7 @@ where
                     reached.push(invite.person.clone());
                     self.say(format_args!("invitation announced in room {}", invite.channel));
                 }
-                // Nicht gemerkt: der nächste Start versucht es wieder.
+                // Not noted: the next start tries again.
                 Err(why) => self.say(format_args!(
                     "cannot announce the invitation in room {}: {why}",
                     invite.channel
@@ -1103,21 +1102,21 @@ where
         }
     }
 
-    /// Eine Nachricht aus einem Raum dieses Profils: an alle anderen Plätze
-    /// des Raums verteilen.
+    /// A message from a room of this profile: distribute it to all other seats
+    /// of the room.
     async fn handle(&self, fish: &Fish<M>, heard: Heard) {
         let channel = heard.room.as_str();
         let mut inner = self.inner.lock().await;
 
-        // Dieselbe Nachricht ein zweites Mal gemeldet.
+        // The same message reported a second time.
         if inner.handled.contains(&heard.event) {
             return;
         }
         let mut house = self.house.lock().await;
         let seen = house.seen(channel);
-        // Wo der Fisch in einem Raum ohne Lesemarke beginnt: bei seinem
-        // Eintritt, wenn er ihn in diesem Lauf betreten hat, sonst beim Start
-        // dieses Profils.
+        // Where the fish begins in a room without a reading mark: at its entry
+        // if it entered the room in this run, otherwise at the start of this
+        // profile.
         let begun = self
             .entered
             .lock()
@@ -1128,20 +1127,20 @@ where
         if heard.maybe_old && heard.at <= seen.unwrap_or(begun) {
             return;
         }
-        // Matrix zählt nicht; die Tür tut es. Die Zeit der Nachricht, aber
-        // immer über der Lesemarke: zwei Nachrichten in derselben
-        // Millisekunde oder eine von einem Server mit nachgehender Uhr sollen
-        // nicht als schon gelesen gelten.
+        // Matrix does not count; the door does. The time of the message, but
+        // always above the reading mark: two messages in the same millisecond,
+        // or one from a server whose clock runs slow, should not count as
+        // already read.
         let mark = heard.at.max(seen.map_or(0, |seen| seen + 1));
 
         let Ok(here) = fish.room(channel) else {
             self.say(format_args!("heard a message in room {channel}, but the fish is not in it"));
             return;
         };
-        // Die Erwähnung des Fischs am Anfang zählt wie sein Rufname. Der
-        // Haushalt bekommt dafür den Rufnamen; so sehen weder die KI noch die
-        // anderen Plätze die Kennung des Fischs. Ohne Rufnamen ist die
-        // Funktion aus, und die Nachricht bleibt, wie sie ist.
+        // The mention of the fish at the start counts like its call name. The
+        // household gets the call name for it; that way neither the AI nor the
+        // other seats see the fish's ID. Without a call name the function is
+        // off, and the message stays as it is.
         let called = match self.config.ai_name() {
             Some(name) => {
                 let shown = fish.name_in(&here, &fish.me).await;
@@ -1164,12 +1163,13 @@ where
 
         let writer = self.writer(fish, &here, &heard.sender).await;
         let delivered = self.deliver(fish, &steps.deliveries, &writer).await;
-        // Kam etwas nicht an, soll der Schreibende es an seiner Nachricht sehen.
+        // If something did not arrive, the writer should see it at their
+        // message.
         if !delivered {
             let _ = here.send_raw("m.reaction", reaction(heard.event.as_str(), "⚠")).await;
         }
 
-        // Die Bitte um Zustimmung geht an den Tisch des Schreibenden.
+        // The request for consent goes to the writer's table.
         if let Some(text) = &steps.ask_consent {
             let ask = Ask::Consent { service: self.service.clone() };
             if let Err(why) = fish.post(&here, &plain(text), Some(ask)).await {
@@ -1177,8 +1177,8 @@ where
             }
         }
 
-        // Ist das Kontingent leer, erfährt es der Gastgeber, an der Tür, an
-        // der er liest.
+        // If the budget is used up, the host learns of it, at the door where
+        // they read.
         if let Some(notice) = &steps.tell_host {
             let door = self.config.host_door();
             let told = match &self.lines {
@@ -1192,15 +1192,15 @@ where
             }
         }
 
-        // Erst jetzt, nach dem Absetzen: stürzt der Fisch vorher ab, gilt die
-        // Nachricht als nicht gelesen.
+        // Only now, after posting: if the fish crashes before that, the
+        // message counts as not read.
         if let Err(why) = house.save() {
             self.say(why);
         }
     }
 
-    /// Der Schreibende, wie er in diesem Raum erscheint. Sein Bild bleibt
-    /// hier: eine andere Tür könnte es bei Matrix nicht abrufen.
+    /// The writer as they appear in this room. Their picture stays here:
+    /// another door could not fetch it from Matrix.
     async fn writer(&self, fish: &Fish<M>, room: &Room, user: &UserId) -> Writer {
         Writer {
             door: Door::Matrix,
@@ -1210,9 +1210,9 @@ where
         }
     }
 
-    /// Setzt Zustellungen ab, jede an der Tür ihres Tisches: die für Räume
-    /// dieser Tür hier, die anderen reicht sie der Tür zu, an der ihr Tisch
-    /// steht, und wartet darauf. Liefert, ob alles ankam.
+    /// Posts deliveries, each at the door of its table: those for rooms of
+    /// this door here; the others it hands to the door where their table
+    /// stands, and waits for that. Returns whether everything arrived.
     async fn deliver(&self, fish: &Fish<M>, deliveries: &[Delivery], writer: &Writer) -> bool {
         let (mine, others) = by_door(&self.config, Door::Matrix, deliveries);
         let mut delivered = self.post_all(fish, &mine, writer).await;
@@ -1230,9 +1230,9 @@ where
         delivered
     }
 
-    /// Setzt Zustellungen in Räumen dieser Tür ab: was ein Mensch schrieb,
-    /// mit seinem Namen davor; was die KI sagt, mit dem Namen, den der
-    /// Gastgeber ihr gab. Liefert, ob alles ankam.
+    /// Posts deliveries in rooms of this door: what a person wrote, with their
+    /// name in front; what the AI says, with the name the host gave it.
+    /// Returns whether everything arrived.
     async fn post_all(&self, fish: &Fish<M>, deliveries: &[Delivery], writer: &Writer) -> bool {
         let assistant = self.config.ai_name().unwrap_or(FISH_NAME);
         let mut delivered = true;
@@ -1241,9 +1241,9 @@ where
                 Sender::Writer => writer.name.as_str(),
                 Sender::Assistant => assistant,
             };
-            // Was an der Nachricht hing, steht als Adresse unter dem, was der
-            // Mensch schrieb. Diese Tür selbst reicht keine Anhänge herein;
-            // sie kommen von einer anderen.
+            // What was attached to the message stands as an address under what
+            // the person wrote. This door itself hands in no attachments; they
+            // come from another one.
             let with_attachments;
             let delivery = if delivery.from == Sender::Writer && !writer.attachments.is_empty() {
                 with_attachments = Delivery {
@@ -1254,8 +1254,8 @@ where
             } else {
                 delivery
             };
-            // Die Kennzeichnung steht in der Sprache des Tisches, an dem sie
-            // erscheint, nicht in der des Tisches, an dem geschrieben wurde.
+            // The marking is in the language of the table where it appears,
+            // not in that of the table where it was written.
             let parts = render_in(delivery, self.config.tongue_at(&delivery.channel), name);
             let sent = match fish.room(&delivery.channel) {
                 Ok(room) => {
@@ -1278,11 +1278,11 @@ where
         delivered
     }
 
-    /// Jemand hat das Zeichen unter der Bitte um Zustimmung gesetzt.
+    /// Someone has set the sign under the request for consent.
     async fn consent_given(&self, fish: &Fish<M>, asked_in: &Room, user: &UserId) {
-        // Wer das Zeichen setzt, stimmt für sich selbst zu, für niemanden
-        // sonst. Das Schloss bleibt bis zum Ende: was jetzt nachgereicht wird,
-        // soll vor dem stehen, was derselbe Mensch gleich danach schreibt.
+        // Whoever sets the sign agrees for themselves, for nobody else. The
+        // lock stays until the end: what is handed in now should stand before
+        // what the same person writes right afterwards.
         let mut house = self.house.lock().await;
         match house.consent(user.as_str(), &self.service) {
             Ok(()) => self.say("consent stored"),
@@ -1292,18 +1292,18 @@ where
             }
         }
 
-        // Was dieser Mensch davor schrieb, kam unübersetzt an. Jetzt wird es
-        // übersetzt nachgereicht.
+        // What this person wrote before that arrived untranslated. Now it is
+        // handed in translated.
         let today = today();
         let held = house.held_back(&self.model, &self.terms(&today), user.as_str()).await;
         if held.is_empty() {
             return;
         }
-        // Nur die Zahl, kein Text.
+        // Only the number, no text.
         self.say(format_args!("handing in {} delivery(ies) written before consent", held.len()));
-        // Sein Name, wie er an einem der Tische erscheint, an die es geht.
-        // Geht alles an Tische einer anderen Tür, gilt sein Name in dem Raum,
-        // in dem er zugestimmt hat.
+        // Their name as it appears at one of the tables it goes to. If
+        // everything goes to tables of another door, their name in the room
+        // where they agreed counts.
         let writer = match held.iter().find_map(|d| fish.room(&d.channel).ok()) {
             Some(room) => fish.name_in(&room, user).await,
             None if self.config.is_mixed() => fish.name_in(asked_in, user).await,
@@ -1321,9 +1321,9 @@ where
         }
     }
 
-    /// Sagt dem Gastgeber, und nur ihm, dass das heutige Kontingent verbraucht
-    /// ist, und fragt, ob er um denselben Betrag erhöhen will: in einem Raum
-    /// zu zweit, mit zwei Zeichen zum Antippen.
+    /// Tells the host, and only the host, that today's budget is used up, and
+    /// asks whether they want to raise it by the same amount: in a room for
+    /// two, with two signs to tap.
     async fn notify_host(&self, fish: &Fish<M>, notice: &HostNotice) -> Result<(), String> {
         let host = self.config.host_at(Door::Matrix).map(UserId::parse);
         let Some(Ok(host)) = host else {
@@ -1334,7 +1334,8 @@ where
             _ => fish.client.create_dm(&host).await.map_err(|e| e.to_string()),
         };
         let name = self.name.as_deref();
-        // Laufen mehrere Profile, muss der Gastgeber wissen, welches leer ist.
+        // If several profiles are running, the host must know which one is
+        // empty.
         let text = match name {
             Some(name) => Rendered {
                 body: format!("{}\n(Profile: {name})", notice.text),
@@ -1357,7 +1358,7 @@ where
         }
     }
 
-    /// Der Gastgeber hat am Hinweis zum leeren Kontingent gewählt.
+    /// The host has chosen at the notice about the used-up budget.
     async fn budget_chosen(&self, fish: &Fish<M>, room: &Room, notice: &EventId, choice: Budget) {
         let text = match choice {
             Budget::Keep => KEPT_NOTICE.to_owned(),
@@ -1374,8 +1375,8 @@ where
         if let Err(why) = fish.post(room, &plain(&text), None).await {
             self.say(format_args!("cannot answer the host: {why}"));
         }
-        // Die eigenen Zeichen unter dem Hinweis wegnehmen, damit kein altes
-        // stehen bleibt. Nur die aus diesem Lauf sind bekannt.
+        // Take away the fish's own signs under the notice so that no old one
+        // stays. Only those from this run are known.
         let signs = fish.asked.lock().await.remove(notice).map(|asked| asked.signs);
         for sign in signs.into_iter().flatten() {
             let _ = room.redact(&sign, None, None).await;

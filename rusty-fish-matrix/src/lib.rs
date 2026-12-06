@@ -1,12 +1,12 @@
-//! Rusty Fish, die Matrix-Tür.
+//! Rusty Fish, the Matrix door.
 //!
-//! Die Tür ist dünn, wie die zu Discord. Was ein Raum ist und wer was in
-//! welcher Sprache bekommt, steht in `rusty-fish-room`. Das Profil, was der
-//! Fisch sich merkt, seine festen Texte und der Ablauf einer Nachricht stehen
-//! in `rusty-fish-house`. Hier steht nur, was Matrix eigen ist: das Konto und
-//! seine Sitzung, Nachrichten hereinreichen, Zustellungen mit dem Namen des
-//! Schreibenden davor absetzen, die Zeichen unter einer Nachricht, die bei
-//! Matrix die Knöpfe ersetzen, und die Erwähnung des Fischs.
+//! The door is thin, like the one to Discord. What a room is and who gets what
+//! in which language is in `rusty-fish-room`. The profile, what the fish
+//! remembers, its fixed texts and the course of a message are in
+//! `rusty-fish-house`. Here is only what is particular to Matrix: the account
+//! and its session, handing messages in, posting deliveries with the name of
+//! the writer in front, the signs under a message that take the place of the
+//! buttons in Matrix, and the mention of the fish.
 
 pub mod door;
 pub mod mention;

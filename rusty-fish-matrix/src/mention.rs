@@ -1,31 +1,32 @@
-//! Die Erwähnung des Fischs als Ansprache. Rein, ohne Netz.
+//! The mention of the fish as a way of addressing it. Pure, without network.
 //!
-//! Wer in einem Matrix-Programm `@` tippt und den Fisch aus der Liste wählt,
-//! schreibt in den Text der Nachricht dessen Anzeigenamen (in manchen
-//! Programmen seine Kennung) und in ein eigenes Feld der Nachricht, wen er
-//! meint. Das geht mit jeder Tastatur und zählt deshalb wie der Rufname am
-//! Anfang, so wie die Erwähnung bei Discord (entschieden am 19.11.2026).
+//! Whoever types `@` in a Matrix app and picks the fish from the list writes
+//! its display name into the text of the message (in some apps its ID) and,
+//! into a separate field of the message, whom they mean. That works with every
+//! keyboard and therefore counts like the call name at the start, like the
+//! mention in Discord (decided on 19 November 2026).
 //!
-//! Die Raum-Logik kennt keine Erwähnungen. Die Tür übersetzt sie in das, was
-//! die Raum-Logik versteht: den Rufnamen am Anfang.
+//! The room logic knows no mentions. The door translates them into what the
+//! room logic understands: the call name at the start.
 
-/// Beginnt der Text mit einer Erwähnung des Fischs? Wenn ja, kommt der Rest
-/// dahinter zurück, die Frage.
+/// Does the text start with a mention of the fish? If so, the rest after it
+/// comes back, the question.
 ///
-/// - `mentioned`: die Nachricht nennt den Fisch in ihrem Feld für Erwähnungen.
-/// - `own`: die Namen, unter denen der Fisch im Text stehen kann: sein
-///   Anzeigename in diesem Raum, der vordere Teil seiner Kennung und die
-///   ganze Kennung (`@name:server`).
+/// - `mentioned`: the message names the fish in its field for mentions.
+/// - `own`: the names under which the fish can stand in the text: its display
+///   name in this room, the front part of its ID and the whole ID
+///   (`@name:server`).
 ///
-/// Die ganze Kennung am Anfang zählt auch ohne das Feld: sie kann niemand
-/// anderen meinen, und ältere Programme setzen das Feld nicht. Ein bloßer
-/// Name zählt nur mit dem Feld; sonst spräche jeder Satz, der zufällig mit
-/// dem Anzeigenamen des Fischs beginnt, ihn an.
+/// The whole ID at the start counts even without the field: it can mean nobody
+/// else, and older apps do not set the field. A bare name counts only with the
+/// field; otherwise every sentence that happens to start with the fish's
+/// display name would address it.
 ///
-/// Eine Erwähnung mitten im Satz und eine ohne Text dahinter sprechen nicht an.
+/// A mention in the middle of a sentence and one with no text after it do not
+/// address the fish.
 pub fn mention_question<'a>(text: &'a str, mentioned: bool, own: &[&str]) -> Option<&'a str> {
     let start = text.trim_start();
-    // Der längste Name zuerst: „Rusty Fish" vor „Rusty".
+    // The longest name first: "Rusty Fish" before "Rusty".
     let mut names: Vec<&str> = own.iter().map(|n| n.trim()).filter(|n| !n.is_empty()).collect();
     names.sort_by_key(|n| std::cmp::Reverse(n.chars().count()));
     for name in names {
@@ -33,11 +34,11 @@ pub fn mention_question<'a>(text: &'a str, mentioned: bool, own: &[&str]) -> Opt
         if !mentioned && !is_id {
             continue;
         }
-        // Vor einem bloßen Namen darf ein `@` stehen, wie man es tippt.
+        // A bare name may have an `@` in front of it, the way one types it.
         let candidates = [Some(start), start.strip_prefix('@').filter(|_| !is_id)];
         for candidate in candidates.into_iter().flatten() {
             let Some(rest) = strip_prefix_ignoring_case(candidate, name) else { continue };
-            // Der Name muss zu Ende sein: „Fishing" ist nicht „Fish".
+            // The name must have ended: "Fishing" is not "Fish".
             if !rest.is_empty() && !rest.starts_with(|c: char| c.is_whitespace() || c == ',' || c == ':')
             {
                 continue;
@@ -53,15 +54,15 @@ pub fn mention_question<'a>(text: &'a str, mentioned: bool, own: &[&str]) -> Opt
     None
 }
 
-/// Der Text, wie ihn die Raum-Logik bekommt: aus „Rusty Fish: wie spät?" wird
-/// „Fish, wie spät?". Ohne Erwähnung am Anfang kommt nichts zurück, und der
-/// Text bleibt, wie er ist.
+/// The text as the room logic gets it: "Rusty Fish: wie spät?" becomes "Fish,
+/// wie spät?". Without a mention at the start nothing comes back, and the text
+/// stays as it is.
 pub fn mention_as_call(text: &str, mentioned: bool, own: &[&str], name: &str) -> Option<String> {
     let question = mention_question(text, mentioned, own)?;
     Some(format!("{}, {question}", name.trim()))
 }
 
-/// Wie `str::strip_prefix`, aber ohne auf Groß- und Kleinschreibung zu achten.
+/// Like `str::strip_prefix`, but ignoring upper and lower case.
 fn strip_prefix_ignoring_case<'a>(text: &'a str, prefix: &str) -> Option<&'a str> {
     let mut rest = text.char_indices();
     for wanted in prefix.chars() {

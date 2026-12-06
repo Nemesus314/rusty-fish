@@ -1,11 +1,11 @@
-//! Die ganze Tür gegen einen nachgestellten Matrix-Server im selben Prozess:
-//! kein Netz, kein Konto, keine echte KI. Der Server kommt aus der
-//! Matrix-Bibliothek selbst (`MatrixMockServer`).
+//! The whole door against a simulated Matrix server in the same process: no
+//! network, no account, no real AI. The server comes from the Matrix library
+//! itself (`MatrixMockServer`).
 //!
-//! Geprüft wird das Zusammenspiel, das sich sonst nur in einem echten Raum
-//! zeigt: was die Tür dem Haushalt hereinreicht und was sie danach absetzt.
-//! Die Räume hier sind unverschlüsselt; ob der Fisch in einem verschlüsselten
-//! Raum liest, zeigt nur ein echter Lauf.
+//! What is tested is the interplay that otherwise shows only in a real room:
+//! what the door hands in to the household and what it posts afterwards. The
+//! rooms here are unencrypted; whether the fish reads in an encrypted room,
+//! only a real run shows.
 
 use matrix_sdk::ruma::events::room::member::MembershipState;
 use matrix_sdk::ruma::{RoomVersionId, event_id, room_id, user_id};
@@ -52,7 +52,7 @@ matrix = "@robin:localhost"
 invited = true
 "#;
 
-/// Attrappe einer KI: antwortet sofort, immer dasselbe, und zählt mit.
+/// Fake of an AI: answers at once, always the same, and keeps count.
 #[derive(Clone, Default)]
 struct Fake(Arc<Mutex<Vec<Prompt>>>);
 
@@ -63,7 +63,7 @@ impl Model for Fake {
     }
 }
 
-/// Ein eigener Ordner je Test, leer.
+/// A folder of its own per test, empty.
 fn folder(test: &str) -> PathBuf {
     let dir = std::env::temp_dir()
         .join(format!("rusty-fish-matrix-door-{}-{test}", std::process::id()));
@@ -76,7 +76,7 @@ fn now_ms() -> u64 {
     SystemTime::now().duration_since(UNIX_EPOCH).unwrap().as_millis() as u64
 }
 
-/// Sagt dieser Inhalt, dass der Fisch ein- oder ausgeschaltet ist?
+/// Does this content say that the fish is switched on or off?
 fn about_the_switch(content: &Value) -> Option<bool> {
     let body = content["body"].as_str()?;
     for tongue in [Tongue::German, Tongue::English, Tongue::Russian] {
@@ -89,16 +89,16 @@ fn about_the_switch(content: &Value) -> Option<bool> {
     None
 }
 
-/// Was die Tür abgesetzt hat: Raum, Art des Ereignisses, Inhalt. Ohne die
-/// Zeilen zum Ein- und Ausschalten; die stehen in [`switch_lines`].
+/// What the door posted: room, kind of event, content. Without the lines about
+/// switching on and off; those are in [`switch_lines`].
 async fn sent(server: &MatrixMockServer) -> Vec<(String, String, Value)> {
     let mut all = everything_sent(server).await;
     all.retain(|(_, _, content)| about_the_switch(content).is_none());
     all
 }
 
-/// Wo der Fisch gesagt hat, dass er ein- (`true`) oder ausgeschaltet ist,
-/// und mit welchen Worten.
+/// Where the fish said that it is switched on (`true`) or off, and in which
+/// words.
 async fn switch_lines(server: &MatrixMockServer) -> Vec<(String, bool, String)> {
     everything_sent(server)
         .await
@@ -126,7 +126,7 @@ async fn everything_sent(server: &MatrixMockServer) -> Vec<(String, String, Valu
     out
 }
 
-/// Wartet, bis die Tür so viele Ereignisse abgesetzt hat, und liefert sie.
+/// Waits until the door has posted this many events, and returns them.
 async fn sent_at_least(server: &MatrixMockServer, count: usize) -> Vec<(String, String, Value)> {
     for _ in 0..300 {
         let all = sent(server).await;
@@ -135,7 +135,7 @@ async fn sent_at_least(server: &MatrixMockServer, count: usize) -> Vec<(String, 
         }
         tokio::time::sleep(Duration::from_millis(50)).await;
     }
-    // Zum Nachsehen, wenn es nicht stimmt: was der Server gefragt wurde.
+    // For looking it up when it is not right: what the server was asked.
     let asked: Vec<String> = server
         .received_requests()
         .await
@@ -163,14 +163,14 @@ async fn a_conversation_takes_its_course_through_the_matrix_door() {
     server.mock_upload_keys().ok().mount().await;
     server.mock_query_keys().ok().mount().await;
     server.mock_room_state_encryption().plain().mount().await;
-    // Jedes abgesetzte Ereignis bekommt dieselbe Kennung zurück.
+    // Every posted event gets the same ID back.
     server.mock_room_send().ok(event_id!("$from-the-fish")).mount().await;
-    // Wenn es nichts Neues gibt, antwortet der Server leer.
+    // When there is nothing new, the server answers empty.
     server.mock_sync().ok(|_| {}).with_priority(10).mount().await;
 
-    // Der erste Abgleich nach einer frischen Anmeldung: zwei Räume, eine alte
-    // Nachricht, die der Server nur noch einmal zeigt, die Notiz eines
-    // anderen Bots, und eine neue Nachricht des Gastgebers.
+    // The first sync after a fresh login: two rooms, an old message that the
+    // server is only showing once more, the notice of another bot, and a new
+    // message of the host.
     let soon = now_ms() + 60_000;
     let in_german = EventFactory::new().room(german);
     let in_russian = EventFactory::new().room(russian);
@@ -231,14 +231,14 @@ async fn a_conversation_takes_its_course_through_the_matrix_door() {
         run(&access, &store, vec![profile], false, commands, no_line(), on_change).await
     });
 
-    // --- der Gastgeber schreibt: am anderen Tisch erscheint die Übersetzung ---
+    // --- the host writes: the translation appears at the other table ---------
     let started = std::time::Instant::now();
     let all = sent_at_least(&server, 2).await;
     eprintln!("first deliveries after {:?}", started.elapsed());
     assert_eq!(all.len(), 2, "the old message and the notice are passed over: {all:?}");
-    // Zuerst die Mitteilung an die Eingeladene, an ihrem Tisch und in ihrer
-    // Sprache: sie soll lesen, was der Fisch hier tut, bevor die ersten
-    // Übersetzungen kommen.
+    // First the announcement to the invited person, at their table and in
+    // their language: they should read what the fish does here before the
+    // first translations come.
     let (room, kind, content) = &all[0];
     assert_eq!((room.as_str(), kind.as_str()), ("!russisch:localhost", "m.room.message"));
     assert!(content["body"].as_str().unwrap().contains("приглашает"), "got {content}");
@@ -246,14 +246,14 @@ async fn a_conversation_takes_its_course_through_the_matrix_door() {
     assert!(content.get("rusty_fish").is_none(), "the announcement asks nothing");
     let (room, kind, content) = &all[1];
     assert_eq!((room.as_str(), kind.as_str()), ("!russisch:localhost", "m.room.message"));
-    // Der Name des Schreibenden, wie er in seinem Raum erscheint, steht davor.
+    // The name of the writer, as it appears in their room, is in front.
     assert_eq!(content["body"], "Nemo: TRANSLATED");
     assert_eq!(content["formatted_body"], "<strong>Nemo</strong>: TRANSLATED");
     assert_eq!(content["msgtype"], "m.notice", "the fish sends notices");
     assert_eq!(*serving.lock().unwrap(), ["tea"]);
     assert_eq!(fake.0.lock().unwrap().len(), 1, "one call to the AI for one translation");
 
-    // --- der Gast schreibt, bevor er zugestimmt hat ---------------------------
+    // --- the guest writes before agreeing ------------------------------------
     server
         .mock_sync()
         .ok(|builder| {
@@ -267,25 +267,26 @@ async fn a_conversation_takes_its_course_through_the_matrix_door() {
         .await;
     let all = sent_at_least(&server, 5).await;
     assert_eq!(all.len(), 5, "got {all:?}");
-    // Unübersetzt weitergegeben und so gekennzeichnet, in der Sprache des Tisches.
+    // Passed on untranslated and marked as such, in the language of the table.
     let (room, _, content) = &all[2];
     assert_eq!(room, "!deutsch:localhost");
     let body = content["body"].as_str().unwrap();
     assert!(body.starts_with("robin: Привет\n(nicht übersetzt: "), "got {body}");
-    // Die Bitte steht am Tisch des Gasts, in seiner Sprache, mit dem Dienst.
+    // The request is at the guest's table, in the guest's language, with the
+    // service.
     let (room, kind, content) = &all[3];
     assert_eq!((room.as_str(), kind.as_str()), ("!russisch:localhost", "m.room.message"));
     assert!(content["body"].as_str().unwrap().contains("ai.example"));
     assert!(content["body"].as_str().unwrap().contains("В этой комнате"));
     assert_eq!(content["rusty_fish"]["ask"], "consent");
-    // Darunter das Zeichen, das der Gast antippt.
+    // Under it the sign the guest taps.
     let (room, kind, content) = &all[4];
     assert_eq!((room.as_str(), kind.as_str()), ("!russisch:localhost", "m.reaction"));
     assert_eq!(content["m.relates_to"]["key"], "OK");
     assert_eq!(content["m.relates_to"]["event_id"], "$from-the-fish");
     assert_eq!(fake.0.lock().unwrap().len(), 1, "nothing of the guest went to the AI");
 
-    // --- der Gast tippt das Zeichen an: sein Satz wird nachgereicht ------------
+    // --- the guest taps the sign: their sentence is handed in ----------------
     server
         .mock_sync()
         .ok(|builder| {
@@ -302,12 +303,12 @@ async fn a_conversation_takes_its_course_through_the_matrix_door() {
     assert_eq!(room, "!deutsch:localhost");
     assert_eq!(content["body"], "robin: TRANSLATED");
     assert_eq!(fake.0.lock().unwrap().len(), 2);
-    // Die Zustimmung steht in der Zustandsdatei, unter der Matrix-Kennung.
+    // The consent is in the state file, under the Matrix ID.
     let state = std::fs::read_to_string(dir.join("tea.state.json")).unwrap();
     assert!(state.contains("@robin:localhost"), "got {state}");
     assert!(!state.contains("Привет"), "the state holds no message text");
 
-    // --- die Erwähnung des Fischs ist eine Frage an die KI ----------------------
+    // --- the mention of the fish is a question to the AI ---------------------
     server
         .mock_sync()
         .ok(|builder| {
@@ -324,17 +325,17 @@ async fn a_conversation_takes_its_course_through_the_matrix_door() {
         .await;
     let all = sent_at_least(&server, 8).await;
     let after: Vec<&(String, String, Value)> = all[6..].iter().collect();
-    // Was die KI zu lesen bekam, nennt den Rufnamen, nicht die Kennung.
+    // What the AI got to read names the call name, not the ID.
     let read: String =
         fake.0.lock().unwrap().iter().map(|p| format!("{}\n{}\n", p.system, p.user)).collect();
     assert!(!read.contains("@fish:localhost"), "the id of the fish reached the AI");
-    // Die Antwort erscheint unter dem Namen, den der Gastgeber der KI gab.
+    // The answer appears under the name the host gave the AI.
     assert!(
         after.iter().any(|(_, _, content)| content["body"].as_str().unwrap_or("").starts_with("Fish: ")),
         "got {after:?}"
     );
 
-    // --- anhalten ----------------------------------------------------------------
+    // --- stop ----------------------------------------------------------------
     let asked: Vec<String> = server
         .received_requests()
         .await
@@ -349,11 +350,10 @@ async fn a_conversation_takes_its_course_through_the_matrix_door() {
     let _ = std::fs::remove_dir_all(&dir);
 }
 
-/// Nemesus am 23.11.2026: in einem Matrix-Raum sieht niemand, ob der Fisch
-/// an ist; er steht in der Liste der Mitglieder, auch wenn er aus ist. Also
-/// sagt er es selbst, an jedem Tisch in dessen Sprache: einmal, wenn er
-/// kommt, und einmal, wenn er geht. Ein Profil, das nur neu geladen wird,
-/// sagt nichts.
+/// Nemesus on 23 November 2026: in a Matrix room nobody sees whether the fish
+/// is on; it is in the list of members even when it is off. So it says so
+/// itself, at every table in that table's language: once when it comes, and
+/// once when it goes. A profile that is only reloaded says nothing.
 #[tokio::test(flavor = "multi_thread")]
 async fn the_fish_says_at_its_tables_when_it_is_switched_on_and_off() {
     let server = MatrixMockServer::new().await;
@@ -417,7 +417,7 @@ async fn the_fish_says_at_its_tables_when_it_is_switched_on_and_off() {
         panic!("expected {count} lines about the switch, got {:?}", switch_lines(server).await);
     }
 
-    // --- eingeschaltet: an jedem Tisch eine Zeile, in dessen Sprache ------------
+    // --- switched on: one line at every table, in its language ---------------
     let mut said = lines(&server, 2).await;
     said.sort();
     assert_eq!(
@@ -435,16 +435,18 @@ async fn the_fish_says_at_its_tables_when_it_is_switched_on_and_off() {
             ),
         ]
     );
-    // Die Zeile kommt vor allem anderen, auch vor der Mitteilung an Eingeladene.
+    // The line comes before everything else, also before the announcement to
+    // the invited.
     let all = everything_sent(&server).await;
     assert!(about_the_switch(&all[0].2).is_some(), "got {all:?}");
-    // Eine Notiz wie alles vom Fisch: ein anderer Fisch überliest sie.
+    // A notice like everything from the fish: another fish passes it over.
     assert_eq!(all[0].2["msgtype"], "m.notice");
 
-    // --- neu geladen: an den Tischen steht dazu nichts --------------------------
-    // Erst wenn der Start durch ist, also auch die Mitteilung an die
-    // Eingeladene abgesetzt ist. Bis zum 23.11.2026 zählte der Test manchmal
-    // zu früh und scheiterte dann, obwohl nichts doppelt gesagt wurde.
+    // --- reloaded: nothing is said about it at the tables --------------------
+    // Only once the start is through, that is, once the announcement to the
+    // invited person has been posted too. Until 23 November 2026 the test
+    // sometimes counted too early and then failed although nothing was said
+    // twice.
     sent_at_least(&server, 1).await;
     let before = everything_sent(&server).await.len();
     to_door.send(Command::Restart(Box::new(profile()))).unwrap();
@@ -452,7 +454,7 @@ async fn the_fish_says_at_its_tables_when_it_is_switched_on_and_off() {
     assert_eq!(switch_lines(&server).await.len(), 2, "a reloaded profile says nothing");
     assert_eq!(everything_sent(&server).await.len(), before);
 
-    // --- ausgeschaltet: wieder an jedem Tisch eine Zeile, bevor die Tür zu ist --
+    // --- switched off: again one line at every table, before the door is shut ---
     to_door.send(Command::StopAll).unwrap();
     let ended = tokio::time::timeout(Duration::from_secs(10), door).await;
     assert_eq!(ended.expect("the door stops when told").unwrap(), Ok(()));
@@ -481,11 +483,11 @@ async fn the_fish_says_at_its_tables_when_it_is_switched_on_and_off() {
     let _ = std::fs::remove_dir_all(&dir);
 }
 
-/// Aus dem ersten echten Lauf am 22.11.2026: der Fisch betrat zwei Räume, in
-/// die er eingeladen war, noch während des ersten Abgleichs. Was der Server
-/// ihm danach aus diesen Räumen zeigte, hielt er für neu und meldete dazu,
-/// er habe mehr als 100 Nachrichten verpasst. Was vor seinem Eintritt in
-/// einem Raum geschrieben wurde, übersetzt er nicht.
+/// From the first real run on 22 November 2026: the fish entered two rooms it
+/// was invited to while the first sync was still under way. What the server
+/// showed it from these rooms afterwards it took for new, and it reported that
+/// it had missed more than 100 messages. What was written in a room before its
+/// entry, it does not translate.
 #[tokio::test(flavor = "multi_thread")]
 async fn what_was_written_before_the_fish_entered_a_room_is_not_translated() {
     let server = MatrixMockServer::new().await;
@@ -512,8 +514,8 @@ async fn what_was_written_before_the_fish_entered_a_room_is_not_translated() {
         .mount()
         .await;
 
-    // Der erste Abgleich: in einem Raum ist der Fisch schon, in den anderen
-    // ist er eingeladen.
+    // The first sync: the fish is already in one room, and invited to the
+    // other.
     let in_german = EventFactory::new().room(german);
     let in_russian = EventFactory::new().room(russian);
     server
@@ -565,7 +567,7 @@ async fn what_was_written_before_the_fish_entered_a_room_is_not_translated() {
         .await
     });
 
-    // Der Fisch bittet um Eintritt.
+    // The fish asks to enter.
     let mut joined = false;
     for _ in 0..300 {
         joined = server
@@ -586,9 +588,9 @@ async fn what_was_written_before_the_fish_entered_a_room_is_not_translated() {
         "the fish joins a room of its profile it is invited to"
     );
 
-    // Danach zeigt ihm der Server den Raum: das Letzte, was dort geschrieben
-    // wurde, und mehr davon gäbe es noch. Und eine Nachricht, die nach dem
-    // Eintritt kam.
+    // After that the server shows it the room: the last that was written
+    // there, and there would be more of it. And a message that came after the
+    // entry.
     let before = now_ms() - 3_600_000;
     let soon = now_ms() + 60_000;
     server
@@ -623,7 +625,7 @@ async fn what_was_written_before_the_fish_entered_a_room_is_not_translated() {
         .mount()
         .await;
 
-    // Die Mitteilung an die Eingeladene und eine Übersetzung, nicht zwei.
+    // The announcement to the invited person and one translation, not two.
     let all = sent_at_least(&server, 2).await;
     tokio::time::sleep(Duration::from_millis(500)).await;
     let all_later = sent(&server).await;
@@ -644,9 +646,8 @@ async fn what_was_written_before_the_fish_entered_a_room_is_not_translated() {
     let _ = std::fs::remove_dir_all(&dir);
 }
 
-/// Aus demselben Lauf: im Profil standen die Kennungen zweier Spaces. Der
-/// Fisch trat ein, und niemand konnte dort schreiben. Einen Space betritt er
-/// nicht.
+/// From the same run: the profile held the IDs of two spaces. The fish joined,
+/// and nobody could write there. It does not enter a space.
 #[tokio::test(flavor = "multi_thread")]
 async fn the_fish_does_not_enter_a_space() {
     let server = MatrixMockServer::new().await;
@@ -661,7 +662,7 @@ async fn the_fish_does_not_enter_a_space() {
     server.mock_query_keys().ok().mount().await;
     server.mock_room_state_encryption().plain().mount().await;
     server.mock_room_send().ok(event_id!("$from-the-fish")).mount().await;
-    // Der Server ließe ihn ein.
+    // The server would let it in.
     server.mock_room_join(german).ok().mount().await;
     server.mock_sync().ok(|_| {}).with_priority(10).mount().await;
 
@@ -705,8 +706,8 @@ async fn the_fish_does_not_enter_a_space() {
         run(&access, &store, vec![profile], false, commands, no_line(), Box::new(|_| {})).await
     });
 
-    // Die Mitteilung an die Eingeladene kommt, wenn die Verbindung steht und
-    // die Räume des Profils durchgesehen sind.
+    // The announcement to the invited person comes when the connection is up
+    // and the rooms of the profile have been looked through.
     sent_at_least(&server, 1).await;
     tokio::time::sleep(Duration::from_millis(300)).await;
     let asked_to_join = server
@@ -750,7 +751,7 @@ async fn a_discord_profile_is_turned_away_before_the_fish_shows_itself() {
         run(&access, &dir.join("store"), vec![profile], false, commands, no_line(), Box::new(|_| {})).await;
     let err = ended.unwrap_err();
     assert!(err.contains("stands at the Discord door"), "got {err}");
-    // Mit dem Server hat der Fisch dafür nicht gesprochen.
+    // The fish did not talk to the server for this.
     assert!(server.received_requests().await.unwrap_or_default().is_empty());
     let _ = std::fs::remove_dir_all(&dir);
 }

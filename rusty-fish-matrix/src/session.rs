@@ -1,29 +1,28 @@
-//! Das Konto des Fischs bei Matrix und seine Sitzung.
+//! The fish's account at Matrix and its session.
 //!
-//! Bei Matrix gibt es kein Entwicklerportal und keinen Bot-Token. Der Fisch
-//! meldet sich als gewöhnliches Konto an, mit Kennung und Passwort, und
-//! bekommt dafür eine Sitzung: ein eigenes Gerät dieses Kontos mit einem
-//! Zugangsschlüssel. Das Passwort wird dabei einmal gebraucht und nirgends
-//! aufbewahrt.
+//! Matrix has no developer portal and no bot token. The fish logs in as an
+//! ordinary account, with ID and password, and gets a session for it: a device
+//! of its own in this account, with an access token. The password is used once
+//! in the process and kept nowhere.
 //!
-//! Aufbewahrt wird zweierlei, an zwei Orten:
-//! - Der Zugang ([`Access`]): Server, Kennung, Gerät, Zugangsschlüssel und
-//!   das Kennwort der Ablage. Er ist ein Geheimnis und gehört in die
-//!   Schlüsselablage des Systems; das besorgt der Aufrufer.
-//! - Die Ablage des Geräts: ein Ordner mit den Geräteschlüsseln, ohne die der
-//!   Fisch in einem verschlüsselten Raum nichts lesen kann. Sie liegt im
-//!   eigenen Ordner des Fischs, verschlossen mit dem Kennwort aus dem Zugang.
+//! Two things are kept, in two places:
+//! - The access ([`Access`]): server, ID, device, access token and the
+//!   password of the device store. It is a secret and belongs in the
+//!   credential store of the system; the caller takes care of that.
+//! - The device store: a folder with the device keys, without which the fish
+//!   can read nothing in an encrypted room. It lies in the fish's own folder,
+//!   locked with the password from the access.
 //!
-//! Benannte Grenzen:
-//! - Es gibt keine Sicherung der Geräteschlüssel, mit Absicht. Geht die
-//!   Ablage verloren, meldet man den Fisch neu an; er ist dann ein neues
-//!   Gerät und liest, was ab da geschrieben wird.
-//! - Das Gerät des Fischs zeichnet das Konto selbst gegen: bei einem neuen
-//!   Konto legt der Fisch die Schlüssel dafür an, bei einem Konto, das sie
-//!   schon hat, weist er sich mit dem Wiederherstellungsschlüssel aus. Ohne
-//!   beides zeigen manche Programme einen Hinweis an seinen Nachrichten.
-//! - Anmelden geht nur mit Passwort. Ein Server, der nur die Anmeldung über
-//!   den Browser anbietet, wird nicht bedient.
+//! Named limits:
+//! - There is no backup of the device keys, on purpose. If the device store is
+//!   lost, one logs the fish in anew; it is then a new device and reads what
+//!   is written from then on.
+//! - The account itself cross-signs the fish's device: for a new account the
+//!   fish creates the keys for that; for an account that already has them, it
+//!   proves itself with the recovery key. Without either, some apps show a
+//!   warning at its messages.
+//! - Logging in works with a password only. A server that offers only the
+//!   login through the browser is not served.
 
 use matrix_sdk::authentication::matrix::MatrixSession;
 use matrix_sdk::encryption::secret_storage::SecretStorageError;
@@ -36,14 +35,14 @@ use matrix_sdk_crypto::types::{CrossSigningKey, DeviceKeys, SelfSigningPubkey};
 use serde::{Deserialize, Serialize};
 use std::path::Path;
 
-/// Wie das Gerät des Fischs in der Geräteliste des Kontos heißt.
+/// What the fish's device is called in the account's list of devices.
 const DEVICE_NAME: &str = "Rusty Fish";
 
-/// Der Zugang des Fischs zu seinem Matrix-Konto: alles, was es braucht, um
-/// die Sitzung wiederaufzunehmen. Ein Geheimnis.
+/// The fish's access to its Matrix account: everything it takes to take up the
+/// session again. A secret.
 ///
-/// Die Feldnamen sind kurz, weil die Schlüsselablage von Windows wenig Platz
-/// je Eintrag hat.
+/// The field names are short because the credential store of Windows has
+/// little room per entry.
 #[derive(Clone, Serialize, Deserialize)]
 pub struct Access {
     #[serde(rename = "h")]
@@ -54,12 +53,12 @@ pub struct Access {
     device_id: String,
     #[serde(rename = "t")]
     access_token: String,
-    /// Das Kennwort, mit dem die Ablage des Geräts verschlossen ist.
+    /// The password the device store is locked with.
     #[serde(rename = "p")]
     passphrase: String,
 }
 
-/// Zeigt nie, was geheim ist.
+/// Never shows what is secret.
 impl std::fmt::Debug for Access {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         f.debug_struct("Access")
@@ -71,26 +70,25 @@ impl std::fmt::Debug for Access {
 }
 
 impl Access {
-    /// Liest den Zugang, wie er in der Schlüsselablage liegt.
+    /// Reads the access as it lies in the credential store.
     pub fn parse(secret: &str) -> Result<Access, String> {
-        // Der Grund wird nicht weitergegeben: er könnte ein Stück des
-        // Geheimnisses zitieren.
+        // The reason is not passed on: it could quote a piece of the secret.
         serde_json::from_str(secret.trim()).map_err(|_| {
             "the stored Matrix access cannot be read; log in to Matrix again".to_owned()
         })
     }
 
-    /// Der Zugang als ein Text für die Schlüsselablage.
+    /// The access as one text for the credential store.
     pub fn to_secret(&self) -> String {
         serde_json::to_string(self).unwrap_or_default()
     }
 
-    /// Die Kennung des Kontos, etwa `@fish:example.org`. Kein Geheimnis.
+    /// The ID of the account, for instance `@fish:example.org`. Not a secret.
     pub fn user_id(&self) -> &UserId {
         &self.user_id
     }
 
-    /// Die Adresse des Servers. Kein Geheimnis.
+    /// The address of the server. Not a secret.
     pub fn homeserver(&self) -> &str {
         &self.homeserver
     }
@@ -106,32 +104,32 @@ impl Access {
     }
 }
 
-/// Was eine Anmeldung ergibt: der Zugang, und was dabei zu sagen war.
+/// What a login yields: the access, and what there was to say along the way.
 #[derive(Debug)]
 pub struct LoggedIn {
     pub access: Access,
-    /// Hinweise für den Menschen, ohne Geheimnis: etwa dass das Gerät nicht
-    /// gegengezeichnet werden konnte.
+    /// Notes for the person, without a secret: for instance that the device
+    /// could not be cross-signed.
     pub notes: Vec<String>,
 }
 
-/// Prüft die Kennung eines Kontos, wie ein Mensch sie eintippt.
+/// Checks the ID of an account as a person types it.
 pub fn user_id(typed: &str) -> Result<OwnedUserId, String> {
     UserId::parse(typed.trim()).map_err(|_| {
         format!("a Matrix user id looks like @name:server, got {:?}", typed.trim())
     })
 }
 
-/// Meldet den Fisch an. Er wird ein neues Gerät des Kontos; eine Ablage von
-/// einer früheren Anmeldung wird dafür geleert, denn ihre Schlüssel gehören
-/// zu einem anderen Gerät.
+/// Logs the fish in. It becomes a new device of the account; a device store
+/// from an earlier login is emptied for that, because its keys belong to
+/// another device.
 ///
-/// Ohne `homeserver` wird der Server aus der Kennung gefunden, so wie es die
-/// Programme für Menschen tun.
+/// Without `homeserver` the server is found from the ID, the way the apps for
+/// people do it.
 ///
-/// `recovery` ist der Wiederherstellungsschlüssel des Kontos, wenn es einen
-/// hat. Mit ihm weist sich das neue Gerät als Gerät dieses Kontos aus. Er
-/// wird einmal gebraucht und nirgends aufbewahrt.
+/// `recovery` is the recovery key of the account, if it has one. With it the
+/// new device proves itself to be a device of this account. It is used once
+/// and kept nowhere.
 pub async fn login(
     store: &Path,
     user: &str,
@@ -182,9 +180,9 @@ pub async fn login(
         .session()
         .ok_or_else(|| "the Matrix login gave no session".to_owned())?;
 
-    // Das Gerät gegenzeichnen, solange das Passwort da ist. Ohne das zeigen
-    // manche Programme an jeder Nachricht des Fischs eine Warnung. Scheitert
-    // es, läuft der Fisch trotzdem.
+    // Cross-sign the device while the password is there. Without that, some
+    // apps show a warning at every message of the fish. If it fails, the fish
+    // runs all the same.
     let mut notes = Vec::new();
     if let Err(why) = cross_sign(&client, &session.meta.user_id, password).await {
         notes.push(format!(
@@ -193,9 +191,9 @@ pub async fn login(
         ));
     }
 
-    // Hat das Konto seine Schlüssel schon, etwa weil ein Mensch sich mit einem
-    // anderen Programm angemeldet hat, kann nur der Wiederherstellungsschlüssel
-    // das neue Gerät ausweisen. Scheitert es, läuft der Fisch trotzdem.
+    // If the account already has its keys, for instance because a person has
+    // logged in with another app, only the recovery key can prove the new
+    // device. If it fails, the fish runs all the same.
     if let Some(key) = recovery.map(str::trim).filter(|key| !key.is_empty()) {
         match prove(&client, &session.meta.user_id, key).await {
             Ok(()) => notes.push(
@@ -220,15 +218,15 @@ pub async fn login(
     Ok(LoggedIn { access, notes })
 }
 
-/// Legt für ein neues Konto die Schlüssel an, mit denen es seine eigenen
-/// Geräte gegenzeichnet. Hat das Konto sie schon, geschieht nichts.
+/// Creates, for a new account, the keys with which it cross-signs its own
+/// devices. If the account already has them, nothing happens.
 async fn cross_sign(client: &Client, user: &UserId, password: &str) -> Result<(), String> {
     let encryption = client.encryption();
     let first = match encryption.bootstrap_cross_signing_if_needed(None).await {
         Ok(()) => return Ok(()),
         Err(first) => first,
     };
-    // Der Server will das Passwort noch einmal sehen, für genau diesen Schritt.
+    // The server wants to see the password once more, for exactly this step.
     let Some(asked) = first.as_uiaa_response() else { return Err(first.to_string()) };
     let mut auth = Password::new(UserIdentifier::from(user.to_owned()), password.to_owned());
     auth.session = asked.session.clone();
@@ -238,16 +236,14 @@ async fn cross_sign(client: &Client, user: &UserId, password: &str) -> Result<()
         .map_err(|e| e.to_string())
 }
 
-/// Weist das Gerät mit dem Wiederherstellungsschlüssel des Kontos aus: holt
-/// damit die Schlüssel, mit denen das Konto seine Geräte gegenzeichnet, und
-/// zeichnet dieses Gerät.
+/// Proves the device with the recovery key of the account: fetches with it the
+/// keys with which the account cross-signs its devices, and signs this device.
 ///
-/// Nur diese Schlüssel. Die Sicherung der Raumschlüssel, die derselbe
-/// Wiederherstellungsschlüssel öffnen würde, bleibt unberührt: der Fisch
-/// nimmt an ihr nicht teil.
+/// Only these keys. The backup of the room keys, which the same recovery key
+/// would open, stays untouched: the fish takes no part in it.
 ///
-/// Stand 23.11.2026: einmal gegen ein echtes Konto bei matrix.org gelaufen
-/// (Nemesus); der Server zeigt das Gerät seither als gegengezeichnet.
+/// As of 23 November 2026: run once against a real account at matrix.org
+/// (Nemesus); the server has shown the device as cross-signed since.
 async fn prove(client: &Client, user: &UserId, key: &str) -> Result<(), String> {
     let encryption = client.encryption();
     let secrets =
@@ -274,7 +270,7 @@ async fn prove(client: &Client, user: &UserId, key: &str) -> Result<(), String> 
             .ok_or("the recovery of this account holds no signing keys")?;
         held.push(secret);
     }
-    // Ein Fehler hier darf nichts von dem zeigen, was in dem Bündel steht.
+    // An error here must show nothing of what is in the bundle.
     let bundle = serde_json::from_value(serde_json::json!({
         "cross_signing": {
             "master_key": held[0],
@@ -286,8 +282,8 @@ async fn prove(client: &Client, user: &UserId, key: &str) -> Result<(), String> 
     .map_err(|_| "the signing keys from the recovery cannot be read".to_owned())?;
     encryption.import_secrets_bundle(&bundle).await.map_err(|e| e.to_string())?;
 
-    // Das eigene Gerät vom Server holen, zeichnen, und nachsehen, ob der
-    // Server es danach als gegengezeichnet zeigt.
+    // Fetch the fish's own device from the server, sign it, and look whether
+    // the server shows it as cross-signed afterwards.
     encryption.request_user_identity(user).await.map_err(|e| e.to_string())?;
     let own = encryption
         .get_own_device()
@@ -308,14 +304,14 @@ async fn prove(client: &Client, user: &UserId, key: &str) -> Result<(), String> 
     }
 }
 
-/// Nimmt die Sitzung wieder auf: öffnet die Ablage des Geräts und stellt den
-/// Zugang ein. Spricht noch nicht mit dem Server.
+/// Takes up the session again: opens the device store and sets the access.
+/// Does not talk to the server yet.
 pub async fn connect(access: &Access, store: &Path) -> Result<Client, String> {
-    // Den Ordner legt sonst die Bibliothek an, mit den üblichen Rechten.
-    // Gemessen am 25.11.2026: ein Fisch, der ohne vorherige Anmeldung auf
-    // diesem Rechner startete, bekam ihn unter Linux mit 0755. Im gewöhnlichen
-    // Ablauf legt die Anmeldung ihn vorher an; hier noch einmal, damit es
-    // nicht davon abhängt.
+    // Otherwise the library creates the folder, with the usual permissions.
+    // Measured on 25 November 2026: a fish that started on this machine
+    // without an earlier login got it with 0755 under Linux. In the ordinary
+    // course the login creates it beforehand; here once more, so that it does
+    // not depend on that.
     create_private(store).map_err(|e| format!("cannot create {}: {e}", store.display()))?;
     let client = Client::builder()
         .homeserver_url(&access.homeserver)
@@ -336,8 +332,8 @@ pub async fn connect(access: &Access, store: &Path) -> Result<Client, String> {
     Ok(client)
 }
 
-/// Die Sitzung ohne die Ablage des Geräts: genug, um dem Server etwas zu
-/// sagen, zu wenig, um in einem verschlüsselten Raum zu lesen.
+/// The session without the device store: enough to tell the server something,
+/// too little to read in an encrypted room.
 async fn without_store(access: &Access) -> Result<Client, String> {
     let client = Client::builder()
         .homeserver_url(&access.homeserver)
@@ -352,14 +348,14 @@ async fn without_store(access: &Access) -> Result<Client, String> {
     Ok(client)
 }
 
-/// Meldet den Fisch ab: die Sitzung endet beim Server, und die Ablage des
-/// Geräts wird geleert. Erreicht er den Server nicht, wird trotzdem geleert;
-/// zurück kommt dann der Grund als Hinweis.
+/// Logs the fish out: the session ends at the server, and the device store is
+/// emptied. If it does not reach the server, the store is emptied all the
+/// same; what comes back then is the reason, as a note.
 pub async fn logout(access: &Access, store: &Path) -> Result<Option<String>, String> {
-    // Dem Server genügt der Zugang. Die Ablage wird dafür nicht geöffnet:
-    // die Bibliothek hielte ihre Dateien offen, solange dieses Programm
-    // läuft, und Windows löscht keine offene Datei. Gemessen am 22.11.2026
-    // im ersten echten Lauf: Abmelden scheiterte genau daran.
+    // The access is enough for the server. The device store is not opened for
+    // this: the library would keep its files open as long as this program
+    // runs, and Windows deletes no open file. Measured on 22 November 2026 in
+    // the first real run: logging out failed on exactly that.
     let told = match without_store(access).await {
         Ok(client) => client.matrix_auth().logout().await.err().map(|e| e.to_string()),
         Err(why) => Some(why),
@@ -373,37 +369,37 @@ pub async fn logout(access: &Access, store: &Path) -> Result<Option<String>, Str
     }))
 }
 
-/// Was der Server über das Gerät des Fischs zeigt.
+/// What the server shows about the fish's device.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum Device {
-    /// Das Konto hat dieses Gerät gegengezeichnet, und die Unterschrift stimmt.
+    /// The account has cross-signed this device, and the signature is right.
     Verified,
-    /// Der Server zeigt das Gerät ohne gültige Unterschrift des Kontos.
+    /// The server shows the device without a valid signature of the account.
     Unverified,
-    /// Der Server nimmt den gespeicherten Zugang nicht mehr an.
+    /// The server no longer accepts the stored access.
     Refused,
-    /// Es ließ sich nicht klären; der Grund, ohne Geheimnis.
+    /// It could not be settled; the reason, without a secret.
     Unknown(String),
 }
 
-/// Wie lange auf die Antwort des Servers gewartet wird. Die Maske fragt beim
-/// Öffnen; sie soll daran nicht hängen.
+/// How long to wait for the server's answer. The window asks when it opens; it
+/// should not hang on that.
 const ASK_FOR: std::time::Duration = std::time::Duration::from_secs(10);
 
-/// Fragt den Server, ob das Gerät des Fischs vom Konto gegengezeichnet ist.
+/// Asks the server whether the fish's device is cross-signed by the account.
 ///
-/// Gewünscht von Nemesus am 23.11.2026, nachdem die Anmeldung mit dem
-/// Wiederherstellungsschlüssel am echten Konto gelaufen war: ein Haken als
-/// dauerhafte Anzeige, nicht nur der eine Satz nach dem Anmelden.
+/// Asked for by Nemesus on 23 November 2026, after the login with the recovery
+/// key had run at the real account: a tick as a lasting display, not only the
+/// one sentence after logging in.
 ///
-/// Gefragt wird mit einer einzelnen Anfrage, ohne die Ablage des Geräts und
-/// ohne die Sitzung der Bibliothek. So geht es auch, während der Fisch läuft,
-/// und nichts wird dabei beim Server verändert.
+/// It asks with a single request, without the device store and without the
+/// library's session. That way it also works while the fish is running, and
+/// nothing is changed at the server in the process.
 ///
-/// Geprüft wird die Unterschrift des Geräts mit dem Schlüssel, mit dem das
-/// Konto seine Geräte zeichnet, so wie der Server ihn nennt. Dass dieser
-/// Schlüssel selbst der richtige ist, prüft hier niemand; das tut ein Mensch,
-/// der das Konto in seinem eigenen Programm bestätigt.
+/// What is checked is the signature of the device, with the key with which the
+/// account signs its devices, as the server names it. That this key itself is
+/// the right one, nobody checks here; that is done by a person who confirms
+/// the account in their own app.
 pub async fn device(access: &Access) -> Device {
     let unknown = |why: String| Device::Unknown(why);
     let http = match matrix_sdk::reqwest::Client::builder().timeout(ASK_FOR).build() {
@@ -414,8 +410,8 @@ pub async fn device(access: &Access) -> Device {
     let device = access.device_id.as_str();
     let asked = serde_json::json!({ "device_keys": { user: [device] } });
     let url = format!("{}/_matrix/client/v3/keys/query", access.homeserver.trim_end_matches('/'));
-    // Der Grund eines Fehlers nennt die Adresse, nie den Zugangsschlüssel:
-    // der steht in einer Kopfzeile, nicht in der Adresse.
+    // The reason of an error names the address, never the access token: that
+    // is in a header, not in the address.
     let response = match http
         .post(url)
         .bearer_auth(&access.access_token)
@@ -449,7 +445,8 @@ pub async fn device(access: &Access) -> Device {
     let Ok(keys) = serde_json::from_value::<DeviceKeys>(shown.clone()) else {
         return unknown("the fish's device, as the Matrix server shows it, cannot be read".to_owned());
     };
-    // Ein Server, der ein anderes Gerät zeigt als das gefragte, beweist nichts.
+    // A server that shows another device than the one asked for proves
+    // nothing.
     if keys.user_id != access.user_id || keys.device_id.as_str() != device {
         return Device::Unverified;
     }
@@ -462,8 +459,8 @@ pub async fn device(access: &Access) -> Device {
     }
 }
 
-/// Leert die Ablage des Geräts: die Dateien, die die Matrix-Bibliothek dort
-/// angelegt hat, und nichts sonst. Der Ordner selbst bleibt.
+/// Empties the device store: the files the Matrix library created there, and
+/// nothing else. The folder itself stays.
 pub fn clear(store: &Path) -> Result<(), String> {
     let entries = match std::fs::read_dir(store) {
         Ok(entries) => entries,
@@ -484,9 +481,9 @@ pub fn clear(store: &Path) -> Result<(), String> {
     Ok(())
 }
 
-/// Legt die Ablage des Geräts an. Unter Unix nur für das Konto des Fischs
-/// (0700), wie das Programm seine übrigen Ordner anlegt; ein Ordner, den es
-/// schon gibt, bleibt, wie er ist.
+/// Creates the device store. Under Unix for the fish's account only (0700),
+/// the way the program creates its other folders; a folder that already exists
+/// stays as it is.
 fn create_private(store: &Path) -> std::io::Result<()> {
     #[cfg(unix)]
     {
@@ -499,7 +496,7 @@ fn create_private(store: &Path) -> std::io::Result<()> {
     }
 }
 
-/// Ein zufälliges Kennwort für die Ablage des Geräts.
+/// A random password for the device store.
 fn passphrase() -> Result<String, String> {
     let mut bytes = [0u8; 32];
     getrandom::fill(&mut bytes).map_err(|e| format!("this system gave no random numbers: {e}"))?;

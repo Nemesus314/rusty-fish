@@ -1,16 +1,16 @@
-//! Der gemischte Raum von der Matrix-Tür aus gesehen: ein Gespräch mit einem
-//! Tisch in einem Discord-Kanal und einem in einem Matrix-Raum.
+//! The mixed room as seen from the Matrix door: a conversation with one table
+//! in a Discord channel and one in a Matrix room.
 //!
-//! Die Matrix-Tür läuft ganz, gegen den nachgestellten Server der
-//! Matrix-Bibliothek. Die Discord-Tür ist hier nicht dabei: an ihrer Stelle
-//! steht der Test selbst am anderen Ende der Leitung. Er tut, was sie täte:
-//! er reicht dem gemeinsamen Haushalt eine Nachricht aus dem Kanal herein und
-//! der Matrix-Tür zu, was im Raum erscheinen soll; und er nimmt entgegen, was
-//! die Matrix-Tür für den Kanal zureicht.
+//! The Matrix door runs in full, against the simulated server of the Matrix
+//! library. The Discord door is not part of this: in its place the test itself
+//! stands at the other end of the line. It does what the Discord door would
+//! do: it hands a message from the channel in to the shared household, and
+//! hands to the Matrix door what is to appear in the room; and it takes what
+//! the Matrix door hands over for the channel.
 //!
-//! Geprüft wird der Kern: zwei Türen teilen sich den Haushalt eines Profils,
-//! und eine Zustellung für einen Tisch an der anderen Tür wird dieser Tür
-//! zugereicht. Kein Netz, kein Konto, keine echte KI.
+//! What is tested is the core: two doors share the household of one profile,
+//! and a delivery for a table at the other door is handed to that door. No
+//! network, no account, no real AI.
 
 use matrix_sdk::ruma::events::room::member::MembershipState;
 use matrix_sdk::ruma::{event_id, room_id, user_id};
@@ -32,8 +32,8 @@ use std::sync::{Arc, Mutex};
 use std::time::{Duration, SystemTime, UNIX_EPOCH};
 use tokio::sync::mpsc::unbounded_channel;
 
-/// Ein Gespräch an zwei Türen: der Gastgeber liest Deutsch in einem
-/// Discord-Kanal, sein Gast Englisch in einem Matrix-Raum.
+/// A conversation at two doors: the host reads German in a Discord channel,
+/// their guest English in a Matrix room.
 const MIXED: &str = r#"
 model = "some-model"
 host = "nemo"
@@ -61,7 +61,7 @@ matrix = "@robin:localhost"
 invited = true
 "#;
 
-/// Attrappe einer KI: antwortet sofort, immer dasselbe, und zählt mit.
+/// Fake of an AI: answers at once, always the same, and keeps count.
 #[derive(Clone, Default)]
 struct Fake(Arc<Mutex<Vec<Prompt>>>);
 
@@ -84,8 +84,8 @@ fn now_ms() -> u64 {
     SystemTime::now().duration_since(UNIX_EPOCH).unwrap().as_millis() as u64
 }
 
-/// Was die Matrix-Tür abgesetzt hat: Raum, Art des Ereignisses, Inhalt. Ohne
-/// die Zeilen zum Ein- und Ausschalten.
+/// What the Matrix door posted: room, kind of event, content. Without the
+/// lines about switching on and off.
 async fn sent(server: &MatrixMockServer) -> Vec<(String, String, Value)> {
     let mut out = Vec::new();
     for request in server.received_requests().await.unwrap_or_default() {
@@ -117,7 +117,7 @@ async fn sent_at_least(server: &MatrixMockServer, count: usize) -> Vec<(String, 
     panic!("the door sent {:?}, expected {count} events", sent(server).await);
 }
 
-/// Wartet, bis am Discord-Ende der Leitung so viele Aufträge angekommen sind.
+/// Waits until this many errands have arrived at the Discord end of the line.
 async fn handed_at_least(
     seen: &Arc<Mutex<Vec<(Option<String>, Errand)>>>,
     count: usize,
@@ -166,7 +166,7 @@ async fn two_doors_share_a_household_and_hand_each_other_what_to_deliver() {
         .mount()
         .await;
 
-    // --- was das Programm für ein Profil an zwei Türen anlegt -------------------
+    // --- what the program sets up for a profile at two doors -----------------
     let config = Config::parse(MIXED).unwrap();
     assert_eq!(config.doors, [Door::Discord, Door::Matrix]);
     let state_path = dir.join("tea.state.json");
@@ -176,8 +176,8 @@ async fn two_doors_share_a_household_and_hand_each_other_what_to_deliver() {
     let house = Arc::new(tokio::sync::Mutex::new(Household::open(&config, &state_path).unwrap()));
     let shared = Shared { house: house.clone(), lines: lines.clone() };
 
-    // Das Discord-Ende der Leitung: merkt sich, was ankommt, und sagt, es sei
-    // abgesetzt.
+    // The Discord end of the line: remembers what arrives and says it has been
+    // posted.
     let seen: Arc<Mutex<Vec<(Option<String>, Errand)>>> = Arc::default();
     tokio::spawn({
         let seen = seen.clone();
@@ -208,15 +208,15 @@ async fn two_doors_share_a_household_and_hand_each_other_what_to_deliver() {
         run(&access, &store, vec![profile], false, commands, to_matrix, Box::new(|_| {})).await
     });
 
-    // Die Eingeladene liest an ihrem Tisch, dass der Fisch sie bedient. Der
-    // Gastgeber hat an dieser Tür keine Kennung; die Mitteilung nennt niemanden.
+    // The invited person reads at their table that the fish serves them. The
+    // host has no ID at this door; the announcement names nobody.
     let all = sent_at_least(&server, 1).await;
     assert_eq!(all[0].0, "!english:localhost");
     assert!(all[0].2["body"].as_str().unwrap().contains("of this room"), "got {:?}", all[0]);
 
-    // --- Discord nach Matrix -------------------------------------------------------
-    // Der Gastgeber schreibt im Discord-Kanal. Die Discord-Tür fragt den
-    // gemeinsamen Haushalt und reicht der Matrix-Tür zu, was im Raum erscheint.
+    // --- Discord to Matrix ---------------------------------------------------
+    // The host writes in the Discord channel. The Discord door asks the shared
+    // household and hands to the Matrix door what appears in the room.
     let terms = Terms { config: &config, service: "ai.example", today: "2026-11-23" };
     let discord_mark = 1_300_000_000_000_000_001u64;
     let steps = {
@@ -243,15 +243,15 @@ async fn two_doors_share_a_household_and_hand_each_other_what_to_deliver() {
     assert_eq!(all.len(), 2, "got {all:?}");
     let (room, kind, content) = &all[1];
     assert_eq!((room.as_str(), kind.as_str()), ("!english:localhost", "m.room.message"));
-    // Der Name aus Discord steht davor, der Anhang als Adresse darunter.
+    // The name from Discord is in front, the attachment as an address below.
     assert_eq!(content["body"], "Nemo: TRANSLATED\nhttps://cdn.example/picture.png");
     assert_eq!(content["msgtype"], "m.notice");
     drop(steps);
 
-    // --- Matrix nach Discord -------------------------------------------------------
-    // Der Gast schreibt im Matrix-Raum, bevor er zugestimmt hat. Für den
-    // Discord-Kanal kommt die Zustellung am anderen Ende der Leitung an,
-    // unübersetzt und so gekennzeichnet; die Bitte steht an seinem Tisch.
+    // --- Matrix to Discord ---------------------------------------------------
+    // The guest writes in the Matrix room before agreeing. For the Discord
+    // channel the delivery arrives at the other end of the line, untranslated
+    // and marked as such; the request is at the guest's table.
     let soon = now_ms() + 60_000;
     server
         .mock_sync()
@@ -276,8 +276,8 @@ async fn two_doors_share_a_household_and_hand_each_other_what_to_deliver() {
     assert_eq!(deliveries[0].channel, "111");
     assert_eq!(deliveries[0].text, "Hello");
     assert_eq!(deliveries[0].mark, Mark::Untranslated(Reason::NoConsent));
-    // Unter diesem Namen erscheint er in seinem Raum; ein Bild reicht die
-    // Matrix-Tür nicht weiter.
+    // Under this name the guest appears in their room; the Matrix door does
+    // not pass on a picture.
     assert_eq!(writer.name, "Robin");
     assert_eq!(writer.door, Door::Matrix);
     assert_eq!(writer.face, None);
@@ -289,8 +289,8 @@ async fn two_doors_share_a_household_and_hand_each_other_what_to_deliver() {
     assert_eq!(all[3].2["m.relates_to"]["key"], "OK");
     assert_eq!(fake.0.lock().unwrap().len(), 1, "nothing of the guest went to the AI");
 
-    // Der Gast tippt das Zeichen an: sein Satz wird übersetzt nachgereicht,
-    // wieder durch die Discord-Tür.
+    // The guest taps the sign: their sentence is handed in translated, again
+    // through the Discord door.
     server
         .mock_sync()
         .ok(|builder| {
@@ -309,9 +309,9 @@ async fn two_doors_share_a_household_and_hand_each_other_what_to_deliver() {
     assert_eq!(deliveries[0].mark, Mark::Translated);
     assert_eq!(writer.name, "Robin");
 
-    // --- ein Zustand für beide Türen ------------------------------------------------
-    // Die Lesemarken stehen nebeneinander, jede so gezählt wie an ihrer Tür:
-    // bei Discord die Kennung der Nachricht, bei Matrix ihre Zeit.
+    // --- one state for both doors --------------------------------------------
+    // The reading marks stand side by side, each counted as at its door: in
+    // Discord the ID of the message, in Matrix its time.
     for _ in 0..100 {
         if house.lock().await.seen("!english:localhost").is_some() {
             break;
@@ -325,7 +325,7 @@ async fn two_doors_share_a_household_and_hand_each_other_what_to_deliver() {
     assert_eq!(state["consented"], serde_json::json!(["@robin:localhost"]));
     assert!(!state.to_string().contains("Hello"), "the state holds no message text");
 
-    // Ist die andere Tür zu, sagt die Leitung es, statt zu warten.
+    // If the other door is shut, the line says so instead of waiting.
     lines.close(Door::Discord);
     let writer = Writer {
         door: Door::Matrix,

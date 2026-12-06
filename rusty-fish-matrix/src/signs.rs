@@ -1,54 +1,53 @@
-//! Die Zeichen unter einer Nachricht, die bei Matrix die Knöpfe ersetzen.
-//! Rein, ohne Netz.
+//! The signs under a message that take the place of the buttons in Matrix.
+//! Pure, without network.
 //!
-//! Matrix kennt keine Knöpfe. Es kennt Reaktionen: kleine Zeichen unter einer
-//! Nachricht, die jeder mit einem Tipp setzen kann, und die nicht nur ein
-//! Emoji, sondern auch ein kurzes Wort sein dürfen. Der Fisch setzt unter
-//! seine Bitte selbst das Zeichen „OK"; wer zustimmt, tippt es an. Unter dem
-//! Hinweis zum leeren Kontingent stehen zwei Zeichen mit denselben Worten wie
-//! die Knöpfe bei Discord. So stimmt der Wortlaut der Bitte („Drücke OK") an
-//! beiden Türen.
+//! Matrix knows no buttons. It knows reactions: small signs under a message
+//! that anyone can set with one tap, and that may be not only an emoji but
+//! also a short word. The fish itself sets the sign "OK" under its request;
+//! whoever agrees taps it. Under the notice about the used-up budget there are
+//! two signs with the same words as the buttons in Discord. That way the
+//! wording of the request ("Press OK") is right at both doors.
 //!
-//! Damit der Fisch eine Reaktion auch nach einem Neustart zuordnen kann,
-//! steht in seiner eigenen Nachricht ein zusätzliches Feld, das sagt, was sie
-//! fragt. Kommt eine Reaktion, holt er die Nachricht, auf die sie zeigt, und
-//! liest das Feld. In einem verschlüsselten Raum ist es mit verschlüsselt.
+//! So that the fish can match a reaction even after a restart, its own message
+//! carries an extra field that says what it asks. When a reaction comes, it
+//! fetches the message the reaction points at and reads the field. In an
+//! encrypted room the field is encrypted along with it.
 
 use serde_json::{Value, json};
 
-/// Das Zeichen unter der Bitte um Zustimmung. „OK" statt eines Satzes: ein
-/// Satz wie „Ich stimme zu" hat in manchen Sprachen ein Geschlecht, und der
-/// Fisch weiß nicht, wer drückt.
+/// The sign under the request for consent. "OK" instead of a sentence: a
+/// sentence like "I agree" has a gender in some languages, and the fish does
+/// not know who is pressing.
 pub const CONSENT_KEY: &str = "OK";
 
-/// Das Feld in einer Nachricht des Fischs, das sagt, was sie fragt.
+/// The field in a message of the fish that says what it asks.
 pub const FIELD: &str = "rusty_fish";
 
-/// Was eine Nachricht des Fischs fragt.
+/// What a message of the fish asks.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum Ask {
-    /// Die Bitte um Zustimmung. Sie steht in einem Raum, und der gehört zu
-    /// einem Profil. Sie merkt sich den KI-Dienst, den sie genannt hat: wer
-    /// unter einer alten Bitte zustimmt, nachdem der Gastgeber den Dienst
-    /// gewechselt hat, hat dem neuen nicht zugestimmt.
+    /// The request for consent. It stands in a room, and that room belongs to
+    /// a profile. It remembers the AI service it named: whoever agrees under
+    /// an old request after the host has switched the service has not agreed
+    /// to the new one.
     Consent { service: String },
-    /// Der Hinweis an den Gastgeber, dass das Kontingent verbraucht ist. Er
-    /// steht in einem Raum nur mit dem Gastgeber; deshalb nennt er das Profil
-    /// und die Worte seiner zwei Antworten.
+    /// The notice to the host that the budget is used up. It stands in a room
+    /// with only the host; therefore it names the profile and the words of its
+    /// two answers.
     Budget { profile: Option<String>, raise: String, keep: String },
 }
 
-/// Was der Gastgeber am Hinweis zum leeren Kontingent wählen kann.
+/// What the host can choose at the notice about the used-up budget.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Budget {
-    /// Um einen Tagesbetrag erhöhen.
+    /// Raise by one day's amount.
     Raise,
-    /// Es dabei belassen.
+    /// Leave it at that.
     Keep,
 }
 
 impl Ask {
-    /// Das Feld, wie es in der Nachricht steht.
+    /// The field as it stands in the message.
     pub fn to_field(&self) -> Value {
         match self {
             Ask::Consent { service } => json!({ "ask": "consent", "service": service }),
@@ -58,8 +57,8 @@ impl Ask {
         }
     }
 
-    /// Liest das Feld aus dem Inhalt einer Nachricht. `None`, wenn sie nichts
-    /// fragt oder das Feld nicht zu lesen ist.
+    /// Reads the field from the content of a message. `None` if it asks
+    /// nothing or the field cannot be read.
     pub fn from_content(content: &Value) -> Option<Ask> {
         let field = content.get(FIELD)?;
         match field.get("ask")?.as_str()? {
@@ -75,8 +74,8 @@ impl Ask {
         }
     }
 
-    /// Die Zeichen, die der Fisch selbst unter diese Nachricht setzt, damit
-    /// ein Tipp genügt.
+    /// The signs the fish itself sets under this message, so that one tap is
+    /// enough.
     pub fn keys(&self) -> Vec<&str> {
         match self {
             Ask::Consent { .. } => vec![CONSENT_KEY],
@@ -84,14 +83,14 @@ impl Ask {
         }
     }
 
-    /// Stimmt dieses Zeichen der Bitte zu, und zwar dem KI-Dienst, der jetzt
-    /// übersetzt?
+    /// Does this sign agree to the request, and to the AI service that
+    /// translates now?
     pub fn agrees(&self, key: &str, service_now: &str) -> bool {
         matches!(self, Ask::Consent { service } if service == service_now)
             && key.trim() == CONSENT_KEY
     }
 
-    /// Welche der zwei Antworten dieses Zeichen am Hinweis zum Kontingent ist.
+    /// Which of the two answers this sign is at the budget notice.
     pub fn budget_choice(&self, key: &str) -> Option<Budget> {
         let Ask::Budget { raise, keep, .. } = self else { return None };
         let key = key.trim();
@@ -105,16 +104,16 @@ impl Ask {
     }
 }
 
-/// Der Inhalt einer Nachricht des Fischs, wie er hinausgeht: eine Notiz mit
-/// reinem Text und HTML, die niemanden erwähnt, und wenn sie etwas fragt, mit
-/// dem Feld dazu.
+/// The content of a message of the fish as it goes out: a notice with plain
+/// text and HTML that mentions nobody and, if it asks something, with the
+/// field for it.
 pub fn notice(body: &str, html: &str, ask: Option<&Ask>) -> Value {
     let mut content = json!({
         "msgtype": "m.notice",
         "body": body,
         "format": "org.matrix.custom.html",
         "formatted_body": html,
-        // Eine gespiegelte Nachricht darf niemanden ein zweites Mal rufen.
+        // A mirrored message must not call anyone a second time.
         "m.mentions": {},
     });
     if let Some(ask) = ask {
@@ -123,7 +122,7 @@ pub fn notice(body: &str, html: &str, ask: Option<&Ask>) -> Value {
     content
 }
 
-/// Der Inhalt einer Reaktion: dieses Zeichen unter dieser Nachricht.
+/// The content of a reaction: this sign under this message.
 pub fn reaction(event_id: &str, key: &str) -> Value {
     json!({
         "m.relates_to": { "rel_type": "m.annotation", "event_id": event_id, "key": key }

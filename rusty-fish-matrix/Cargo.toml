@@ -9,12 +9,12 @@ authors.workspace = true
 
 [dependencies]
 getrandom = "0.4.3"
-# `bundled-sqlite` baut SQLite mit, damit unter Windows keine fremde Bibliothek
-# nötig ist. Ende-zu-Ende-Verschlüsselung und die SQLite-Ablage sind von Haus
-# aus an.
+# `bundled-sqlite` builds SQLite along with it, so that no outside library is
+# needed on Windows. End-to-end encryption and the SQLite store are on by
+# default.
 matrix-sdk = { version = "0.19.1", features = ["bundled-sqlite"] }
-# Dieselbe Fassung, die matrix-sdk mitbringt; hier nur für die Prüfung der
-# Unterschrift eines Geräts (`session::device`).
+# The same version that matrix-sdk brings along; here only for checking the
+# signature of a device (`session::device`).
 matrix-sdk-crypto = "0.19.1"
 rusty-fish-core = { path = "../rusty-fish-core" }
 rusty-fish-house = { path = "../rusty-fish-house" }
@@ -24,7 +24,7 @@ serde_json = "1.0.154"
 tokio = { version = "1.54.1", features = ["macros", "rt", "sync", "time"] }
 
 [dev-dependencies]
-# Der nachgestellte Server für die Tests kommt aus der Bibliothek selbst.
+# The simulated server for the tests comes from the library itself.
 matrix-sdk = { version = "0.19.1", features = ["bundled-sqlite", "testing"] }
 matrix-sdk-test = "0.19.1"
 wiremock = "0.6.5"
