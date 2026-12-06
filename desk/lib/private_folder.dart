@@ -1,32 +1,34 @@
-// Ordner, die die Maske selbst anlegt, nur für das eigene Konto.
+// Folders that the window creates itself, for its own account only.
 //
-// Der Fisch legt sein Heim und die Ordner darin unter Unix mit 0700 an
-// (`create_private` in `rusty-fish/src/profiles.rs`): in Profilen, Zustand und
-// Protokollen stehen Namen und Kennungen von Menschen. Die Maske legt zwei
-// Dinge selbst an, den Ordner `logs` und, für `desk.json`, notfalls das Heim.
+// The fish creates its home and the folders in it with 0700 under Unix
+// (`create_private` in `rusty-fish/src/profiles.rs`): profiles, state and logs
+// hold names and IDs of people. The window creates two things itself, the
+// folder `logs` and, for `desk.json`, the home if need be.
 //
-// Gemessen am 25.11.2026 im Linux Mint 22.3 von Nemesus' virtueller Maschine:
-// `logs` entstand mit 0775 und die Protokolldatei mit 0664, neben `profiles`,
-// `secrets` und `matrix` mit 0700. Nemesus an dem Tag auf die Frage, ob die
-// Maske es wie der Fisch halten soll: „Ja, angleichen".
+// Measured on 25 November 2026 in the Linux Mint 22.3 of Nemesus' virtual
+// machine: `logs` came into being with 0775 and the log file with 0664, next to
+// `profiles`, `secrets` and `matrix` with 0700. Nemesus on that day (translated
+// from German), asked whether the window should do it like the fish: "Yes,
+// align them".
 
 import 'dart:io';
 
-/// Legt einen Ordner an, samt allem darüber, was noch fehlt. Unter Linux und
-/// macOS nur für das eigene Konto (0700), wie der Fisch seine Ordner anlegt.
+/// Creates a folder, together with everything above it that is still missing.
+/// Under Linux and macOS for the own account only (0700), the way the fish
+/// creates its folders.
 ///
-/// Benannte Grenzen:
-/// - Ein Ordner, den es schon gibt, bleibt, wie er ist; wie beim Fisch.
-/// - Dart kann Rechte nicht selbst setzen. Der Ordner entsteht mit den
-///   Rechten des Systems und wird gleich danach mit `chmod` geschlossen; für
-///   diesen Augenblick ist er leer. Fehlt `chmod`, bleibt er, wie er entstand.
-/// - Unter Windows gilt, was der Ordner des Nutzers ohnehin vorgibt.
+/// Named limits:
+/// - A folder that already exists stays as it is; as with the fish.
+/// - Dart cannot set permissions itself. The folder is created with the
+///   system's permissions and closed with `chmod` right after; for that moment
+///   it is empty. If `chmod` is missing, it stays as it was created.
+/// - Under Windows, whatever the user's folder prescribes anyway applies.
 void createPrivate(Directory dir) {
   if (Platform.isWindows) {
     dir.createSync(recursive: true);
     return;
   }
-  // Welche Ordner neu sind, lässt sich nur vor dem Anlegen sagen.
+  // Which folders are new can only be told before creating them.
   final fresh = <String>[];
   var at = dir.absolute;
   while (!at.existsSync()) {
@@ -44,6 +46,6 @@ void createPrivate(Directory dir) {
   try {
     Process.runSync('chmod', ['700', ...fresh]);
   } on Object {
-    // Die Maske läuft weiter; der Ordner bleibt, wie das System ihn anlegte.
+    // The window keeps running; the folder stays as the system created it.
   }
 }

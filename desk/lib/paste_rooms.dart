@@ -1,23 +1,23 @@
-// Das Einfügen von Räumen, die jemand weitergegeben hat (siehe share.dart).
+// Pasting rooms that someone has passed on (see share.dart).
 //
-// Zwei Schritte in einem Fenster: erst den Text einfügen und lesen lassen,
-// dann sagen, wer von den genannten Menschen man selbst ist. Der wird der
-// Gastgeber des neuen Profils.
+// Two steps in one window: first paste the text and have it read, then say
+// which of the people named one is oneself. That one becomes the host of the
+// new profile.
 
 import 'package:material_ui/material_ui.dart';
 
 import 'model.dart';
 import 'share.dart';
 
-/// Was das Fenster zurückgibt: die gelesenen Räume und wer der Einfügende ist.
+/// What the window returns: the rooms read and who the person pasting is.
 class PastedRooms {
   const PastedRooms(this.shared, this.me);
 
   final SharedRooms shared;
 
-  /// Womit das Profil auf den Gastgeber zeigt: sein Name unter den Menschen,
-  /// sonst seine Kennung. `null`, wenn er keiner der genannten ist; dann trägt
-  /// er seine eigene Kennung von Hand ein.
+  /// What the profile points to the host with: their name among the people,
+  /// otherwise their ID. `null` if they are none of those named; then they
+  /// enter their own ID by hand.
   final String? me;
 }
 
@@ -52,8 +52,7 @@ class _PasteRoomsDialogState extends State<PasteRoomsDialog> {
     });
   }
 
-  /// Ein Tisch in einem Wort: für wen er ist und in welcher Sprache dort
-  /// gelesen wird.
+  /// A table in one word: who it is for and which language is read there.
   String _table(SharedRooms shared, Seat seat) {
     Person? owner;
     for (final person in shared.people) {
@@ -72,14 +71,14 @@ class _PasteRoomsDialogState extends State<PasteRoomsDialog> {
     final theme = Theme.of(context);
     final read = _read;
     final error = _error;
-    // Der Gastgeber braucht eine Kennung: an ihr erkennt der Fisch ihn. Zur
-    // Wahl steht auch, wem ein Tisch gehört, ohne unter den Menschen zu stehen.
+    // The host needs an ID: the fish recognises them by it. Also on offer is
+    // whoever owns a table without being listed among the people.
     final candidates = read == null ? const <String>[] : hostCandidates(read);
     return AlertDialog(
       title: const Text('Paste rooms'),
       content: SizedBox(
-        // Rechts bleibt Platz für die Bildlaufleiste, wie im Fenster der
-        // Geheimnisse.
+        // Room stays on the right for the scrollbar, as in the window of the
+        // secrets.
         width: 644,
         child: SingleChildScrollView(
           padding: const EdgeInsets.only(right: 24),
@@ -141,11 +140,12 @@ class _PasteRoomsDialogState extends State<PasteRoomsDialog> {
                   ),
                 ),
                 const SizedBox(height: 8),
-                // Erst stand hier nur der Grund. Nemesus las ihn am 25.11.2026,
-                // trug ein Profil so nach Linux Mint und hielt es danach für
-                // einen Fehler, dass Deutsch nach Russisch ausblieb: der
-                // Tisch des anderen wurde nicht bedient. Seither steht die
-                // Wirkung dabei. Sein Wort am 26.11.2026 zum Abschluss: ändern.
+                // At first only the reason stood here. Nemesus read it on 25
+                // November 2026, carried a profile to Linux Mint this way and
+                // afterwards took it for a fault that German to Russian did not
+                // happen: the other person's table was not served. Since then
+                // the effect is stated too. His word on 26 November 2026, to
+                // close the matter: change it.
                 Text(
                   'You become the host of this profile. Nobody is invited: '
                   'with a fish each, everyone pays for what they read themselves. '

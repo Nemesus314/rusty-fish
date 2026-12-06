@@ -1,52 +1,53 @@
-// Über das Programm: wofür es gebaut ist und wer es gebaut hat.
+// About the program: what it is built for and who built it.
 //
-// Nemesus am 21.11.2026: „Langsam wäre es an der Zeit, für ein About-Button.
-// Dann sollte sich ein zweites Fenster öffnen. Darin könnte dann stehen, wofür
-// das Ding gebaut ist, wer ich bin, sowie Webseite und Github-Adresse?
-// Eventuell mit einem hübschen Bild?"
+// Nemesus on 21 November 2026 (translated from German): "It would slowly be
+// time for an About button. Then a second window should open. It could then say
+// what the thing is built for, who I am, as well as website and Github address?
+// Possibly with a pretty picture?"
 //
-// Entschieden von ihm am 20.11.2026: der Name steht mit beidem da, „Nemesus"
-// und dem bürgerlichen Namen, und als Adresse nur die Webseite.
+// Decided by him on 20 November 2026: the name is given both ways, "Nemesus"
+// and the legal name, and as address only the website.
 //
-// Benannte Lücken, bis er sie füllt:
-// - Ein Bild gibt es noch nicht.
+// Named gaps, until he fills them:
+// - There is no picture yet.
 //
-// Den Text über das Programm hat Fischlein auf sein Wort geschrieben, der
-// Satz über ihn ist sein eigener (beides 24.11.2026).
+// Fischlein wrote the text about the program at his word; the sentence about
+// him is his own (both 24 November 2026).
 //
-// Seit dem 24.11.2026 ist Rusty Fish veröffentlicht, unter der AGPL 3 oder
-// später (beides von ihm an diesem Tag entschieden). Bis dahin standen hier
-// sein Profil auf GitHub und der Satz, dass der Fisch dort noch nicht liegt.
+// Since 24 November 2026 Rusty Fish has been published, under the AGPL 3 or
+// later (both decided by him on that day). Until then this place held his
+// profile on GitHub and the sentence that the fish is not there yet.
 
 import 'package:flutter/services.dart' show Clipboard, ClipboardData;
 import 'package:material_ui/material_ui.dart';
 
-/// Die Version der Maske, wie sie auch in `pubspec.yaml` steht. Ein Test hält
-/// die beiden gleich.
+/// The version of the window, as it is also written in `pubspec.yaml`. A test
+/// keeps the two the same.
 const deskVersion = '0.4.6';
 
-/// Wer das Programm gebaut hat.
+/// Who built the program.
 const madeBy = 'Nemesus (Christian Ermisch)';
 
-/// Seine Webseite.
+/// His website.
 const website = 'christianermisch.com';
 
-/// Wo der Quelltext von Rusty Fish liegt. Wer einen veränderten Fisch
-/// betreibt, schuldet seinen Gästen dessen Quelltext; diese Adresse ist die
-/// des unveränderten.
+/// Where the source code of Rusty Fish is. Whoever runs a modified fish owes
+/// its guests the source code of that fish; this address is that of the
+/// unmodified one.
 const github = 'github.com/Nemesus314/rusty-fish';
 
-/// Die Lizenz, in einem Satz. Verbindlich ist der Wortlaut in `LICENSE`.
+/// The licence, in one sentence. The wording in `LICENSE` is what binds.
 const licenseLine =
     'Rusty Fish is free software under the GNU Affero General Public License, '
     'version 3 or later, and comes without any warranty.';
 
-/// Wofür das Programm gebaut ist.
+/// What the program is built for.
 ///
-/// Nemesus am 24.11.2026: „den About Fenster Text, bitte schreibe du ihn. Du
-/// weißt mehr über das Ding als ich." Bis dahin stand hier ein Entwurf, der
-/// nur Discord-Kanäle und den eigenen PC kannte; seither gibt es Matrix-Räume
-/// und den Server. Der Text sagt, was der Fisch tut, und wirbt für nichts.
+/// Nemesus on 24 November 2026 (translated from German): "the About window
+/// text, please write it yourself. You know more about the thing than I do."
+/// Until then a draft stood here that knew only Discord channels and the own
+/// PC; since then there are Matrix rooms and the server. The text says what the
+/// fish does and advertises nothing.
 const purpose =
     'Rusty Fish lets people talk to each other, each in their own language. '
     'Everyone writes at the table of their language, in a Discord channel or a Matrix room, '
@@ -58,13 +59,13 @@ const principles =
     'It asks everyone once before it lets an AI read their words, '
     'and it says where those words go.';
 
-/// Wer er ist, in seinen eigenen Worten vom 24.11.2026, ins Englische und in
-/// die dritte Person gesetzt; derselbe Satz wie im Leitfaden.
+/// Who he is, in his own words of 24 November 2026, put into English and into
+/// the third person; the same sentence as in the guide.
 const aboutHim =
     'He codes, writes and makes videos. What drives him is the wish for '
     'meaningful connections between people, worldwide.';
 
-/// Öffnet das Fenster über das Programm.
+/// Opens the window about the program.
 Future<void> showAbout(BuildContext context) {
   return showDialog<void>(context: context, builder: (_) => const AboutFish());
 }
@@ -114,8 +115,8 @@ class AboutFish extends StatelessWidget {
                 Row(
                   children: [
                     const Text(website),
-                    // Ohne eigenes Paket kann die Maske keinen Browser öffnen.
-                    // Kopieren geht immer.
+                    // Without a package of its own the window cannot open a
+                    // browser. Copying always works.
                     IconButton(
                       key: const ValueKey('copy-website'),
                       tooltip: 'Copy the address',

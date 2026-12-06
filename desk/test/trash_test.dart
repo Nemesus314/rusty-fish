@@ -1,9 +1,9 @@
-// Tests zum Papierkorb der Maske, gegen die Attrappe: gelöschte Profile
-// ansehen, zurückholen, endgültig löschen. Kein Programm, kein Ordner.
+// Tests of the trash of the window, against the fake: look at deleted
+// profiles, put them back, erase them for good. No program, no folder.
 //
-// Seit dem 23.11.2026. Nemesus an dem Tag: „gibt es auch einen Weg, das
-// gelöschte Profil vom Papierkorb zurück zu bringen oder endgültig zu
-// löschen?"
+// Since 23 November 2026. Nemesus that day (translated from German): "is
+// there also a way to bring the deleted profile back from the trash or to
+// delete it for good?"
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
@@ -23,7 +23,7 @@ Future<void> open(WidgetTester tester, FakeCli fake) async {
 Finder inCard(String profile, Finder what) =>
     find.descendant(of: find.byKey(ValueKey('profile-$profile')), matching: what);
 
-/// Löscht ein Profil über seine Karte, mit der Rückfrage.
+/// Deletes a profile through its card, with the question that comes first.
 Future<void> delete(WidgetTester tester, String profile) async {
   await tester.tap(inCard(profile, find.text('Delete')));
   await tester.pumpAndSettle();
@@ -101,7 +101,7 @@ void main() {
     final fake = FakeCli(entries: [entryOf(docOf('tea'))]);
     await open(tester, fake);
     await delete(tester, 'tea');
-    // Inzwischen gibt es wieder ein Profil dieses Namens.
+    // Meanwhile there is a profile of this name again.
     fake.entries = [entryOf(docOf('tea'))];
     await tester.pumpWidget(DeskApp(cli: fake, refreshEvery: null, today: () => '2026-11-23'));
     await tester.pumpAndSettle();
@@ -140,7 +140,7 @@ void main() {
     expect(find.text('Erase tea for good?'), findsOneWidget);
     expect(find.textContaining('This cannot be undone'), findsOneWidget);
     expect(find.textContaining('log file of this name stays'), findsOneWidget);
-    // Abbrechen löscht nichts.
+    // Cancelling deletes nothing.
     await tester.tap(find.text('Cancel'));
     await tester.pumpAndSettle();
     expect(fake.erased, isEmpty);

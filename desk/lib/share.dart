@@ -1,29 +1,28 @@
-// Räume weitergeben: als Text, den man jemandem schickt, der seinen eigenen
-// Fisch mitbringt.
+// Passing rooms on: as text that you send to someone who brings their own fish.
 //
-// Gemessen am 22.11.2026 im ersten Lauf mit zwei Fischen in einem Raum: beide
-// müssen denselben Raum eintragen, zwei Kanal-Kennungen, zwei
-// Benutzer-Kennungen, wer welchen Tisch hat. Seit dem 22.11.2026 gilt
-// dasselbe für Räume bei Matrix; die Tür jedes Tisches steht im Text. Ein Zahlendreher, und nichts
-// passt zusammen, ohne dass irgendetwas es sagt. Nemesus dazu: „Ja, bauen."
+// Measured on 22 November 2026 in the first run with two fish in one room: both
+// must enter the same room, two channel IDs, two user IDs, who has which table.
+// Since 22 November 2026 the same holds for rooms at Matrix; the door of each
+// table is in the text. One transposed digit, and nothing fits together,
+// without anything saying so. Nemesus on this (translated from German): "Yes,
+// build it."
 //
-// Weitergegeben wird, was beide gleich eintragen müssen: die Tische mit ihren
-// Kanälen und Sprachen, wem sie gehören, und was über diese Menschen
-// eingetragen ist. Nicht weitergegeben wird, was jedem Fisch selbst gehört:
-// wer der Gastgeber ist, wer eingeladen ist, der KI-Dienst, das Modell, die
-// Grenzen, die Rufnamen. Schlüssel und Token liegen ohnehin nicht im Profil.
+// What is passed on is what both must enter the same way: the tables with their
+// channels and languages, who they belong to, and what is entered about these
+// people. What is not passed on is what belongs to each fish itself: who the
+// host is, who is invited, the AI service, the model, the limits, the call
+// names. Keys and tokens are not in the profile anyway.
 //
-// Der Text ist lesbar, damit man sieht, was man aus der Hand gibt. Die Form
-// der Räume und Menschen darin ist dieselbe, in der das Programm ein Profil
-// ausgibt.
+// The text is readable, so that you see what you hand over. The form of the
+// rooms and people in it is the same in which the program outputs a profile.
 //
-// Benannte Grenzen:
-// - Die Namen, die der Gastgeber Menschen gegeben hat, gehen mit. Wer einen
-//   Raum weitergibt, gibt auch diese Etiketten weiter.
-// - Ob der Text stimmt, entscheidet erst das Programm beim Speichern, wie bei
-//   jedem Profil. Hier wird nur gelesen, was dasteht.
-// - Geht der Text durch ein Programm, das Anführungszeichen verschönert, ist
-//   er danach nicht mehr lesbar.
+// Named limits:
+// - The names the host has given people go along. Whoever passes on a room also
+//   passes on these labels.
+// - Whether the text is right is decided only by the program on saving, as with
+//   every profile. Here only what is written is read.
+// - If the text goes through a program that prettifies quotation marks, it is
+//   no longer readable afterwards.
 
 import 'dart:convert';
 
@@ -31,12 +30,12 @@ import 'model.dart';
 
 const _marker = 'rusty_fish_rooms';
 
-/// Wie viele frühere Nachrichten die KI sieht, wenn nichts anderes gewählt
-/// ist. Das kostet bei jeder Übersetzung mit und gehört deshalb jedem Fisch
-/// selbst; es wird nicht weitergegeben.
+/// How many earlier messages the AI sees when nothing else is chosen. That adds
+/// to the cost of every translation and therefore belongs to each fish itself;
+/// it is not passed on.
 const _defaultContextLines = 10;
 
-/// Was jemand weitergegeben hat: die Räume und die Menschen an ihren Tischen.
+/// What someone has passed on: the rooms and the people at their tables.
 class SharedRooms {
   const SharedRooms({required this.rooms, required this.people});
 
@@ -44,7 +43,7 @@ class SharedRooms {
   final List<Person> people;
 }
 
-/// Der Text, den man jemandem gibt, der seinen eigenen Fisch mitbringt.
+/// The text you give to someone who brings their own fish.
 String shareRoomsText(ProfileDoc doc) {
   final json = {
     _marker: 1,
@@ -52,19 +51,19 @@ String shareRoomsText(ProfileDoc doc) {
       for (final room in doc.rooms)
         {
           'pass_through': room.passThrough,
-          // Ob ein Tisch bedient wird, entscheidet jeder Fisch für sich.
+          // Whether a table is served, each fish decides for itself.
           'seats': [for (final seat in room.seats) seat.toJson()],
         },
     ],
     'people': [
       for (final person in doc.people)
-        // Wen der Gastgeber eingeladen hat, ist seine Sache und geht nicht mit.
+        // Whom the host has invited is their business and does not go along.
         Person(
           id: person.id,
           matrix: person.matrix,
           name: person.name,
           gender: person.gender,
-          // Wie jemand angesprochen wird, gehört zum Raum wie seine Form.
+          // How someone is addressed belongs to the room like their form.
           formality: person.formality,
           lang: person.lang,
           neutral: person.neutral,
@@ -74,11 +73,11 @@ String shareRoomsText(ProfileDoc doc) {
   return const JsonEncoder.withIndent('  ').convert(json);
 }
 
-/// Liest einen weitergegebenen Text. `null`, wenn es keiner ist.
+/// Reads a passed-on text. `null` if it is not one.
 ///
-/// Aus einem Chat kopiert steht manchmal etwas davor oder dahinter, etwa eine
-/// Anrede oder die drei Zeichen eines Code-Blocks. Gelesen wird deshalb von
-/// der ersten bis zur letzten geschweiften Klammer.
+/// Copied from a chat, there is sometimes something before or after it, for
+/// example a greeting or the three characters of a code block. So reading goes
+/// from the first to the last curly brace.
 SharedRooms? readSharedRooms(String text) {
   final start = text.indexOf('{');
   final end = text.lastIndexOf('}');
@@ -104,7 +103,7 @@ SharedRooms? readSharedRooms(String text) {
       return null;
     }
     final room = Room.fromJson(raw.map((key, value) => MapEntry('$key', value)));
-    // Weniger als zwei Tische ergeben kein Gespräch.
+    // Fewer than two tables make no conversation.
     if (room.seats.length < 2) {
       return null;
     }
@@ -135,21 +134,21 @@ SharedRooms? readSharedRooms(String text) {
   return SharedRooms(rooms: rooms, people: people);
 }
 
-/// Wer der Einfügende sein kann: womit das neue Profil auf ihn als Gastgeber
-/// zeigt. Das sind die genannten Menschen mit einer Kennung, und dazu jede
-/// Kennung, der ein Tisch gehört, ohne dass ein Mensch zu ihr eingetragen ist.
+/// Who the person pasting can be: what the new profile points to them as host
+/// with. These are the people named who have an ID, plus every ID that owns a
+/// table without a person being entered for it.
 ///
-/// Das Zweite ist der Fall eines Gastgebers, der nur mit seiner Kennung im
-/// Profil steht und dem die Tische selbst gehören. Gemessen am 25.11.2026 in
-/// Linux Mint mit einem Profil an der Matrix-Tür: die Auswahl bot niemanden
-/// an, obwohl beide Tische im Text dieselbe Kennung trugen. Nemesus tippte
-/// seine Kennung von Hand, und sie passte zu keinem seiner zwei Konten. Das
-/// Profil lief trotzdem: der Fisch behandelte beide Konten als Gäste und bat
-/// beide um Zustimmung (20:41:12 und 20:41:59), und nichts sagte, dass der
-/// Gastgeber nicht erkannt war. Nemesus dazu: „Ja, beheben."
+/// The second is the case of a host who is in the profile only with their ID
+/// and who owns the tables themselves. Measured on 25 November 2026 in Linux
+/// Mint with a profile at the Matrix door: the selection offered nobody,
+/// although both tables in the text carried the same ID. Nemesus typed his ID
+/// by hand, and it matched neither of his two accounts. The profile ran anyway:
+/// the fish treated both accounts as guests and asked both for consent
+/// (20:41:12 and 20:41:59), and nothing said that the host was not recognised.
+/// Nemesus on this (translated from German): "Yes, fix it."
 ///
-/// Ob eine solche Kennung stimmt, entscheidet wie bei allem hier erst das
-/// Programm beim Speichern.
+/// Whether such an ID is right is decided, as with everything here, only by the
+/// program on saving.
 List<String> hostCandidates(SharedRooms shared) {
   final refs = <String>[
     for (final person in shared.people)
@@ -161,8 +160,8 @@ List<String> hostCandidates(SharedRooms shared) {
       if (owner == null || owner.isEmpty || refs.contains(owner)) {
         continue;
       }
-      // Gehört der Tisch einem genannten Menschen, steht der schon da, oder
-      // er hat noch keine Kennung und kann darum kein Gastgeber sein.
+      // If the table belongs to a person named, that person is already listed,
+      // or they have no ID yet and so cannot be a host.
       if (shared.people.any((person) => person.answersTo(owner))) {
         continue;
       }
@@ -172,8 +171,8 @@ List<String> hostCandidates(SharedRooms shared) {
   return refs;
 }
 
-/// Derselbe Mensch, aber nicht eingeladen: wen ein Fisch einlädt, entscheidet
-/// sein Gastgeber, nicht der Text eines anderen.
+/// The same person, but not invited: whom a fish invites is decided by its
+/// host, not by someone else's text.
 Person _uninvited(Person person) => Person(
   id: person.id,
   matrix: person.matrix,

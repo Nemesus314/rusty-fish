@@ -1,26 +1,25 @@
-// Die Geheimnisse: der Token des Bots, das Matrix-Konto des Fischs und je ein
-// Schlüssel pro KI-Dienst.
+// The secrets: the token of the bot, the Matrix account of the fish and one key
+// per AI service.
 //
-// Die Maske zeigt nur, ob sie liegen. Ein Wert geht vom Eingabefeld über die
-// Standardeingabe an das Programm und von dort in die Ablage des Systems.
-// Zurück kommt er nie: es gibt keinen Aufruf, der ihn ausliest.
+// The window only shows whether they are stored. A value goes from the input
+// field over standard input to the program and from there into the credential
+// store of the system. It never comes back: there is no call that reads it out.
 //
-// Bis zum 20.11.2026 gab es genau einen KI-Schlüssel. Nemesus am selben Tag:
-// „Die Möglichkeit, die KIs im Profil zu wechseln sollte jedoch erhalten
-// bleiben." Seitdem hat jeder Dienst seinen eigenen Schlüssel, und der Dialog
-// zeigt eine Zeile je Dienst, den das Programm nennt.
+// Until 20 November 2026 there was exactly one AI key. Nemesus on the same day
+// (translated from German): "The option to switch AIs in the profile should
+// stay, though." Since then every service has its own key, and the dialog shows
+// one line per service that the program names.
 //
-// Seit dem 22.11.2026 steht hier auch das Matrix-Konto des Fischs. Es ist
-// kein Geheimnis, das man einfügt: man meldet den Fisch an. Das Passwort geht
-// wie jedes Geheimnis über die Standardeingabe an das Programm, wird dort
-// einmal gebraucht und nicht aufbewahrt. In der Ablage liegt danach der
-// Zugang dieses einen Geräts.
+// Since 22 November 2026 the Matrix account of the fish is here too. It is not
+// a secret that one pastes: one logs the fish in. The password goes, like every
+// secret, over standard input to the program, is needed there once and not
+// kept. Afterwards the credential store holds the access of this one device.
 //
-// Bis zum 23.11.2026 öffneten alle Anzeigen der Titelleiste dasselbe Fenster
-// mit allen Geheimnissen untereinander. Nemesus an dem Tag: „Bei allen
-// Buttons: AI Keys, Bot Token und Matrix kommt das selbe Fenster“, und: „das
-// Aufteilen der Bereiche in Buttons ist auf jeden Fall der richtige Weg.“
-// Seitdem öffnet jede Anzeige ihren eigenen Teil.
+// Until 23 November 2026 all indicators of the title bar opened the same window
+// with all secrets one below the other. Nemesus on that day (translated from
+// German): "With all buttons: AI Keys, Bot Token and Matrix the same window
+// comes up", and: "splitting the areas into buttons is definitely the right
+// way." Since then every indicator opens its own part.
 
 import 'package:flutter/services.dart' show Clipboard, ClipboardData;
 import 'package:material_ui/material_ui.dart';
@@ -28,7 +27,7 @@ import 'package:material_ui/material_ui.dart';
 import 'cli.dart';
 import 'model.dart';
 
-/// Eine Zeile des Dialogs.
+/// A line of the dialog.
 class _Entry {
   const _Entry({
     required this.entry,
@@ -38,31 +37,31 @@ class _Entry {
     this.note,
   });
 
-  /// Der Name des Eintrags in der Ablage.
+  /// The name of the entry in the credential store.
   final String entry;
   final String title;
   final String forgetTitle;
   final String forgetBody;
 
-  /// Ein Satz unter dem Feld, wo er etwas klärt.
+  /// A sentence under the field, where it clears something up.
   final String? note;
 }
 
-/// Welchen Teil der Geheimnisse das Fenster zeigt: je Anzeige der
-/// Titelleiste einer.
+/// Which part of the secrets the window shows: one per indicator of the title
+/// bar.
 enum SecretsPart {
-  /// Der Token des Bots bei Discord.
+  /// The token of the bot at Discord.
   discord('Discord'),
 
-  /// Das Konto des Fischs bei Matrix.
+  /// The account of the fish at Matrix.
   matrix('Matrix'),
 
-  /// Je ein Schlüssel pro KI-Dienst.
+  /// One key per AI service.
   aiKeys('AI keys');
 
   const SecretsPart(this.title);
 
-  /// Die Überschrift des Fensters.
+  /// The heading of the window.
   final String title;
 }
 
@@ -79,10 +78,10 @@ class SecretsDialog extends StatefulWidget {
 
   final FishCli cli;
 
-  /// Die Dienste, die das Programm nennt. Jeder bekommt eine Zeile.
+  /// The services the program names. Each gets a line.
   final List<Provider> providers;
 
-  /// Die Übersicht dahinter soll sofort den neuen Stand zeigen.
+  /// The overview behind it should show the new state at once.
   final Future<void> Function() onChanged;
 
   @override
@@ -109,8 +108,9 @@ class _SecretsDialogState extends State<SecretsDialog> {
                   'You can store it again any time.'
             : 'Profiles that use ${provider.label} then run without a key. '
                   'You can store it again any time.',
-        // Ein eigenes Modell auf dem eigenen Rechner verlangt oft keinen
-        // Schlüssel. Das muss dastehen, sonst sucht man einen, den es nicht gibt.
+        // A model of one's own on one's own computer often asks for no key.
+        // That has to be stated, otherwise one looks for a key that does not
+        // exist.
         note: provider.needsKey
             ? null
             : 'A key is optional here. Leave it out if your own model asks for none.',
@@ -127,27 +127,26 @@ class _SecretsDialogState extends State<SecretsDialog> {
   final _matrixPassword = TextEditingController();
   final _matrixRecovery = TextEditingController();
 
-  /// Ob und als wer der Fisch bei Matrix angemeldet ist.
+  /// Whether and as whom the fish is logged in at Matrix.
   MatrixStatus? _matrix;
 
-  /// Ob der Server gerade nach dem Gerät des Fischs gefragt wird.
+  /// Whether the server is being asked about the device of the fish right now.
   bool _asking = false;
 
-  /// Das Programm kennt Matrix nicht (ein älterer Stand).
+  /// The program does not know Matrix (an older version).
   bool _matrixUnknown = false;
 
-  /// Was das Programm nach dem An- oder Abmelden angemerkt hat.
+  /// What the program noted after logging in or out.
   String? _matrixNote;
 
-  /// Was nach dem Klick auf den Link für den Bot zu sagen ist.
+  /// What is to be said after the click on the link for the bot.
   String? _inviteNote;
 
-  /// Legt den Link in die Zwischenablage, mit dem dieser Bot auf einen Server
-  /// kommt.
+  /// Puts the link into the clipboard with which this bot gets onto a server.
   ///
-  /// Gemessen am 22.11.2026 im ersten Lauf mit zwei Fischen: bringt jeder
-  /// seinen eigenen Fisch mit, muss der Bot des einen auf den Server des
-  /// anderen. Der Link dafür ließ sich bis dahin nur von Hand zusammensetzen.
+  /// Measured on 22 November 2026 in the first run with two fish: if everyone
+  /// brings their own fish, the bot of the one must get onto the server of the
+  /// other. Until then the link for that could only be put together by hand.
   Future<void> _copyInvite() async {
     String note;
     try {
@@ -173,7 +172,7 @@ class _SecretsDialogState extends State<SecretsDialog> {
   @override
   void dispose() {
     for (final field in _fields.values) {
-      // Was noch im Feld steht, soll nicht im Speicher herumliegen.
+      // What is still in the field should not lie around in memory.
       field.clear();
       field.dispose();
     }
@@ -204,9 +203,9 @@ class _SecretsDialogState extends State<SecretsDialog> {
           _matrixUnknown = false;
         });
       }
-      // Erst was hier gespeichert ist, das geht sofort. Dann, nur im Fenster
-      // des Kontos, die Frage an den Server: sie braucht das Netz, und die
-      // Felder zum Anmelden sollen nicht auf sie warten.
+      // First what is stored here; that is immediate. Then, only in the window
+      // of the account, the question to the server: it needs the network, and
+      // the fields for logging in should not wait for it.
       if (matrix.loggedIn && widget.part == SecretsPart.matrix) {
         if (mounted) {
           setState(() => _asking = true);
@@ -223,15 +222,15 @@ class _SecretsDialogState extends State<SecretsDialog> {
         }
       }
     } on CliException {
-      // Ein älteres Programm kennt den Aufruf nicht. Das ist kein Fehler des
-      // Fensters; der Block sagt es an seiner Stelle.
+      // An older program does not know the call. That is not a fault of the
+      // window; the block says so in its place.
       if (mounted) {
         setState(() => _matrixUnknown = true);
       }
     }
   }
 
-  /// Was das Programm nach dem Anmelden anmerkt, steht in Zeilen mit „Note:".
+  /// What the program notes after logging in is in lines with "Note:".
   String? _notesOf(String said) {
     final notes = [
       for (final line in said.split('\n'))
@@ -242,15 +241,15 @@ class _SecretsDialogState extends State<SecretsDialog> {
 
   Future<void> _matrixLogin() async {
     final user = _matrixUser.text.trim();
-    // Ein Passwort darf mit einem Leerzeichen enden; abgeschnitten wird nichts.
+    // A password may end with a space; nothing is cut off.
     final password = _matrixPassword.text;
     if (user.isEmpty || password.isEmpty) {
       setState(() => _error = 'Enter the user ID of the fish and its password.');
       return;
     }
     final recovery = _matrixRecovery.text.trim();
-    // Die Felder werden geleert, bevor irgendetwas anderes geschieht. Danach
-    // stehen Passwort und Wiederherstellungsschlüssel nirgends mehr im Fenster.
+    // The fields are emptied before anything else happens. After that, password
+    // and recovery key are nowhere in the window any more.
     _matrixPassword.clear();
     _matrixRecovery.clear();
     _matrixNote = null;
@@ -315,8 +314,8 @@ class _SecretsDialogState extends State<SecretsDialog> {
       setState(() => _error = 'Nothing entered, nothing stored.');
       return;
     }
-    // Das Feld wird geleert, bevor irgendetwas anderes geschieht. Danach
-    // steht der Wert nirgends mehr im Fenster.
+    // The field is emptied before anything else happens. After that the value
+    // is nowhere in the window any more.
     field.clear();
     await _act(() => widget.cli.setKey(entry.entry, value));
   }
@@ -351,9 +350,9 @@ class _SecretsDialogState extends State<SecretsDialog> {
     return AlertDialog(
       title: Text(widget.part.title),
       content: SizedBox(
-        // Rechts bleibt Platz für die Bildlaufleiste. Gesehen von Nemesus am
-        // 22.11.2026: ohne ihn schwebten die Knöpfe „Forget" über der Leiste,
-        // sobald das Fenster rollte.
+        // Room stays on the right for the scrollbar. Seen by Nemesus on 22
+        // November 2026: without it the "Forget" buttons floated over the bar
+        // as soon as the window scrolled.
         width: 644,
         child: SingleChildScrollView(
           padding: const EdgeInsets.only(right: 24),
@@ -370,8 +369,8 @@ class _SecretsDialogState extends State<SecretsDialog> {
                   padding: const EdgeInsets.only(top: 12),
                   child: Text(error, style: TextStyle(color: theme.colorScheme.error)),
                 ),
-              // Der erste Eintrag ist der Token des Bots, die übrigen sind
-              // die Schlüssel der Dienste.
+              // The first entry is the token of the bot, the others are the
+              // keys of the services.
               ...switch (widget.part) {
                 SecretsPart.discord => [_block(_entries.first, theme)],
                 SecretsPart.matrix => [_matrixBlock(theme)],
@@ -396,8 +395,8 @@ class _SecretsDialogState extends State<SecretsDialog> {
     );
   }
 
-  /// Das Matrix-Konto des Fischs: anmelden, oder sehen, als wer er angemeldet
-  /// ist, und abmelden.
+  /// The Matrix account of the fish: log in, or see as whom it is logged in,
+  /// and log out.
   Widget _matrixBlock(ThemeData theme) {
     final status = _matrix;
     final loggedIn = _matrixUnknown ? null : status?.loggedIn;
@@ -470,14 +469,14 @@ class _SecretsDialogState extends State<SecretsDialog> {
                   onPressed: _busy ? null : _matrixLogin,
                   child: const Text('Log in'),
                 ),
-                // Derselbe Platz wie neben den anderen Zeilen, damit die
-                // Felder untereinander stehen.
+                // The same space as next to the other lines, so that the fields
+                // stand one below the other.
                 const SizedBox(width: 116),
               ],
             ),
-          // Gewünscht von Nemesus am 22.11.2026, nachdem ein Matrix-Programm
-          // das Gerät des Fischs als unsicher gezeigt hatte: „wäre es schön,
-          // wenn auch der Fishbot sicher wäre“.
+          // Wished for by Nemesus on 22 November 2026 (translated from German),
+          // after a Matrix program had shown the device of the fish as
+          // insecure: "it would be nice if the Fishbot were secure too".
           if (loggedIn == false)
             Padding(
               padding: const EdgeInsets.only(right: 116),
@@ -525,12 +524,12 @@ class _SecretsDialogState extends State<SecretsDialog> {
     );
   }
 
-  /// Was der Server über das Gerät des Fischs zeigt, als Zeile mit Zeichen.
+  /// What the server shows about the device of the fish, as a line with a sign.
   ///
-  /// Nemesus am 23.11.2026, nachdem er den Fisch mit dem
-  /// Wiederherstellungsschlüssel angemeldet hatte: „Ein Haken, dass der Bot
-  /// autorisiert ist, als dauerhafte Anzeige, wäre schön." Der Satz nach dem
-  /// Anmelden steht nur einmal da; diese Zeile bei jedem Öffnen.
+  /// Nemesus on 23 November 2026 (translated from German), after he had logged
+  /// the fish in with the recovery key: "A tick that the bot is authorised, as
+  /// a permanent indicator, would be nice." The sentence after logging in is
+  /// there only once; this line at every opening.
   Widget? _deviceLine(ThemeData theme, MatrixStatus? status) {
     final scheme = theme.colorScheme;
     final (IconData icon, Color color, String text) = switch (status?.device) {
@@ -561,7 +560,8 @@ class _SecretsDialogState extends State<SecretsDialog> {
         scheme.onSurfaceVariant,
         'Asking the Matrix server about the device',
       ),
-      // Ein älteres Programm sagt dazu nichts; dann steht hier auch nichts.
+      // An older program says nothing about this; then nothing is shown here
+      // either.
       _ => (Icons.help_outline, scheme.onSurfaceVariant, ''),
     };
     if (text.isEmpty) {
@@ -628,10 +628,10 @@ class _SecretsDialogState extends State<SecretsDialog> {
                 child: const Text('Store'),
               ),
               const SizedBox(width: 8),
-              // Der Platz bleibt auch ohne Knopf belegt, damit die Felder
-              // aller Zeilen gleich breit untereinander stehen. Im echten
-              // Fenster angesehen am 20.11.2026: bei 84 Punkten Breite brach
-              // „Forget" in zwei Zeilen um.
+              // The space stays taken even without a button, so that the fields
+              // of all lines stand one below the other at the same width.
+              // Looked at in the real window on 20 November 2026: at a width of
+              // 84 points "Forget" wrapped onto two lines.
               SizedBox(
                 width: 108,
                 child: stored == true
@@ -644,17 +644,17 @@ class _SecretsDialogState extends State<SecretsDialog> {
               ),
             ],
           ),
-          // Der Hinweis steht unter der Zeile und nicht als Hilfetext im Feld.
-          // Als Hilfetext schob er die Knöpfe daneben nach unten, und die
-          // Zeilen mit und ohne Hinweis sahen verschieden aus.
+          // The hint is under the line and not a helper text in the field. As
+          // helper text it pushed the buttons next to it downwards, and the
+          // lines with and without a hint looked different.
           if (entry.note != null)
             Padding(
               padding: const EdgeInsets.only(top: 4),
               child: Text(entry.note!, style: theme.textTheme.bodySmall),
             ),
-          // Liegt das Token, kennt das Programm die Kennung des Bots und kann
-          // den Link nennen, mit dem er auf einen Server kommt. Der Link
-          // enthält kein Geheimnis.
+          // If the token is stored, the program knows the ID of the bot and can
+          // name the link with which it gets onto a server. The link contains
+          // no secret.
           if (entry.entry == botTokenEntry && stored == true) ...[
             Align(
               alignment: Alignment.centerLeft,

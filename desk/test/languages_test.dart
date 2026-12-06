@@ -1,9 +1,9 @@
-// Tests zu den Vorschlägen in den Sprachfeldern. Gegen die Attrappe.
+// Tests of the suggestions in the language fields. Against the fake.
 //
-// Nemesus am 24.11.2026: „Im Moment muss man die Sprachen manuell eingeben.
-// Das könnte Fehler verursachen. Besser wäre, wenn Vorschläge kommen würden,
-// je nachdem, was ich tippe. Beispielsweise ich tippe Ko und ergänzt wird
-// Koreanisch."
+// Nemesus on 24 November 2026 (translated from German): "At the moment one
+// has to enter the languages by hand. That could cause mistakes. It would be
+// better if suggestions came up, depending on what I type. For example, I
+// type Ko and it is completed to Korean."
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
@@ -78,7 +78,7 @@ void main() {
       expect(names('Korean'), isEmpty);
       expect(names('Portuguese'), isEmpty);
       expect(names('Klingon'), isEmpty);
-      // Klein geschrieben ist es noch nicht das Wort der Liste.
+      // In lower case it is not yet the word of the list.
       expect(names('german'), ['German']);
     });
 
@@ -118,7 +118,7 @@ void main() {
       await open(tester, fake);
       await edit(tester, 'tea');
       await type(tester, 'person-1-lang', 'Deutsch');
-      // Gefunden über den deutschen Namen; der steht dabei.
+      // Found through the German name; that name is shown with it.
       expect(
         find.descendant(of: suggestion('German'), matching: find.text('Deutsch')),
         findsOneWidget,
@@ -182,7 +182,7 @@ void main() {
       final fake = FakeCli(entries: [entryOf(doc())])
         ..languagesError = "error: unrecognized subcommand 'languages'";
       await open(tester, fake);
-      // Die Übersicht sagt dazu nichts: es fehlt nur eine Hilfe.
+      // The overview says nothing about it: only a help is missing.
       expect(find.textContaining('languages'), findsNothing);
       await edit(tester, 'tea');
       await type(tester, 'seat-0-0-lang', 'Ko');
@@ -193,38 +193,39 @@ void main() {
     });
   });
 
-  // Nemesus am 26.11.2026: „Wobei ich mich frage, was passiert, wenn man eine
-  // Sprache falsch schreibt?" Bis dahin: nichts, und nichts sagte es.
+  // Nemesus on 26 November 2026 (translated from German): "Though I wonder what
+  // happens if one misspells a language?" Until then: nothing, and nothing
+  // said so.
   group('a word that is not on the list is named under the field', () {
     test('what the hint says depends on what the list offers for the word', () {
-      // Alles auf der Liste: nichts zu sagen.
+      // Everything on the list: nothing to say.
       expect(languageHint(fakeLanguages, 'English'), isNull);
       expect(languageHint(fakeLanguages, ''), isNull);
       expect(languageHint(fakeLanguages, 'English, Russian', many: true), isNull);
 
-      // Ein Tippfehler, zu dem die Liste nichts anbietet.
+      // A typing mistake for which the list offers nothing.
       expect(
         languageHint(fakeLanguages, 'Englich'),
         '"Englich" is not on the list of languages. It is kept as typed and goes to the AI like that.',
       );
-      // Der deutsche Name, oder klein geschrieben: genau ein Name passt.
+      // The German name, or in lower case: exactly one name fits.
       expect(
         languageHint(fakeLanguages, 'Deutsch'),
         '"Deutsch" is not the word the fish knows: pick "German" from the suggestions.',
       );
       expect(languageHint(fakeLanguages, 'english'), contains('pick "English"'));
-      // Ein Anfang, zu dem mehrere passen.
+      // A beginning that several fit.
       expect(languageHint(fakeLanguages, 'K'), contains('not a whole name of the list'));
 
-      // Mehrere Sprachen: nur die genannt, die nicht stimmen.
+      // Several languages: only those named that are not right.
       final several = languageHint(fakeLanguages, 'English, Russisch, Klingon', many: true)!;
       expect(several, isNot(contains('"English"')));
       expect(several, contains('pick "Russian"'));
       expect(several, contains('"Klingon" is not on the list'));
-      // Ohne `many` ist das Ganze ein Wort.
+      // Without `many` the whole thing is one word.
       expect(languageHint(fakeLanguages, 'English, Russian'), contains('"English, Russian"'));
 
-      // Ein älteres Programm nennt keine Liste: dann weiß die Maske nichts.
+      // An older program names no list: then the window knows nothing.
       expect(languageHint(const [], 'Englich'), isNull);
     });
 
@@ -232,11 +233,11 @@ void main() {
       final fake = FakeCli(entries: [entryOf(doc())]);
       await open(tester, fake);
       await edit(tester, 'tea');
-      // Was im Profil steht, steht auf der Liste: kein Hinweis.
+      // What is in the profile is on the list: no hint.
       expect(find.byKey(const ValueKey('language-hint-room-0-pass')), findsNothing);
 
       await type(tester, 'room-0-pass', 'Englich');
-      // Noch im Feld: kein Hinweis, die Vorschläge wären jetzt dran.
+      // Still in the field: no hint, it would be the suggestions' turn now.
       expect(find.byKey(const ValueKey('language-hint-room-0-pass')), findsNothing);
 
       FocusManager.instance.primaryFocus?.unfocus();
@@ -246,7 +247,7 @@ void main() {
         contains('"Englich" is not on the list of languages'),
       );
 
-      // Das Feld bleibt frei: gespeichert wird, was dasteht.
+      // The field stays free: what is saved is what stands there.
       await tester.tap(find.text('Save'));
       await tester.pumpAndSettle();
       expect(fake.saved.single.rooms[0].passThrough, ['Englich']);

@@ -1,5 +1,5 @@
-// Attrappe statt des Programms `rusty-fish`. Die Tests der Maske brauchen
-// weder das Programm noch Discord noch Matrix noch einen Schlüssel.
+// A fake in place of the program `rusty-fish`. The tests of the window need
+// neither the program nor Discord nor Matrix nor a key.
 
 import 'dart:async';
 
@@ -25,7 +25,7 @@ class FakeRun implements FishRun {
   @override
   Future<int> get exitCode => _exit.future;
 
-  /// Was die Maske dem laufenden Fisch gesagt hat, Zeile für Zeile.
+  /// What the window said to the running fish, line by line.
   final List<String> said = [];
 
   @override
@@ -38,7 +38,7 @@ class FakeRun implements FishRun {
   }
 }
 
-/// Die Dienste, so wie das Programm sie nennt.
+/// The services, as the program names them.
 const fakeProviders = [
   Provider(
     id: 'openai',
@@ -72,7 +72,7 @@ const fakeProviders = [
   ),
 ];
 
-/// Ein Ausschnitt der Sprachliste, so wie das Programm sie nennt.
+/// An excerpt of the language list, as the program names it.
 const fakeLanguages = [
   Language(name: 'Brazilian Portuguese', also: ['Brasilianisch']),
   Language(name: 'Cantonese', also: ['Kantonesisch']),
@@ -98,11 +98,11 @@ class FakeCli implements FishCli {
   String? saveError;
   String? runError;
 
-  /// Gesetzt: das Programm kennt den Aufruf `providers` nicht (älterer Stand).
+  /// Set: the program does not know the call `providers` (older version).
   String? providersError;
   List<Provider> providerList = fakeProviders;
 
-  /// Gesetzt: das Programm kennt den Aufruf `languages` nicht (älterer Stand).
+  /// Set: the program does not know the call `languages` (older version).
   String? languagesError;
   List<Language> languageList = fakeLanguages;
   List<String> modelList = ['alpha-model', 'beta-model'];
@@ -113,7 +113,7 @@ class FakeCli implements FishCli {
   final forgotten = <String>[];
   final started = <String>[];
 
-  /// Mit welchem Dienst und welcher Adresse nach Modellen gefragt wurde.
+  /// With which service and which address models were asked for.
   final modelRequests = <({String? provider, String? baseUrl})>[];
   FakeRun? lastRun;
 
@@ -145,13 +145,13 @@ class FakeCli implements FishCli {
     ];
   }
 
-  /// Was im Papierkorb liegt, das Neueste zuerst, und die Profile dazu.
+  /// What is in the trash, the newest first, and the profiles that go with it.
   final trashed = <Trashed>[];
   final _inTrash = <String, ProfileEntry>{};
   final restored = <String>[];
   final erased = <String>[];
 
-  /// Gesetzt: das Programm kennt den Papierkorb nicht (älterer Stand).
+  /// Set: the program does not know the trash (older version).
   String? trashError;
 
   @override
@@ -259,31 +259,31 @@ class FakeCli implements FishCli {
     return lastRun = FakeRun();
   }
 
-  /// Wie oft die Maske einen Fisch gestartet hat.
+  /// How often the window started a fish.
   int runs = 0;
 
-  /// Ob und als wer der Fisch bei Matrix angemeldet ist.
+  /// Whether, and as whom, the fish is logged in to Matrix.
   MatrixStatus matrix = const MatrixStatus(loggedIn: false);
 
-  /// Gesetzt: das Programm kennt die Aufrufe zu Matrix nicht (älterer Stand).
+  /// Set: the program does not know the calls for Matrix (older version).
   String? matrixUnknown;
 
-  /// Gesetzt: das Programm lehnt die Anmeldung ab, mit diesem Grund.
+  /// Set: the program refuses the login, with this reason.
   String? matrixLoginError;
 
-  /// Womit die Maske den Fisch angemeldet hat. Das Passwort steht hier nur,
-  /// damit ein Test sehen kann, dass es ankam; es ist keines.
+  /// What the window logged the fish in with. The password is here only so
+  /// that a test can see that it arrived; it is not a real one.
   final matrixLogins = <({String user, String password})>[];
 
-  /// Der Wiederherstellungsschlüssel jeder Anmeldung, leer, wenn keiner kam.
+  /// The recovery key of each login, empty if none came.
   final matrixRecoveries = <String>[];
   int matrixLogouts = 0;
 
-  /// Was der Server über das Gerät des Fischs zeigt, wenn die Maske danach
-  /// fragt. Ohne Angabe sagt das Programm dazu nichts (älterer Stand).
+  /// What the server shows about the fish's device when the window asks for
+  /// it. If not given, the program says nothing about it (older version).
   String? matrixDevice;
 
-  /// Wie oft die Maske den Server nach dem Gerät fragen ließ.
+  /// How often the window had the server asked about the device.
   int matrixAsks = 0;
 
   @override
@@ -326,24 +326,24 @@ class FakeCli implements FishCli {
     return 'Logged out of Matrix. The device store is empty.\n';
   }
 
-  /// Was die Maske zum Schreiben eines Umschlags aufrief: wohin, und die
-  /// zwei getippten Kennwörter.
+  /// What the window called to write an envelope: where to, and the two
+  /// passwords typed.
   final envelopesWritten = <({String path, String password, String again})>[];
 
-  /// Was die Maske zum Einlesen aufrief.
+  /// What the window called to read one in.
   final envelopesRead = <({String path, String password})>[];
 
-  /// Gesetzt: das Programm lehnt das Schreiben ab und sagt diesen Grund.
+  /// Set: the program refuses to write and gives this reason.
   String? envelopeWriteError;
 
-  /// Gesetzt: das Programm lehnt das Einlesen ab, etwa wegen des Kennworts.
+  /// Set: the program refuses to read, for instance because of the password.
   String? envelopeReadError;
 
-  /// Was das Programm nach dem Schreiben meldet.
+  /// What the program reports after writing.
   EnvelopeWritten envelopeWritten = const EnvelopeWritten(profiles: 2, secrets: ['discord', 'openai']);
 
-  /// Was das Programm nach dem Einlesen meldet. Die aufgenommenen Profile
-  /// stehen danach in der Liste, wie beim echten Programm.
+  /// What the program reports after reading. The profiles taken are in the
+  /// list afterwards, as with the real program.
   EnvelopeRead envelopeRead = const EnvelopeRead();
 
   @override
@@ -373,7 +373,7 @@ class FakeCli implements FishCli {
     return envelopeRead;
   }
 
-  /// Gesetzt: das Programm kennt den Aufruf `guide` nicht (älterer Stand).
+  /// Set: the program does not know the call `guide` (older version).
   String? guideError;
 
   @override
@@ -385,7 +385,7 @@ class FakeCli implements FishCli {
     return '# Rusty Fish: what it is\n';
   }
 
-  /// Gesetzt: das Programm kann den Link nicht nennen, mit diesem Grund.
+  /// Set: the program cannot name the link, with this reason.
   String? inviteError;
 
   @override
@@ -398,7 +398,7 @@ class FakeCli implements FishCli {
   }
 }
 
-/// Ein gültiges Profil mit zwei Plätzen.
+/// A valid profile with two seats.
 ProfileDoc docOf(
   String name, {
   String provider = 'openai',
@@ -422,8 +422,8 @@ ProfileDoc docOf(
       Room(
         passThrough: const ['English'],
         contextLines: 10,
-        // Ohne Angabe: zwei Plätze ohne Besitzer, wie ein Profil aus der Zeit,
-        // bevor die Sprache an die Person gebunden wurde.
+        // If not given: two seats without an owner, like a profile from the time
+        // before the language was tied to the person.
         seats:
             seats ??
             const [
@@ -436,9 +436,9 @@ ProfileDoc docOf(
   );
 }
 
-/// Gastgeber 100 (Deutsch) und Gast 200 (Russisch), jeder mit eigenem Tisch.
-/// [guestInvited] und [guestServed] gehören zusammen: das Programm bedient den
-/// Tisch eines Gastes nur, wenn er eingeladen ist.
+/// Host 100 (German) and guest 200 (Russian), each with a table of their own.
+/// [guestInvited] and [guestServed] belong together: the program serves the
+/// table of a guest only if the guest is invited.
 ProfileDoc tablesDoc(String name, {bool guestInvited = true, bool? guestServed}) {
   return docOf(
     name,

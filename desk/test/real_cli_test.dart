@@ -1,11 +1,11 @@
-// Das Zusammenspiel mit dem echten Programm `rusty-fish`.
+// The interplay with the real program `rusty-fish`.
 //
-// Läuft nur, wenn beide Umgebungsvariablen gesetzt sind:
-//   RUSTY_FISH_EXE   das Programm
-//   RUSTY_FISH_HOME  ein Wegwerf-Ordner
-// Der Wegwerf-Ordner ist Pflicht, damit dieser Test nie echte Profile anfasst.
-// Geheimnisse werden nur abgefragt, nie gesetzt oder gelöscht, und es wird
-// kein Fisch gestartet, der sich bei Discord anmelden könnte.
+// Runs only if both environment variables are set:
+//   RUSTY_FISH_EXE   the program
+//   RUSTY_FISH_HOME  a throwaway folder
+// The throwaway folder is mandatory, so that this test never touches real
+// profiles. Secrets are only asked about, never set or deleted, and no fish
+// is started that could log in to Discord.
 
 import 'dart:io';
 
@@ -64,23 +64,22 @@ void main() {
     expect(after.profiles.where((entry) => entry.name == name), isEmpty);
   }, skip: skip);
 
-  // Seit dem 23.11.2026: der Papierkorb. Ein gelöschtes Profil kommt mit
-  // allem zurück, was der Fisch sich gemerkt hat, oder es wird endgültig
-  // gelöscht.
+  // Since 23 November 2026: the trash. A deleted profile comes back with
+  // everything the fish has remembered, or it is erased for good.
   test('a deleted profile comes back from the trash, or is erased for good', () async {
     final cli = ProcessFishCli(exe!);
     const name = 'desk-probe-trash';
     final doc = profile(name);
-    // Reste eines früheren, abgebrochenen Laufs sollen nicht stören.
+    // Leftovers of an earlier, aborted run should not get in the way.
     try {
       await cli.deleteProfile(name);
     } on CliException {
-      // Es gab keines.
+      // There was none.
     }
     final before = (await cli.trash()).deleted.where((entry) => entry.name == name).length;
 
     await cli.saveProfile(doc);
-    // Was der Fisch sich gemerkt hat, liegt neben dem Profil.
+    // What the fish has remembered lies next to the profile.
     final sep = Platform.pathSeparator;
     final state = File('${home!}${sep}profiles$sep$name.state.json');
     state.writeAsStringSync('{"consented":["7"]}');
@@ -94,15 +93,15 @@ void main() {
     expect(entry.deleted, endsWith('UTC'));
     expect(entry.state, isTrue);
 
-    // Zurückholen: unter dem alten Namen, mit dem Zustand.
+    // Putting back: under the old name, with the state.
     expect(await cli.restoreProfile(entry.id), name);
     expect((await cli.showProfile(name)).toJson(), doc.toJson());
     expect(state.readAsStringSync(), '{"consented":["7"]}');
     trash = await cli.trash();
     expect(trash.deleted.where((entry) => entry.name == name).length, before);
 
-    // Noch einmal löschen. Ein Profil gleichen Namens, das es inzwischen
-    // wieder gibt, wird beim Zurückholen nicht ersetzt.
+    // Delete once more. A profile of the same name that exists again in the
+    // meantime is not replaced when putting back.
     await cli.deleteProfile(name);
     await cli.saveProfile(doc);
     final again = (await cli.trash()).deleted.firstWhere((entry) => entry.name == name);
@@ -110,11 +109,11 @@ void main() {
       cli.restoreProfile(again.id),
       throwsA(isA<CliException>().having((e) => e.message, 'message', contains('already exists'))),
     );
-    // Unter einem anderen Namen geht es.
+    // Under another name it works.
     expect(await cli.restoreProfile(again.id, name: '$name-2'), '$name-2');
     expect((await cli.showProfile('$name-2')).rooms.single.seats.first.channel, '7');
 
-    // Endgültig löschen: danach ist der Eintrag fort, und kein zweites Mal.
+    // Erasing for good: after that the entry is gone, and not a second time.
     await cli.deleteProfile('$name-2');
     final last = (await cli.trash()).deleted.firstWhere((entry) => entry.name == '$name-2');
     await cli.eraseProfile(last.id);
@@ -123,7 +122,7 @@ void main() {
       cli.eraseProfile(last.id),
       throwsA(isA<CliException>().having((e) => e.message, 'message', contains('in the trash'))),
     );
-    // Ein gespeichertes Profil ist kein Eintrag des Papierkorbs.
+    // A saved profile is not an entry of the trash.
     await expectLater(
       cli.eraseProfile(name),
       throwsA(isA<CliException>().having((e) => e.message, 'message', contains('no entry'))),
@@ -132,7 +131,7 @@ void main() {
     await cli.deleteProfile(name);
   }, skip: skip);
 
-  // Seit dem 23.11.2026: wie ein Mensch angesprochen wird.
+  // Since 23 November 2026: how a person is addressed.
   test('the formality of a person goes through the real program and back', () async {
     final cli = ProcessFishCli(exe!);
     const name = 'desk-probe-formality';
@@ -163,7 +162,7 @@ void main() {
       final shown = await cli.showProfile(name);
       expect(shown.toJson(), doc.toJson());
       expect(shown.people.map((person) => person.formality), [null, 'respectful']);
-      // Ein Wort, das das Programm nicht kennt, lehnt es ab und sagt, was geht.
+      // A word the program does not know it refuses, and says what works.
       const wrong = ProfileDoc(
         name: name,
         model: 'some-model',
@@ -235,9 +234,9 @@ void main() {
     expect(status.stored.values, everyElement(isA<bool>()));
   }, skip: skip);
 
-  // Die drei folgenden Tests brauchen ein Programm, das die Auswahl des
-  // KI-Dienstes schon kennt. Ein älteres wird erkannt und übersprungen, damit
-  // dieser Test nicht an einem Stand scheitert, den die Maske aushalten muss.
+  // The three tests that follow need a program that already knows the choice
+  // of the AI service. An older one is recognised and skipped, so that this
+  // test does not fail on a version the window has to cope with.
   Future<List<Provider>?> listedProviders(ProcessFishCli cli) async {
     try {
       return await cli.providers();
@@ -257,7 +256,7 @@ void main() {
     final custom = providers.firstWhere((p) => p.id == 'custom');
     expect(custom.needsAddress, isTrue);
     final status = await cli.keyStatus();
-    // Für jeden Dienst sagt die Ablage ja oder nein.
+    // For every service the store says yes or no.
     for (final provider in providers) {
       expect(status.stored.containsKey(provider.id), isTrue, reason: provider.id);
     }
@@ -272,8 +271,8 @@ void main() {
       markTestSkipped('this rusty-fish does not know `languages` yet');
       return;
     }
-    // Was jemand tippt, führt zu dem Wort, das der Fisch liest; auch über
-    // Namen in anderer Schrift, die heil durch die Leitung kommen müssen.
+    // What someone types leads to the word the fish reads; also through names
+    // in another script, which have to come through the pipe intact.
     List<String> names(String typed) => [
       for (final hit in suggestLanguages(languages, typed)) hit.name,
     ];
@@ -374,8 +373,8 @@ void main() {
   test('names, a table for someone without an id, and where the AI reads', () async {
     final cli = ProcessFishCli(exe!);
     const name = 'desk-probe-names';
-    // Der Gastgeber steht mit seinem Namen da. Robin hat einen Tisch und ist
-    // eingeladen, aber noch ohne Kennung. Die KI läuft auf diesem Rechner.
+    // The host is there with his name. Robin has a table and is invited, but
+    // still without an ID. The AI runs on this machine.
     const doc = ProfileDoc(
       name: name,
       provider: 'custom',
@@ -416,20 +415,20 @@ void main() {
     final seats = back.rooms.single.seats;
     expect(seats.map((s) => s.owner), ['Nemo', 'Robin']);
     expect(seats.map((s) => s.door), ['discord', 'discord']);
-    // Der Tisch eines Eingeladenen wird bedient, auch ohne dessen Kennung.
+    // The table of an invited person is served, even without their ID.
     expect(seats.map((s) => s.served), [true, true]);
     expect(back.tableText(seats[1]), 'Robin · Russian');
     expect(servesText(back), 'Translates for you and Robin');
 
-    // Wo die KI liest, sagt das Programm nach der Adresse.
+    // Where the AI reads, the program says by the address.
     expect(listed.ai!.place, 'this_machine');
     expect(listed.ai!.service, 'localhost:11434');
     expect(aiPlaceText(listed.ai!), 'Sends to this PC · localhost:11434');
   }, skip: skip);
 
-  // Braucht ein Programm, das Tische, Muttersprachen und Einladungen schon
-  // kennt. Ein älteres lehnt die neuen Felder ab; das wird erkannt und
-  // übersprungen, denn diesen Stand muss die Maske aushalten.
+  // Needs a program that already knows tables, mother tongues and
+  // invitations. An older one refuses the new fields; that is recognised and
+  // skipped, because the window has to cope with that version.
   test('tables, mother tongues and invitations go through the real program', () async {
     final cli = ProcessFishCli(exe!);
     const name = 'desk-probe-tables';
@@ -470,16 +469,16 @@ void main() {
     );
     final seats = listed.doc!.rooms.single.seats;
     expect(seats.map((s) => s.owner), ['42', '9', '11']);
-    // Bedient werden der Tisch des Gastgebers und der des eingeladenen Gastes.
-    // Am dritten liest der Fisch nur mit.
+    // The table of the host and that of the invited guest are served. At the
+    // third the fish only reads along.
     expect(seats.map((s) => s.served), [true, true, false]);
     expect(servesText(listed.doc!), 'Translates for you and 1 invited guest');
     expect(readOnlyText(listed.doc!), '1 table is read only');
     await cli.deleteProfile(name);
   }, skip: skip);
 
-  // Die zweite Tür, seit dem 22.11.2026. Ein älteres Programm kennt sie nicht
-  // und wird erkannt, wie bei den Diensten oben.
+  // The second door, since 22 November 2026. An older program does not know
+  // it and is recognised, as with the services above.
   Future<MatrixStatus?> matrixStatus(ProcessFishCli cli) async {
     try {
       return await cli.matrixStatus();
@@ -495,15 +494,15 @@ void main() {
       markTestSkipped('this rusty-fish does not know Matrix yet');
       return;
     }
-    // Ob er angemeldet ist, hängt am Rechner. Gewiss ist nur die Form: ohne
-    // Anmeldung nennt das Programm niemanden, mit ihr eine Kennung.
+    // Whether it is logged in depends on the machine. Only the form is certain:
+    // without a login the program names nobody, with one an ID.
     if (status.loggedIn) {
       expect(status.user, startsWith('@'));
     } else {
       expect(status.user, isNull);
       expect(status.homeserver, isNull);
     }
-    // Derselbe Stand steht in der Auskunft über die Geheimnisse.
+    // The same status is in the report about the secrets.
     final keys = await cli.keyStatus();
     expect(keys.stored.keys, contains(matrixEntry));
     expect(keys.matrix, status.loggedIn);
@@ -540,7 +539,7 @@ void main() {
       ],
       people: [
         Person(name: 'Nemo', matrix: '@nemo:example.org'),
-        // An beiden Türen eine Kennung: keine geht auf dem Weg verloren.
+        // An ID at both doors: neither is lost on the way.
         Person(name: 'Robin', matrix: '@robin:example.org', id: '7', invited: true),
       ],
     );
@@ -553,12 +552,11 @@ void main() {
         (entry) => entry.name == name,
       );
       expect(listed.ok, isTrue);
-      // Beide Tische werden bedient: der eigene und der der Eingeladenen.
+      // Both tables are served: one's own and that of the invited person.
       expect(listed.doc!.rooms.single.seats.map((seat) => seat.served), [true, true]);
 
-      // Ein Tisch an der anderen Tür: seit dem 23.11.2026 ein gemischter Raum.
-      // Das Programm nimmt ihn an und gibt ihn unverändert zurück; bis dahin
-      // lehnte es ihn ab.
+      // A table at the other door: since 23 November 2026 a mixed room. The
+      // program accepts it and returns it unchanged; until then it refused it.
       const mixed = ProfileDoc(
         name: name,
         model: 'some-model',
@@ -583,11 +581,11 @@ void main() {
       expect(crossed.toJson(), mixed.toJson());
       expect(crossed.doors, {matrixDoor, discordDoor});
       expect(crossed.rooms.single.seats.map((seat) => seat.door), [matrixDoor, discordDoor]);
-      // Und ein zweites Mal gespeichert bleibt er, wie er ist.
+      // And saved a second time it stays as it is.
       await cli.saveProfile(crossed);
       expect((await cli.showProfile(name)).toJson(), mixed.toJson());
-      // Ein Tisch an zwei Türen zugleich ist nicht möglich; eine Kennung, die
-      // an der Tür des Tisches nichts ist, lehnt das Programm weiter ab.
+      // A table at two doors at once is not possible; an ID that is nothing at
+      // the door of the table is still refused by the program.
       const wrong = ProfileDoc(
         name: name,
         model: 'some-model',
@@ -613,7 +611,7 @@ void main() {
           isA<CliException>().having((e) => e.message, 'message', contains('Discord id')),
         ),
       );
-      // Das abgelehnte Profil hat das gespeicherte nicht ersetzt.
+      // The refused profile has not replaced the saved one.
       expect((await cli.showProfile(name)).toJson(), mixed.toJson());
     } finally {
       await cli.deleteProfile(name);
@@ -622,8 +620,8 @@ void main() {
 
   test('a fish with no profile to serve says why and ends', () async {
     final cli = ProcessFishCli(exe!);
-    // Nur in einem leeren Ordner: mit einem gültigen Profil würde sich der
-    // Fisch mit dem echten Bot bei Discord anmelden. Das darf ein Test nie.
+    // Only in an empty folder: with a valid profile the fish would log in to
+    // Discord with the real bot. A test must never do that.
     if ((await cli.listProfiles()).profiles.isNotEmpty) {
       markTestSkipped('the throwaway folder is not empty; not starting a real fish');
       return;

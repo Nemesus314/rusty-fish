@@ -1,20 +1,20 @@
-// Ein Feld für eine Sprache, das beim Tippen vorschlägt.
+// A field for a language that suggests while you type.
 //
-// Nemesus am 24.11.2026: „Im Moment muss man die Sprachen manuell eingeben.
-// Das könnte Fehler verursachen. Besser wäre, wenn Vorschläge kommen würden,
-// je nachdem, was ich tippe. Beispielsweise ich tippe Ko und ergänzt wird
-// Koreanisch."
+// Nemesus on 24 November 2026 (translated from German): "At the moment you have
+// to enter the languages manually. That could cause errors. It would be better
+// if suggestions came up, depending on what I type. For example I type Ko and
+// it is completed to Korean."
 //
-// Die Liste nennt das Programm (`languages --json`); die Maske erfindet keine
-// eigene. Das Feld bleibt ein freies Feld: wer etwas tippt, das nicht auf der
-// Liste steht, behält es. Kennt das Programm den Aufruf nicht (älterer
-// Stand), ist die Liste leer und das Feld verhält sich wie zuvor.
+// The list is named by the program (`languages --json`); the window does not
+// invent one of its own. The field remains a free field: whoever types
+// something that is not on the list keeps it. If the program does not know the
+// call (older version), the list is empty and the field behaves as before.
 
 import 'package:material_ui/material_ui.dart';
 
 import 'model.dart';
 
-/// Ein Vorschlag und der Text, der nach der Wahl im Feld steht.
+/// A suggestion and the text that is in the field after it is chosen.
 typedef _Option = ({String name, String? via, String result});
 
 class LanguageField extends StatefulWidget {
@@ -27,15 +27,14 @@ class LanguageField extends StatefulWidget {
     this.many = false,
   });
 
-  /// Der Schlüssel des Textfelds selbst, unter dem es schon immer zu finden
-  /// war.
+  /// The key of the text field itself, under which it has always been found.
   final Key fieldKey;
   final TextEditingController controller;
   final List<Language> languages;
   final InputDecoration decoration;
 
-  /// Mehrere Sprachen, durch Kommas getrennt: vorgeschlagen wird für die
-  /// letzte, die davor bleiben stehen.
+  /// Several languages, separated by commas: suggestions are made for the last
+  /// one, those before it stay.
   final bool many;
 
   @override
@@ -48,8 +47,8 @@ class _LanguageFieldState extends State<LanguageField> {
   @override
   void initState() {
     super.initState();
-    // Der Hinweis unter dem Feld hängt daran, was darin steht und ob gerade
-    // jemand darin tippt.
+    // The hint under the field depends on what is in it and on whether someone
+    // is typing in it right now.
     _focus.addListener(_changed);
     widget.controller.addListener(_changed);
   }
@@ -76,15 +75,15 @@ class _LanguageFieldState extends State<LanguageField> {
     }
   }
 
-  /// Steht ein Wort im Feld, das nicht auf der Liste ist, sagt die Maske es
-  /// darunter. Nicht während des Tippens: da ist jeder Anfang eines Namens
-  /// noch kein Name, und die Vorschläge stehen ohnehin offen.
+  /// If there is a word in the field that is not on the list, the window says
+  /// so below it. Not while typing: then every beginning of a name is not yet a
+  /// name, and the suggestions are open anyway.
   String? get _hint => _focus.hasFocus
       ? null
       : languageHint(widget.languages, widget.controller.text, many: widget.many);
 
   List<_Option> _options(String text) {
-    // Bei mehreren Sprachen zählt nur, was hinter dem letzten Komma steht.
+    // With several languages only what comes after the last comma counts.
     final cut = widget.many ? text.lastIndexOf(',') + 1 : 0;
     final head = text.substring(0, cut);
     return [
@@ -112,11 +111,11 @@ class _LanguageFieldState extends State<LanguageField> {
               controller: controller,
               focusNode: focus,
               decoration: widget.decoration,
-              // Eingabetaste: der hervorgehobene Vorschlag, wenn einer offen ist.
+              // Enter key: the highlighted suggestion, if one is open.
               onSubmitted: (_) => onSubmitted(),
             ),
-            // Unter dem Feld und seinem eigenen Hilfstext, nicht an dessen
-            // Stelle: der sagt, wofür das Feld ist, dieser, was darin steht.
+            // Below the field and its own helper text, not in its place: that
+            // one says what the field is for, this one what is in it.
             if (hint != null)
               Padding(
                 padding: const EdgeInsets.only(top: 4),
@@ -130,9 +129,9 @@ class _LanguageFieldState extends State<LanguageField> {
         );
       },
       optionsViewBuilder: (context, onSelected, options) {
-        // Nach einer Wahl behält Flutter die alten Vorschläge und zeigte sie
-        // wieder, sobald das Feld erneut den Fokus bekommt. Gezeigt wird
-        // deshalb nur, wozu der jetzige Text noch Vorschläge hat.
+        // After a choice Flutter keeps the old suggestions and showed them
+        // again as soon as the field got the focus again. So only what the
+        // current text still has suggestions for is shown.
         if (_options(widget.controller.text).isEmpty) {
           return const SizedBox.shrink();
         }
@@ -164,8 +163,8 @@ class _LanguageFieldState extends State<LanguageField> {
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
                           Text(option.name),
-                          // Gefunden über einen anderen Namen: der steht
-                          // klein darunter, damit klar ist, warum.
+                          // Found through another name: that name is written
+                          // small below it, so that it is clear why.
                           if (via != null)
                             Text(
                               via,

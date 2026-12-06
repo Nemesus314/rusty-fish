@@ -1,5 +1,5 @@
-// Tests der Maske gegen die Attrappe. Zuerst geschrieben, gegen ein leeres
-// Gerüst gescheitert, dann die Maske dazu gebaut.
+// Tests of the window against the fake. Written first, failed against an
+// empty skeleton, then the window built to match.
 
 import 'package:flutter/services.dart' show SystemChannels;
 import 'package:flutter_test/flutter_test.dart';
@@ -19,8 +19,8 @@ Future<void> open(
   FakeCli fake, {
   OpenLog Function(String profilesDir, String profile)? openLog,
 }) async {
-  // Ein Fenster in der Größe eines gewöhnlichen Desktops, damit die Karten
-  // so nebeneinander stehen wie im echten Programm.
+  // A window the size of an ordinary desktop, so that the cards stand next
+  // to each other as in the real program.
   tester.view.physicalSize = const Size(1500, 1000);
   tester.view.devicePixelRatio = 1;
   addTearDown(tester.view.reset);
@@ -36,8 +36,8 @@ Future<void> open(
   await tester.pumpAndSettle();
 }
 
-/// Schaltet den Fisch an. Die Attrappe sagt danach für jedes genannte Profil,
-/// dass der Fisch es bedient, so wie das echte Programm es tut.
+/// Switches the fish on. The fake then says for every profile named that the
+/// fish serves it, as the real program does.
 Future<void> switchOn(
   WidgetTester tester,
   FakeCli fake, {
@@ -51,7 +51,7 @@ Future<void> switchOn(
   await tester.pumpAndSettle();
 }
 
-/// Der eine Schalter des Fischs.
+/// The one switch of the fish.
 ButtonStyleButton fishSwitch(WidgetTester tester) =>
     tester.widget<ButtonStyleButton>(find.byKey(const ValueKey('fish-switch')));
 
@@ -112,30 +112,30 @@ void main() {
 
     expect(inCard('tea', find.text('tea')), findsOneWidget);
     expect(inCard('tea', find.text('German ⇄ Russian')), findsOneWidget);
-    // Welcher Dienst mit welchem Modell übersetzt, steht auf der Karte.
+    // Which service translates with which model is on the card.
     expect(inCard('tea', find.text('ChatGPT (OpenAI) · some-model')), findsOneWidget);
     expect(inCard('tea', find.textContaining('111')), findsOneWidget);
     expect(inCard('tea', find.textContaining('222')), findsOneWidget);
     expect(inCard('tea', find.text('2 people listed')), findsOneWidget);
     expect(inCard('tea', find.text('AI answers to Fish, Фиш')), findsOneWidget);
-    // Nemesus am 20.11.2026: in der Übersicht war nicht zu sehen, welche
-    // Sprache unübersetzt bleibt.
+    // Nemesus on 20 November 2026: the overview did not show which language
+    // stays untranslated.
     expect(inCard('tea', find.text('English stays untranslated')), findsOneWidget);
     expect(
       inCard('tea', find.text('3,231 of 100,000 tokens today')),
       findsOneWidget,
     );
-    // Dieses Profil läuft, wurde aber nicht von diesem Fenster gestartet.
+    // This profile is running but was not started by this window.
     expect(inCard('tea', find.text('Running')), findsOneWidget);
     expect(inCard('tea', find.textContaining('outside this window')), findsOneWidget);
 
     expect(inCard('study', find.text('Stopped')), findsOneWidget);
     expect(inCard('study', find.text('translator only')), findsOneWidget);
     expect(inCard('study', find.text('no people listed')), findsOneWidget);
-    // Der gespeicherte Verbrauch ist von einem früheren Tag.
+    // The stored usage is from an earlier day.
     expect(inCard('study', find.text('not used today')), findsOneWidget);
-    // Keine Karte hat einen eigenen Schalter. Und solange ein Fisch von
-    // außen läuft, lässt sich hier keiner anschalten.
+    // No card has a switch of its own. And as long as a fish is running from
+    // outside, none can be switched on here.
     expect(inCard('study', find.text('Start')), findsNothing);
     expect(fishSwitch(tester).onPressed, isNull);
 
@@ -144,7 +144,7 @@ void main() {
       inCard('old', find.textContaining('`lang` is empty for channel 222')),
       findsOneWidget,
     );
-    // Ein kaputtes Profil lässt sich weder starten noch in der Maske öffnen.
+    // A broken profile can neither be started nor opened in the window.
     expect(inCard('old', find.text('Start')), findsNothing);
     expect(inCard('old', find.text('Edit')), findsNothing);
     expect(inCard('old', find.text('Delete')), findsOneWidget);
@@ -157,14 +157,14 @@ void main() {
     tester,
   ) async {
     await open(tester, threeProfiles());
-    // Vier Dienste brauchen einen Schlüssel, einer davon liegt. Das eigene
-    // Modell zählt nicht mit, weil es keinen braucht.
+    // Four services need a key, one of them is stored. The own model does not
+    // count, because it needs none.
     expect(find.text('AI keys: 1 of 4 stored'), findsOneWidget);
     expect(find.text('Discord: not stored'), findsOneWidget);
   });
 
   group('the guide for an AI', () {
-    /// Fängt ab, was die Maske in die Zwischenablage legt.
+    /// Intercepts what the window puts on the clipboard.
     List<String> clipboardOf(WidgetTester tester) {
       final copied = <String>[];
       tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
@@ -201,7 +201,7 @@ void main() {
       expect(copied, [
         'https://discord.com/oauth2/authorize?client_id=42&scope=bot&permissions=536939520',
       ]);
-      // Was mit dem Link zu tun ist, steht gleich dabei.
+      // What to do with the link is said right next to it.
       expect(find.textContaining('Send it to whoever owns the server'), findsOneWidget);
     });
 
@@ -240,14 +240,14 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.text('Version 0.4.6'), findsOneWidget);
       expect(find.textContaining('each in their own language'), findsOneWidget);
-      // Beide Türen, und nicht nur der eigene PC.
+      // Both doors, and not only one's own PC.
       expect(find.textContaining('in a Discord channel or a Matrix room'), findsOneWidget);
       expect(find.textContaining('on your own PC or server'), findsOneWidget);
       expect(find.text('Nemesus (Christian Ermisch)'), findsOneWidget);
-      // Wer er ist, in seinen eigenen Worten.
+      // Who he is, in his own words.
       expect(find.textContaining('meaningful connections between people'), findsOneWidget);
       expect(find.text('christianermisch.com'), findsOneWidget);
-      // Wo der Quelltext liegt, und unter welcher Lizenz der Fisch steht.
+      // Where the source code is, and under which license the fish stands.
       expect(find.text('github.com/Nemesus314/rusty-fish'), findsOneWidget);
       expect(find.textContaining('GNU Affero General Public License'), findsOneWidget);
 
@@ -311,7 +311,7 @@ void main() {
     expect(textOf(tester, const ValueKey('field-model')), 'my-new-model');
     expect(fake.saved, isEmpty);
 
-    // Nach der Korrektur geht dasselbe Formular durch und schließt sich.
+    // After the correction the same form goes through and closes.
     fake.saveError = null;
     await tester.tap(find.text('Save'));
     await tester.pumpAndSettle();
@@ -329,7 +329,7 @@ void main() {
 
     await tester.tap(inCard('study', find.text('Edit')));
     await tester.pumpAndSettle();
-    // Der Name eines bestehenden Profils ist fest.
+    // The name of an existing profile is fixed.
     expect(textOf(tester, const ValueKey('field-name')), 'study');
     await tester.tap(find.text('Save'));
     await tester.pumpAndSettle();
@@ -363,11 +363,11 @@ void main() {
       '8:Korean',
     ]);
     expect(doc.rooms.single.seats.every((s) => s.gender == null), isTrue);
-    // Entschieden von Nemesus am 20.11.2026 („Ja, vorbelegen"): ein neues
-    // Profil bringt Englisch als neutrale Sprache mit. Es bleibt ein Feld,
-    // das man leeren kann.
+    // Decided by Nemesus on 20 November 2026 (translated from German: "Yes,
+    // prefill"): a new profile comes with English as its neutral language. It
+    // stays a field that can be emptied.
     expect(doc.rooms.single.passThrough, ['English']);
-    // Ein neues Profil beginnt bei dem Dienst, den es vor der Auswahl gab.
+    // A new profile starts at the service that existed before the choice.
     expect(doc.provider, 'openai');
   });
 
@@ -380,12 +380,12 @@ void main() {
     await tester.tap(find.text('New profile'));
     await tester.pumpAndSettle();
     await tester.enterText(find.byKey(const ValueKey('field-name')), 'Tea Time');
-    // Abwarten, bis der Hinweis den Hilfetext ganz abgelöst hat.
+    // Wait until the hint has fully replaced the help text.
     await tester.pumpAndSettle();
     expect(find.textContaining('Only a-z, 0-9'), findsOneWidget);
     expect(find.textContaining('are possible'), findsOneWidget);
 
-    // Ein Name, den es schon gibt, würde ein Profil ersetzen.
+    // A name that already exists would replace a profile.
     await tester.enterText(find.byKey(const ValueKey('field-name')), 'study');
     await tester.pumpAndSettle();
     expect(find.text('A profile named study already exists.'), findsOneWidget);
@@ -434,8 +434,8 @@ void main() {
     await open(tester, fake);
     const secret = 'tok-very-secret-123';
 
-    // Die Anzeige heißt nach der Tür, wie „Matrix" daneben (Nemesus am
-    // 23.11.2026); das Fenster dahinter sagt, was dort liegt.
+    // The indicator is named after the door, like "Matrix" next to it (Nemesus
+    // on 23 November 2026); the window behind it says what is stored there.
     await tester.tap(find.text('Discord: not stored'));
     await tester.pumpAndSettle();
     expect(find.text('Discord bot token'), findsOneWidget);
@@ -483,8 +483,8 @@ void main() {
       matching: what,
     );
 
-    // Jede Anzeige der Titelleiste öffnet ihren eigenen Teil: hier stehen
-    // die Schlüssel der Dienste, der Token des Bots und das Matrix-Konto nicht.
+    // Every indicator of the title bar opens its own part: here are the keys
+    // of the services, not the bot's token and not the Matrix account.
     expect(find.byKey(const ValueKey('secret-row-discord')), findsNothing);
     expect(find.byKey(const ValueKey('secret-row-matrix')), findsNothing);
     for (final title in [
@@ -498,7 +498,7 @@ void main() {
     }
     expect(inRow('openai', find.text('stored')), findsOneWidget);
     expect(inRow('xai', find.text('not stored')), findsOneWidget);
-    // Ein eigenes Modell braucht oft keinen Schlüssel. Das steht dabei.
+    // An own model often needs no key. That is said next to it.
     expect(inRow('custom', find.textContaining('optional')), findsOneWidget);
     expect(inRow('xai', find.textContaining('optional')), findsNothing);
 
@@ -524,15 +524,15 @@ void main() {
 
     await tester.tap(inCard('study', find.text('Edit')));
     await tester.pumpAndSettle();
-    // Vor einem Wechsel gibt es keinen Hinweis zu den Modellnamen.
+    // Before a switch there is no hint about the model names.
     expect(find.textContaining('Model names differ'), findsNothing);
 
     await tester.tap(find.byKey(const ValueKey('field-provider')));
     await tester.pumpAndSettle();
     await tester.tap(find.text('Grok (xAI)').last);
     await tester.pumpAndSettle();
-    // Das Modell bleibt stehen, bekommt aber einen Hinweis: bei dem neuen
-    // Dienst heißt es anders.
+    // The model stays, but gets a hint: with the new service it has a
+    // different name.
     expect(textOf(tester, const ValueKey('field-model')), 'some-model');
     expect(find.textContaining('Model names differ'), findsOneWidget);
 
@@ -541,7 +541,7 @@ void main() {
     expect(fake.modelRequests.single.provider, 'xai');
     await tester.tap(find.text('beta-model'));
     await tester.pumpAndSettle();
-    // Ein Modell von der Liste dieses Dienstes braucht den Hinweis nicht mehr.
+    // A model from the list of this service no longer needs the hint.
     expect(find.textContaining('Model names differ'), findsNothing);
 
     await tester.tap(find.text('Save'));
@@ -560,7 +560,7 @@ void main() {
 
     await tester.tap(inCard('study', find.text('Edit')));
     await tester.pumpAndSettle();
-    // Ein Dienst mit üblicher Adresse: das Feld ist eingeklappt.
+    // A service with a usual address: the field is folded away.
     expect(find.text('Different address (optional)'), findsOneWidget);
     expect(find.byKey(const ValueKey('field-base-url')), findsNothing);
 
@@ -568,7 +568,7 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.text('Own model or other service').last);
     await tester.pumpAndSettle();
-    // Ohne übliche Adresse ist das Feld da, mit einem Beispiel.
+    // Without a usual address the field is there, with an example.
     expect(find.text('Different address (optional)'), findsNothing);
     expect(find.byKey(const ValueKey('field-base-url')), findsOneWidget);
     expect(find.textContaining('http://localhost:11434/v1'), findsWidgets);
@@ -606,7 +606,7 @@ void main() {
   testWidgets('a profile whose service has no key cannot be started', (
     tester,
   ) async {
-    // Abgelegt ist nur der Schlüssel für OpenAI.
+    // Only the key for OpenAI is stored.
     final fake = FakeCli(
       entries: [
         entryOf(docOf('grok', provider: 'xai')),
@@ -621,11 +621,11 @@ void main() {
     expect(inCard('grok', find.text('Grok (xAI) · some-model')), findsOneWidget);
     expect(inCard('grok', find.text('No key stored for Grok (xAI)')), findsOneWidget);
 
-    // Ein eigenes Modell braucht keinen Schlüssel.
+    // An own model needs no key.
     expect(inCard('local', find.textContaining('No key stored')), findsNothing);
     expect(inCard('plain', find.textContaining('No key stored')), findsNothing);
 
-    // Der Hinweis führt zu den Geheimnissen.
+    // The hint leads to the secrets.
     await tester.tap(inCard('grok', find.text('No key stored for Grok (xAI)')));
     await tester.pumpAndSettle();
     expect(find.byKey(const ValueKey('secret-row-xai')), findsOneWidget);
@@ -638,7 +638,7 @@ void main() {
       ..providersError = "error: unrecognized subcommand 'providers'";
     await open(tester, fake);
 
-    // Die Meldung des Programms steht oben, die Profile sind trotzdem da.
+    // The message of the program is at the top; the profiles are still there.
     expect(find.textContaining("unrecognized subcommand 'providers'"), findsOneWidget);
     expect(inCard('study', find.text('Edit')), findsOneWidget);
     expect(inCard('study', find.text('ChatGPT (OpenAI) · some-model')), findsOneWidget);
@@ -648,12 +648,12 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.byKey(const ValueKey('field-provider')));
     await tester.pumpAndSettle();
-    // Zur Auswahl steht nur der eine Dienst, den es vor der Auswahl gab.
+    // The only one on offer is the one service that existed before the choice.
     expect(find.text('Grok (xAI)'), findsNothing);
     await tester.tap(find.text('ChatGPT (OpenAI)').last);
     await tester.pumpAndSettle();
 
-    // Ein älteres Programm kennt die Angabe des Dienstes bei den Modellen nicht.
+    // An older program does not know the service named along with the models.
     await tester.tap(find.text('Load models'));
     await tester.pumpAndSettle();
     expect(fake.modelRequests.single.provider, isNull);
@@ -664,11 +664,11 @@ void main() {
     expect(fake.saved.single.provider, 'openai');
   });
 
-  // Nemesus am 20.11.2026: „pro Discord-Nummer die Muttersprache und die
-  // Neutralsprache festzulegen", und: „Es sollte auch die Funktion ‚Einladen'
-  // geben. Und dann ein Haken, wer eingeladen wird."
+  // Nemesus on 20 November 2026 (translated from German): "to set the mother
+  // tongue and the neutral language per Discord number", and: "There should
+  // also be the function 'Invite'. And then a tick for who is invited."
   group('tables, mother tongues and invitations', () {
-    // Gastgeber 100 und zwei weitere Menschen, die Plätze gehören noch niemandem.
+    // Host 100 and two more people; the seats belong to nobody yet.
     FakeCli withPeople() => FakeCli(
       entries: [
         entryOf(
@@ -699,8 +699,8 @@ void main() {
       await tester.pumpAndSettle();
     }
 
-    // Der Gastgeber steht nur mit seiner Kennung im Profil, und beide Tische
-    // gehören ihm: so kam ein Profil am 25.11.2026 mit „Paste rooms" an.
+    // The host is in the profile with only his ID, and both tables belong to
+    // him: this is how a profile arrived with "Paste rooms" on 25 November 2026.
     FakeCli hostByIdAlone() => FakeCli(
       entries: [
         entryOf(
@@ -718,9 +718,9 @@ void main() {
     testWidgets('tables that point at the host by their ID follow when that ID is corrected', (
       tester,
     ) async {
-      // Gemessen am 26.11.2026 in Linux Mint: die Kennung des Gastgebers
-      // unter „General" berichtigt, und beide Tische zeigten weiter auf die
-      // alte. Der Fisch hätte an keinem mehr geschrieben.
+      // Measured on 26 November 2026 in Linux Mint: the host's ID corrected
+      // under "General", and both tables went on pointing at the old one. The
+      // fish would not have written at either of them any more.
       final fake = hostByIdAlone();
       await edit(tester, fake, 'solo');
       await tester.enterText(find.byKey(const ValueKey('field-host')), '100314');
@@ -771,7 +771,7 @@ void main() {
         ],
       );
       await edit(tester, fake, 'pair');
-      // Jetzt ist Robin der Gastgeber. Wem welcher Tisch gehört, bleibt.
+      // Now Robin is the host. Who owns which table stays.
       await tester.enterText(find.byKey(const ValueKey('field-host')), '200');
       await tester.pumpAndSettle();
       await tester.tap(find.text('Save'));
@@ -800,7 +800,7 @@ void main() {
       final doc = fake.saved.single;
       expect(doc.rooms.single.seats.map((s) => s.owner), ['100', '200']);
       expect(doc.people.map((p) => p.invited), [false, true, false]);
-      // Alles andere an den Menschen bleibt, wie es war.
+      // Everything else about the people stays as it was.
       expect(doc.people.map((p) => p.lang), ['German', 'Russian', null]);
       expect(doc.people.map((p) => p.gender), [Gender.male, null, Gender.female]);
     });
@@ -818,8 +818,8 @@ void main() {
         findsOneWidget,
       );
 
-      // Von diesem Menschen ist keine Muttersprache bekannt: dann gilt die
-      // Sprache des Platzes, und es gibt keinen Hinweis.
+      // No mother tongue is known of this person: then the language of the seat
+      // applies, and there is no hint.
       await choose(tester, 'seat-0-1-owner', '300');
       expect(find.textContaining('mother tongue of the owner applies'), findsNothing);
 
@@ -861,9 +861,9 @@ void main() {
       expect(people[1].lang, 'Polish');
       expect(people[1].neutral, ['English', 'French']);
       expect(people[1].gender, Gender.female);
-      // Ein leeres Feld heißt: es gilt, was im Raum steht.
+      // An empty field means: what is in the room applies.
       expect(people[0].neutral, isNull);
-      // Ein neuer Mensch braucht nur seine Kennung.
+      // A new person needs only their ID.
       expect(people[3].id, '400');
       expect(people[3].gender, isNull);
       expect(people[3].lang, isNull);
@@ -884,12 +884,12 @@ void main() {
       expect(box(0).onChanged, isNull);
       expect(box(1).value, isFalse);
       expect(box(1).onChanged, isNotNull);
-      // Wen man einlädt, für den zahlt man. Das steht dabei.
+      // Whoever you invite, you pay for. That is said next to it.
       expect(find.textContaining('on your key'), findsWidgets);
 
       await tester.tap(find.text('Save'));
       await tester.pumpAndSettle();
-      // Der Haken beim Gastgeber ist nur gezeigt. Im Profil ändert er nichts.
+      // The tick at the host is only shown. In the profile it changes nothing.
       expect(fake.saved.single.people[0].invited, isFalse);
     });
 
@@ -904,11 +904,11 @@ void main() {
     testWidgets('the card says whom this fish translates for', (tester) async {
       final fake = FakeCli(
         entries: [
-          // Ein Profil aus der Zeit vor den Tischen.
+          // A profile from the time before the tables.
           entryOf(docOf('old-style')),
-          // Der Gastgeber hat seinen Gast eingeladen.
+          // The host has invited his guest.
           entryOf(tablesDoc('pair')),
-          // Der Gast ist nicht eingeladen: an seinem Tisch wird nur mitgelesen.
+          // The guest is not invited: at that table the fish only reads along.
           entryOf(tablesDoc('watch', guestInvited: false)),
         ],
       );
@@ -922,7 +922,7 @@ void main() {
         findsOneWidget,
       );
       expect(inCard('pair', find.textContaining('read only')), findsNothing);
-      // Die Sprachen der Tische sind die Muttersprachen ihrer Besitzer.
+      // The languages of the tables are the mother tongues of their owners.
       expect(inCard('pair', find.text('German ⇄ Russian')), findsOneWidget);
 
       expect(inCard('watch', find.text('Translates for you')), findsOneWidget);
@@ -937,7 +937,7 @@ void main() {
 
     await tester.tap(find.byKey(const ValueKey('fish-switch')));
     await tester.pumpAndSettle();
-    // Ein Fisch für alle. Bis er sagt, was er bedient, heißt es "Starting".
+    // One fish for all. Until it says what it serves, the word is "Starting".
     expect(fake.runs, 1);
     expect(inCard('study', find.text('Starting')), findsOneWidget);
     expect(inCard('other', find.text('Starting')), findsOneWidget);
@@ -952,7 +952,7 @@ void main() {
 
     await tester.tap(inCard('study', find.textContaining('Log')));
     await tester.pumpAndSettle();
-    // Jede Zeile trägt die Uhrzeit, zu der sie ankam.
+    // Every line carries the time at which it arrived.
     expect(
       find.textContaining('2026-11-21 03:02:52  rusty-fish: connected to Discord as Rusty Fish'),
       findsOneWidget,
@@ -1016,7 +1016,7 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(inCard('study', find.text('Running')), findsOneWidget);
-    // Die Zeile "serving", die Meldung über die Datei, und die zwei danach.
+    // The line "serving", the message about the file, and the two after it.
     expect(find.textContaining('Log (4 lines)'), findsOneWidget);
     expect(find.textContaining('cannot write the log file'), findsOneWidget);
     expect(find.textContaining('Also written to'), findsNothing);
@@ -1034,8 +1034,8 @@ void main() {
 
     expect(inCard('study', find.text('Stopped')), findsOneWidget);
     expect(find.textContaining('Discord bot token not stored'), findsWidgets);
-    // Der Grund steht im Wortlaut des Fischs da, ohne Zeitstempel; der gehört
-    // nur ins Protokoll, und das ist hier noch zugeklappt.
+    // The reason is there in the fish's wording, without a timestamp; that
+    // belongs only in the log, and the log is still closed here.
     expect(find.textContaining('2026-11-21'), findsNothing);
   });
 
@@ -1059,7 +1059,7 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.text('Load models'));
     await tester.pumpAndSettle();
-    // Gefragt wird nach den Modellen des Dienstes, den das Profil nennt.
+    // What is asked for are the models of the service the profile names.
     expect(fake.modelRequests.single.provider, 'openai');
     await tester.tap(find.text('beta-model'));
     await tester.pumpAndSettle();
@@ -1086,7 +1086,7 @@ void main() {
   });
 }
 
-// Startargumente: das Fenster kann gleich mit einer bestimmten Ansicht aufgehen.
+// Start arguments: the window can open straight into a particular view.
 void startRequests() {
   testWidgets('the window can open straight into editing a profile', (
     tester,
@@ -1114,7 +1114,7 @@ void startRequests() {
     expect(StartRequest.fromArgs(const ['--edit', 'tea'])!.profile, 'tea');
     expect(StartRequest.fromArgs(const ['--new'])!.newProfile, isTrue);
     expect(StartRequest.fromArgs(const ['--secrets'])!.secrets, isTrue);
-    // Mit `--at` geht das Formular gleich bei einem Abschnitt auf.
+    // With `--at` the form opens straight at a section.
     expect(StartRequest.fromArgs(const ['--edit', 'tea'])!.section, isNull);
     final at = StartRequest.fromArgs(const ['--edit', 'tea', '--at', 'people'])!;
     expect(at.profile, 'tea');
@@ -1122,7 +1122,7 @@ void startRequests() {
   });
 
   group('names the host gives', () {
-    // Nemo ist der Gastgeber. Robin hat einen Tisch, aber noch keine Kennung.
+    // Nemo is the host. Robin has a table but no ID yet.
     FakeCli withNames() => FakeCli(
       entries: [
         entryOf(
@@ -1162,7 +1162,7 @@ void startRequests() {
       await tester.pumpAndSettle();
       expect(textOf(tester, const ValueKey('person-1-name')), 'Robin');
       expect(textOf(tester, const ValueKey('person-1-discord')), '', reason: 'no id yet');
-      // Der Gastgeber steht mit seinem Namen da und ist als solcher erkannt.
+      // The host is there with his name and is recognised as such.
       expect(textOf(tester, const ValueKey('person-0-name')), 'Nemo');
       expect(find.text('This is you, the host.'), findsOneWidget);
 
@@ -1176,7 +1176,7 @@ void startRequests() {
       expect(saved.people[1].name, 'Robin Goodfellow');
       expect(saved.people[1].id, '200');
       expect(saved.people[1].invited, isTrue);
-      // Der Tisch zeigt weiter auf denselben Menschen, unter dem neuen Namen.
+      // The table still points at the same person, under the new name.
       expect(saved.rooms.single.seats[1].owner, 'Robin Goodfellow');
       expect(saved.rooms.single.seats[0].owner, 'Nemo');
     });
@@ -1184,7 +1184,7 @@ void startRequests() {
     testWidgets('emptying the id before typing a name does not take the table away', (
       tester,
     ) async {
-      // Gast 200 hat eine Kennung und einen Tisch, aber noch keinen Namen.
+      // Guest 200 has an ID and a table, but no name yet.
       final fake = FakeCli(entries: [entryOf(tablesDoc('pair'))]);
       await open(tester, fake);
       await tester.tap(inCard('pair', find.text('Edit')));
@@ -1192,8 +1192,8 @@ void startRequests() {
 
       await tester.ensureVisible(find.byKey(const ValueKey('person-1-discord')));
       await tester.pumpAndSettle();
-      // Erst die Kennung leeren, dann den Namen tippen: für einen Augenblick
-      // hat der Mensch keines von beiden.
+      // First empty the ID, then type the name: for a moment the person has
+      // neither.
       await tester.enterText(find.byKey(const ValueKey('person-1-discord')), '');
       await tester.pumpAndSettle();
       await tester.enterText(find.byKey(const ValueKey('person-1-name')), 'Robin');
@@ -1208,8 +1208,8 @@ void startRequests() {
     });
 
     testWidgets('a profile that points at people by id opens with their names', (tester) async {
-      // So steht es in einem Profil von vor dem 21.11.2026, dem jemand von
-      // Hand Namen gegeben hat: die Tische zeigen noch mit Kennungen.
+      // This is how it stands in a profile from before 21 November 2026 to which
+      // someone has given names by hand: the tables still point with IDs.
       final fake = FakeCli(
         entries: [
           entryOf(
@@ -1236,7 +1236,7 @@ void startRequests() {
       expect(find.textContaining('not listed under People'), findsNothing);
       await tester.tap(find.text('Save'));
       await tester.pumpAndSettle();
-      // Gespeichert zeigen die Tische mit dem Namen auf ihre Besitzer.
+      // Saved, the tables point at their owners by name.
       expect(fake.saved.single.rooms.single.seats.map((s) => s.owner), ['Nemo', 'Robin']);
     });
   });
@@ -1286,10 +1286,10 @@ void startRequests() {
       const at = '2026-11-21 03:02:52  ';
       final tea = tester.widget<Text>(inCard('tea', find.textContaining('connected to Discord')));
       final probe = tester.widget<Text>(inCard('probe', find.textContaining('connected to Discord')));
-      // Was den ganzen Fisch betrifft, steht bei beiden.
+      // What concerns the whole fish is in both.
       expect(tea.data, contains('${at}rusty-fish: connected to Discord as Rusty Fish'));
       expect(probe.data, contains('${at}rusty-fish: connected to Discord as Rusty Fish'));
-      // Was ein Profil betrifft, nur bei diesem.
+      // What concerns one profile, only in that one.
       expect(tea.data, contains('[tea] consent stored'));
       expect(tea.data, isNot(contains('[probe]')));
       expect(probe.data, contains('[probe] catching up'));
@@ -1304,7 +1304,7 @@ void startRequests() {
       await switchOn(tester, fake, serving: ['tea']);
       expect(inCard('probe', find.text('Starting')), findsOneWidget);
 
-      // So antwortet der Fisch, wenn zwei Profile denselben Kanal nennen.
+      // This is how the fish answers when two profiles name the same channel.
       fake.lastRun!.emit(
         'rusty-fish: [probe] cannot start: channel 222 already belongs to profile "tea", which is running',
       );
@@ -1319,14 +1319,14 @@ void startRequests() {
       );
       expect(inCard('tea', find.text('Running')), findsOneWidget);
       expect(fake.lastRun!.stopped, isFalse);
-      // Der Schalter sagt, wie viele wirklich laufen.
+      // The switch says how many are really running.
       expect(find.text('Switch off · 1 of 2 running'), findsOneWidget);
     });
 
-    // Seit dem 23.11.2026: ein Profil mit Tischen an Discord und an Matrix
-    // läuft an beiden Türen oder gar nicht. Hält der Fisch es an, weil eine
-    // Tür es nicht bedienen kann, steht der Grund an der Karte, auch wenn
-    // die andere Tür es eben noch als bedient gemeldet hat.
+    // Since 23 November 2026: a profile with tables at Discord and at Matrix
+    // runs at both doors or not at all. If the fish stops it because one door
+    // cannot serve it, the reason is on the card, even if the other door has
+    // only just reported it as served.
     testWidgets('a profile stopped because one of its doors fails says why on its card', (
       tester,
     ) async {
@@ -1338,7 +1338,7 @@ void startRequests() {
           'the Matrix door cannot serve it (the fish is not in this room), and a profile with '
           'tables at two doors runs at both or not at all';
       fake.lastRun!.emit('rusty-fish: [probe] cannot start: the fish is not in this room');
-      // Die andere Tür hatte es schon aufgenommen und meldet das erst jetzt.
+      // The other door had already taken it up and reports that only now.
       fake.lastRun!.emit('rusty-fish: [probe] serving');
       fake.lastRun!.emit('rusty-fish: [probe] no longer serving');
       fake.lastRun!.emit('rusty-fish: [probe] stopped: $why');
@@ -1360,7 +1360,7 @@ void startRequests() {
       await tester.pumpAndSettle();
       expect(inCard('tea', find.text('Stopped')), findsOneWidget);
       expect(inCard('probe', find.text('Stopped')), findsOneWidget);
-      // Es betrifft den ganzen Fisch, also steht es oben und nicht an jeder Karte.
+      // It concerns the whole fish, so it is at the top and not on every card.
       expect(find.text('rusty-fish: the Discord connection ended: gone'), findsOneWidget);
       expect(find.text('Switch on'), findsOneWidget);
     });
@@ -1378,7 +1378,7 @@ void startRequests() {
       await tester.tap(find.text('Save'));
       await tester.pumpAndSettle();
 
-      // Kein Aus und An für alle: nur dieses eine Profil wird neu geladen.
+      // No off and on for all: only this one profile is loaded again.
       expect(fish.said, ['restart probe']);
       expect(fish.stopped, isFalse);
       expect(fake.runs, 1);
@@ -1454,7 +1454,7 @@ void startRequests() {
             docOf('home', provider: 'custom', baseUrl: 'http://localhost:11434/v1'),
             ai: const AiReach(service: 'localhost:11434', place: 'this_machine'),
           ),
-          // Ein älteres Programm nennt den Ort nicht.
+          // An older program does not name the place.
           entryOf(docOf('old')),
         ],
       );
@@ -1470,7 +1470,7 @@ void startRequests() {
   });
 
   group('rooms shared with someone who brings a fish of their own', () {
-    // Nemo ist der Gastgeber und hat Robin eingeladen.
+    // Nemo is the host and has invited Robin.
     FakeCli hosted() => FakeCli(
       entries: [
         entryOf(
@@ -1490,7 +1490,7 @@ void startRequests() {
       ],
     );
 
-    /// Fängt ab, was die Maske in die Zwischenablage legt.
+    /// Intercepts what the window puts on the clipboard.
     List<String> clipboardOf(WidgetTester tester) {
       final copied = <String>[];
       tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
@@ -1520,7 +1520,7 @@ void startRequests() {
       final shared = readSharedRooms(copied.single)!;
       expect(shared.rooms.single.seats.map((s) => s.channel), ['111', '222']);
       expect(shared.people.map((p) => p.name), ['Nemo', 'Robin']);
-      // Was im Text steht und was nicht, sagt die Maske dazu.
+      // The window adds what is in the text and what is not.
       expect(find.textContaining('No key, no token'), findsOneWidget);
     });
 
@@ -1532,7 +1532,7 @@ void startRequests() {
       await tester.pumpAndSettle();
       final text = copied.single;
 
-      // Robin, am eigenen Rechner, trägt den Raum in ein eigenes Profil ein.
+      // Robin, at their own machine, enters the room into a profile of their own.
       await tester.tap(inCard('study', find.text('Edit')));
       await tester.pumpAndSettle();
       await tester.ensureVisible(find.byKey(const ValueKey('paste-rooms')));
@@ -1555,19 +1555,19 @@ void startRequests() {
       await tester.pumpAndSettle();
 
       final saved = fake.saved.single;
-      // Derselbe Raum, ohne einen einzigen abgetippten Buchstaben.
+      // The same room, without a single letter typed by hand.
       final seats = saved.rooms.single.seats;
       expect(seats.map((s) => s.channel), ['111', '222']);
       expect(seats.map((s) => s.owner), ['Nemo', 'Robin']);
       expect(saved.people.map((p) => p.id), ['100', '200']);
-      // Robin ist hier der Gastgeber, und niemand ist eingeladen.
+      // Robin is the host here, and nobody is invited.
       expect(saved.host, 'Robin');
       expect(saved.people.every((p) => !p.invited), isTrue);
     });
 
     testWidgets('a host who is only an ID at their own tables can say so too', (tester) async {
-      // Gemessen am 25.11.2026 in Linux Mint: stand im Profil kein Mensch,
-      // bot die Auswahl niemanden an, und die Kennung wurde von Hand getippt.
+      // Measured on 25 November 2026 in Linux Mint: when there was no person in
+      // the profile, the choice offered nobody, and the ID was typed by hand.
       final text = shareRoomsText(
         docOf(
           'solo',
@@ -1600,7 +1600,7 @@ void startRequests() {
       await tester.pumpAndSettle();
 
       final saved = fake.saved.single;
-      // Der Gastgeber ist die Kennung, der die Tische gehören, ohne Tippen.
+      // The host is the ID the tables belong to, without typing.
       expect(saved.host, '300');
       expect(saved.rooms.single.seats.map((s) => s.owner), ['300', '300']);
       expect(saved.people, isEmpty);
@@ -1621,12 +1621,12 @@ void startRequests() {
       expect(find.textContaining('This is not a room text'), findsOneWidget);
       expect(find.byKey(const ValueKey('use-shared-rooms')), findsNothing);
 
-      // Der Knopf des Fensters, nicht der des Formulars dahinter.
+      // The button of the window, not that of the form behind it.
       await tester.tap(find.text('Cancel').last);
       await tester.pumpAndSettle();
       await tester.tap(find.text('Save'));
       await tester.pumpAndSettle();
-      // Das Profil ist geblieben, wie es war.
+      // The profile has stayed as it was.
       expect(fake.saved.single.rooms.single.seats.map((s) => s.channel), ['111', '222']);
       expect(fake.saved.single.host, '100');
     });

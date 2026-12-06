@@ -1,6 +1,6 @@
-// Die Formen, in denen die Oberfläche und das Programm `rusty-fish` Profile
-// austauschen. Die Oberfläche prüft nichts davon selbst: gültig ist, was das
-// Programm annimmt. So gibt es genau eine Stelle, die Einstellungen beurteilt.
+// The forms in which the user interface and the program `rusty-fish` exchange
+// profiles. The user interface checks none of it itself: valid is what the
+// program accepts. That way there is exactly one place that judges settings.
 
 enum Gender { female, male }
 
@@ -14,13 +14,13 @@ Gender? genderFromJson(Object? value) {
 
 String? genderToJson(Gender? gender) => gender?.name;
 
-/// Ein Platz im Raum: ein Kanal, eine Sprache. Seit dem 20.11.2026 kann er der
-/// Tisch eines bestimmten Menschen sein.
+/// A seat in the room: one channel, one language. Since 20 November 2026 it can
+/// be the table of a particular person.
 ///
-/// Nemesus am 20.11.2026: „ob es nicht sinnvoller wäre, pro Discord-Nummer die
-/// Muttersprache und die Neutralsprache festzulegen. [...] Jeder Rusty-Fish
-/// würde für den API-Eigner übersetzen." Jeder Fisch liest an allen Tischen
-/// mit, schreibt aber nur an die, die er bedient.
+/// Nemesus on 20 November 2026 (translated from German): "whether it would not
+/// make more sense to set the mother tongue and the neutral language per
+/// Discord number. [...] Every Rusty-Fish would translate for the API owner."
+/// Every fish reads along at all tables but writes only at those it serves.
 class Seat {
   const Seat({
     required this.channel,
@@ -31,30 +31,29 @@ class Seat {
     this.served = true,
   });
 
-  /// Die Tür, zu der dieser Tisch gehört: Discord oder Matrix.
+  /// The door this table belongs to: Discord or Matrix.
   final String door;
 
-  /// Die Kennung des Kanals an dieser Tür; bei Matrix die des Raums.
+  /// The ID of the channel at this door; at Matrix that of the room.
   final String channel;
 
-  /// Die Sprache des Platzes. Sie gilt, solange der Besitzer keine
-  /// Muttersprache nennt.
+  /// The language of the seat. It applies as long as the owner names no mother
+  /// tongue.
   final String lang;
   final Gender? gender;
 
-  /// Der Mensch, dessen Tisch das ist: sein Name, wie unter den Menschen des
-  /// Profils, oder seine Kennung an der Tür (siehe [Person.ref]). Ohne Angabe
-  /// gehört der Platz niemandem im Besonderen, wie vor dem 20.11.2026.
+  /// The person whose table this is: their name, as among the people of the
+  /// profile, or their ID at the door (see [Person.ref]). If not given, the
+  /// seat belongs to nobody in particular, as before 20 November 2026.
   final String? owner;
 
-  /// Ob dieser Fisch an diesem Tisch schreibt. Das entscheidet das Programm
-  /// und nennt es nur in der Liste der Profile; die Maske schickt es nie
-  /// zurück. Ein älteres Programm nennt es nicht: dort bedient der Fisch
-  /// jeden Tisch.
+  /// Whether this fish writes at this table. The program decides that and names
+  /// it only in the list of profiles; the window never sends it back. An older
+  /// program does not name it: there the fish serves every table.
   final bool served;
 
   factory Seat.fromJson(Map<String, dynamic> json) => Seat(
-    // Ein älteres Programm nennt keine Tür: dann ist es Discord.
+    // An older program names no door: then it is Discord.
     door: _text(json['door']) ?? discordDoor,
     channel: '${json['channel'] ?? ''}',
     lang: '${json['lang'] ?? ''}',
@@ -63,11 +62,10 @@ class Seat {
     served: json['served'] != false,
   );
 
-  /// Was nicht gesetzt ist, geht nicht hinaus. Ein älteres Programm lehnt
-  /// Felder ab, die es nicht kennt, und nimmt ein Profil ohne die neuen
-  /// Angaben so weiter an.
+  /// What is not set does not go out. An older program refuses fields it does
+  /// not know, and this way still accepts a profile without the new values.
   Map<String, dynamic> toJson() => {
-    // Discord ist die Tür, die gilt, wenn keine genannt ist.
+    // Discord is the door that applies when none is named.
     if (door != discordDoor) 'door': door,
     'channel': channel,
     'lang': lang,
@@ -76,7 +74,7 @@ class Seat {
   };
 }
 
-/// Ein Gespräch: mehrere Plätze, die einander gespiegelt werden.
+/// A conversation: several seats that are mirrored to one another.
 class Room {
   const Room({
     required this.passThrough,
@@ -101,10 +99,11 @@ class Room {
   };
 }
 
-/// Wer mit welchen Formen schreibt, egal an welchem Platz.
+/// Who writes with which forms, no matter at which seat.
 ///
-/// Seit dem 20.11.2026 gehören auch Muttersprache und neutrale Sprachen zum
-/// Menschen und nicht mehr nur zum Kanal, so wie zuvor schon die Form.
+/// Since 20 November 2026 mother tongue and neutral languages also belong to
+/// the person and no longer only to the channel, as the form already did
+/// before.
 class Person {
   const Person({
     this.id = '',
@@ -117,70 +116,70 @@ class Person {
     this.invited = false,
   });
 
-  /// Die Kennung an der Discord-Tür. Leer, solange man sie noch nicht hat:
-  /// ein Tisch lässt sich schon vorher für jemanden bauen.
+  /// The ID at the Discord door. Empty as long as one does not have it yet: a
+  /// table can be built for someone before that.
   final String id;
 
-  /// Die Kennung an der Matrix-Tür, etwa „@robin:example.org". Leer, wenn es
-  /// keine gibt. Ein Mensch kann an beiden Türen eine tragen.
+  /// The ID at the Matrix door, for example "@robin:example.org". Empty if
+  /// there is none. A person can have one at both doors.
   final String matrix;
 
-  /// Die Kennung dieses Menschen an dieser Tür.
+  /// The ID of this person at this door.
   String idAt(String door) => door == matrixDoor ? matrix : id;
 
-  /// Der Name, den der Gastgeber diesem Menschen gibt. Er steht nur im Profil
-  /// und in der Maske; weder Discord noch die KI bekommen ihn.
+  /// The name the host gives this person. It is only in the profile and in the
+  /// window; neither Discord nor the AI gets it.
   ///
-  /// Entschieden von Nemesus am 21.11.2026: die Namen, die er vergibt,
-  /// gehören in die Maske, damit man sofort sieht, für wen ein Tisch gebaut ist.
+  /// Decided by Nemesus on 21 November 2026: the names he gives belong in the
+  /// window, so that one sees at once who a table is built for.
   final String? name;
 
-  /// Womit das Profil auf diesen Menschen zeigt (an einem Tisch, als
-  /// Gastgeber): mit seinem Namen, sonst mit seiner Kennung.
+  /// What the profile points to this person with (at a table, as host): with
+  /// their name, otherwise with their ID.
   String get ref => name ?? (id.isNotEmpty ? id : matrix);
 
-  /// Zeigt dieser Name oder diese Kennung auf diesen Menschen?
+  /// Does this name or this ID point to this person?
   bool answersTo(String ref) =>
       ref.isNotEmpty && (name == ref || id == ref || matrix == ref);
 
-  /// Die grammatische Form. Bis zum 20.11.2026 Pflicht, seitdem freiwillig:
-  /// wer nur seine Muttersprache nennen will, muss keine Form angeben.
+  /// The grammatical form. Required until 20 November 2026, optional since
+  /// then: whoever only wants to name their mother tongue need not give a form.
   final Gender? gender;
 
-  /// Wie dieser Mensch angesprochen wird, in dem, was er an seinem Tisch
-  /// liest: [familiarFormality] oder [respectfulFormality]. Ohne Angabe folgt
-  /// die Anrede dem, was geschrieben wurde.
+  /// How this person is addressed in what they read at their table:
+  /// [familiarFormality] or [respectfulFormality]. If not given, the form of
+  /// address follows what was written.
   ///
-  /// Seit dem 23.11.2026, für Sprachen, die Freunde und Ältere verschieden
-  /// ansprechen. Nemesus an dem Tag: „in Korea redest du ja anders mit einer
-  /// älteren Person als mit einer jüngeren." Ein Text und kein Aufzählungstyp:
-  /// ein Wert, den diese Maske nicht kennt, bleibt beim Öffnen und Speichern
-  /// stehen.
+  /// Since 23 November 2026, for languages that address friends and elders
+  /// differently. Nemesus on that day (translated from German): "in Korea you
+  /// do talk differently to an older person than to a younger one." A text and
+  /// not an enumeration type: a value that this window does not know stays in
+  /// place on opening and saving.
   final String? formality;
 
-  /// Die Muttersprache. In sie wird an seinem Tisch übersetzt.
+  /// The mother tongue. At their table, translation goes into it.
   final String? lang;
 
-  /// Sprachen, die für diesen Menschen unübersetzt bleiben. Ohne Angabe gilt,
-  /// was im Raum steht. Eine leere Liste ist eine andere Angabe: für diesen
-  /// Menschen bleibt dann nichts unübersetzt.
+  /// Languages that stay untranslated for this person. If not given, what is in
+  /// the room applies. An empty list is a different statement: for this person
+  /// nothing stays untranslated then.
   final List<String>? neutral;
 
-  /// Nemesus am 20.11.2026: „Es sollte auch die Funktion ‚Einladen' geben. Und
-  /// dann ein Haken, wer eingeladen wird." Wen der Gastgeber einlädt, für den
-  /// übersetzt sein Fisch auf seine Rechnung.
+  /// Nemesus on 20 November 2026 (translated from German): "There should also
+  /// be the function 'Invite'. And then a tick for who is invited." Whoever the
+  /// host invites, the host's fish translates for them at the host's expense.
   final bool invited;
 
   factory Person.fromJson(Map<String, dynamic> json) {
     final neutral = json['neutral'];
     return Person(
-      // Bis zum 21.11.2026 hieß die Kennung im Austausch `id`.
+      // Until 21 November 2026 the ID was called `id` in the exchange.
       id: _text(json['discord']) ?? _text(json['id']) ?? '',
       matrix: _text(json['matrix']) ?? '',
       name: _text(json['name']),
-      // Bis zum 20.11.2026 stand hier „?? Gender.female": eine fehlende Form
-      // wurde still zur weiblichen. Seit die Form freiwillig ist, bleibt eine
-      // fehlende Angabe eine fehlende Angabe.
+      // Until 20 November 2026 this said "?? Gender.female": a missing form
+      // silently became the female one. Since the form is optional, a missing
+      // value stays a missing value.
       gender: genderFromJson(json['gender']),
       formality: _text(json['formality']),
       lang: _text(json['lang']),
@@ -189,16 +188,16 @@ class Person {
     );
   }
 
-  /// Was nicht gesetzt ist, geht nicht hinaus (siehe [Seat.toJson]).
+  /// What is not set does not go out (see [Seat.toJson]).
   Map<String, dynamic> toJson() => {
     'name': ?name,
     if (id.isNotEmpty) 'discord': id,
-    // Ein älteres Programm kennt das Feld nicht und lehnt es ab. Es geht nur
-    // hinaus, wenn es etwas trägt.
+    // An older program does not know the field and refuses it. It goes out only
+    // when it carries something.
     if (matrix.isNotEmpty) 'matrix': matrix,
     'gender': genderToJson(gender),
-    // Ein älteres Programm kennt das Feld nicht und lehnt es ab. Es geht nur
-    // hinaus, wenn es etwas trägt.
+    // An older program does not know the field and refuses it. It goes out only
+    // when it carries something.
     'formality': ?formality,
     'lang': ?lang,
     'neutral': ?neutral,
@@ -206,21 +205,21 @@ class Person {
   };
 }
 
-/// Für wen dieser Fisch übersetzt, als eine Zeile für die Karte.
+/// For whom this fish translates, as one line for the card.
 ///
-/// Die Regel wendet das Programm an und nennt sie je Platz als „served". Die
-/// Maske zählt nur zusammen, was es gesagt hat.
+/// The program applies the rule and names it per seat as "served". The window
+/// only adds up what the program has said.
 String servesText(ProfileDoc doc) {
   final seats = [for (final room in doc.rooms) ...room.seats];
-  // Ein Profil aus der Zeit vor den Tischen: kein Platz gehört jemandem, und
-  // der Fisch schreibt überall.
+  // A profile from the time before the tables: no seat belongs to anyone, and
+  // the fish writes everywhere.
   if (seats.every((seat) => seat.owner == null)) {
     return 'Translates at every table';
   }
   final served = seats.where((seat) => seat.served);
   final host = served.any(doc.ownedByHost);
-  // Jeder Gast einmal, auch wenn ihm mehrere Tische gehören oder das Profil
-  // einmal mit dem Namen und einmal mit der Kennung auf ihn zeigt.
+  // Every guest once, even if several tables belong to them or the profile
+  // points to them once with the name and once with the ID.
   final guests = {
     for (final seat in served)
       if (seat.owner != null && !doc.ownedByHost(seat))
@@ -228,7 +227,7 @@ String servesText(ProfileDoc doc) {
   };
   final open = served.where((seat) => seat.owner == null).length;
 
-  // Wer einen Namen hat, wird genannt; die anderen werden gezählt.
+  // Whoever has a name is named; the others are counted.
   final named = [for (final ref in guests) ?doc.person(ref)?.name];
   final unnamed = guests.length - named.length;
   final people = [
@@ -241,49 +240,47 @@ String servesText(ProfileDoc doc) {
   if (people.isEmpty) {
     return open == 0 ? 'Translates at no table' : 'Translates at $tables without an owner';
   }
-  // "you and Robin", ab dreien "you, Robin and 1 invited guest".
+  // "you and Robin", from three on "you, Robin and 1 invited guest".
   final last = people.removeLast();
   final forWhom = 'Translates for ${people.isEmpty ? last : '${people.join(', ')} and $last'}';
   return open == 0 ? forWhom : '$forWhom, and at $tables without an owner';
 }
 
-/// Die Tür, die gilt, wenn keine genannt ist.
+/// The door that applies when none is named.
 const discordDoor = 'discord';
 
-/// Die zweite Tür, seit dem 22.11.2026.
+/// The second door, since 22 November 2026.
 const matrixDoor = 'matrix';
 
-/// Die Anrede „vertraut", wie das Programm sie nennt.
+/// The form of address "familiar", as the program calls it.
 const familiarFormality = 'familiar';
 
-/// Die Anrede „respektvoll", wie das Programm sie nennt.
+/// The form of address "respectful", as the program calls it.
 const respectfulFormality = 'respectful';
 
-/// Die Türen, die diese Maske kennt, in der Reihenfolge, in der sie Felder
-/// zeigt.
+/// The doors this window knows, in the order in which it shows fields.
 const knownDoors = [discordDoor, matrixDoor];
 
-/// Wie eine Tür in der Maske heißt.
+/// What a door is called in the window.
 String doorLabel(String door) => switch (door) {
   discordDoor => 'Discord',
   matrixDoor => 'Matrix',
   _ => door,
 };
 
-/// Kann diese Tür Ende zu Ende verschlüsseln? Discord kann es nicht.
+/// Can this door encrypt end to end? Discord cannot.
 bool doorCanEncrypt(String door) => door == matrixDoor;
 
-/// Über welche Türen ein Raum läuft, und was das für die Verschlüsselung
-/// heißt: etwa "Discord ⇄ Discord · not end-to-end encrypted".
+/// Which doors a room runs over, and what that means for the encryption: for
+/// example "Discord ⇄ Discord · not end-to-end encrypted".
 ///
-/// Entschieden von Nemesus am 21.11.2026: man muss sehen, ob eine Verbindung
-/// Matrix mit Discord, Discord mit Discord oder Matrix mit Matrix ist, weil
-/// Matrix verschlüsseln kann und Discord nicht.
+/// Decided by Nemesus on 21 November 2026: one must see whether a connection is
+/// Matrix with Discord, Discord with Discord or Matrix with Matrix, because
+/// Matrix can encrypt and Discord cannot.
 ///
-/// Ein Raum ist so offen wie sein offenster Tisch: was an einem
-/// verschlüsselten Tisch geschrieben wird, erscheint übersetzt auch an den
-/// anderen. Und der KI-Dienst liest in jedem Fall, was er übersetzt; das
-/// sagt der Hinweis an der Karte dazu.
+/// A room is as open as its most open table: what is written at an encrypted
+/// table also appears, translated, at the others. And the AI service reads what
+/// it translates in any case; the hint on the card says that as well.
 String connectionText(Room room) {
   final doors = [for (final seat in room.seats) seat.door];
   final route = doors.map(doorLabel).join(' ⇄ ');
@@ -300,38 +297,38 @@ String connectionText(Room room) {
   return '$route · not end-to-end encrypted on ${open.join(' and ')}';
 }
 
-/// Was die Zeile über die Verbindung verschweigen würde. Steht hinter dem ⓘ
-/// an ihrem Ende.
+/// What the line about the connection would keep quiet. It is behind the ⓘ at
+/// its end.
 const connectionHint =
     'Whoever runs a door that does not encrypt end to end can read what is written there. '
     'The AI service reads every message it translates, whatever the door.';
 
-/// Wohin der Fisch schickt, was er übersetzen lässt. Das Programm urteilt
-/// nach der Adresse, die wirklich benutzt wird; die Maske zeigt es nur.
+/// Where the fish sends what it wants translated. The program judges by the
+/// address that is really used; the window only shows it.
 ///
-/// Entschieden von Nemesus am 21.11.2026: die Karte sagt, wohin die Sätze
-/// gehen.
+/// Decided by Nemesus on 21 November 2026: the card says where the sentences
+/// go.
 class AiReach {
   const AiReach({required this.service, required this.place});
 
-  /// Der Dienst, wie auch die Bitte um Zustimmung ihn nennt: der Rechnername
-  /// aus der Adresse.
+  /// The service, as the request for consent also names it: the hostname from
+  /// the address.
   final String service;
 
-  /// "this_machine", "own_network" oder "outside".
+  /// "this_machine", "own_network" or "outside".
   final String place;
 
   factory AiReach.fromJson(Map<String, dynamic> json) =>
       AiReach(service: '${json['service'] ?? ''}', place: '${json['place'] ?? ''}');
 }
 
-/// Wohin der Fisch sendet, was er übersetzen lässt, als eine Zeile für die
-/// Karte. Bei einem Ort, den diese Maske nicht kennt, nichts: lieber keine
-/// Aussage als eine geratene.
+/// Where the fish sends what it wants translated, as one line for the card. For
+/// a place this window does not know, nothing: better no statement than a
+/// guessed one.
 ///
-/// Bis zum 23.11.2026 stand hier „AI runs on this PC". Das behauptet mehr,
-/// als der Fisch weiß: er kennt die Adresse, an die er sendet, nicht was
-/// dahinter läuft. Entschieden von Nemesus an dem Tag: ehrlicher formulieren.
+/// Until 23 November 2026 this said "AI runs on this PC". That claims more than
+/// the fish knows: it knows the address it sends to, not what runs behind it.
+/// Decided by Nemesus on that day: word it more honestly.
 String? aiPlaceText(AiReach ai) => switch (ai.place) {
   'this_machine' => 'Sends to this PC · ${ai.service}',
   'own_network' => 'Sends to your own network · ${ai.service}',
@@ -339,13 +336,13 @@ String? aiPlaceText(AiReach ai) => switch (ai.place) {
   _ => null,
 };
 
-/// Was die Zeile nicht beweisen kann. Steht hinter dem ⓘ an ihrem Ende.
+/// What the line cannot prove. It is behind the ⓘ at its end.
 const aiPlaceHint =
     'This is where the fish sends what it translates. It goes by the address alone: '
     'what runs behind that address, and whether the model is open source, the fish cannot check.';
 
-/// Tische, an denen dieser Fisch nur mitliest. Dort schreibt der Fisch dessen,
-/// dem der Tisch gehört, oder niemand.
+/// Tables at which this fish only reads along. There the fish of whoever owns
+/// the table writes, or nobody.
 String? readOnlyText(ProfileDoc doc) {
   final count = [
     for (final room in doc.rooms)
@@ -359,7 +356,7 @@ String? readOnlyText(ProfileDoc doc) {
   };
 }
 
-/// Was der Gastgeber pro Tag erlaubt.
+/// What the host allows per day.
 class Limits {
   const Limits({
     required this.translationTokensPerDay,
@@ -380,7 +377,7 @@ class Limits {
   };
 }
 
-/// Der Verbrauch eines Tages, so wie der Fisch ihn zuletzt gespeichert hat.
+/// The usage of one day, as the fish last saved it.
 class Usage {
   const Usage({
     required this.day,
@@ -399,15 +396,14 @@ class Usage {
   );
 }
 
-/// Eine Sprache, die das Programm beim Eintragen vorschlägt
-/// (`languages --json`).
+/// A language the program suggests when one is entered (`languages --json`).
 class Language {
   const Language({required this.name, this.also = const []});
 
-  /// Das Wort, das ins Profil kommt: der englische Name.
+  /// The word that goes into the profile: the English name.
   final String name;
 
-  /// Andere Namen, unter denen jemand sie beim Tippen sucht.
+  /// Other names under which someone looks for it while typing.
   final List<String> also;
 
   factory Language.fromJson(Map<String, dynamic> json) {
@@ -423,28 +419,27 @@ class Language {
   }
 }
 
-/// Ein Vorschlag: die Sprache und, wenn sie über einen anderen Namen gefunden
-/// wurde, dieser Name.
+/// A suggestion: the language and, if it was found through another name, that
+/// name.
 typedef LanguageHit = ({String name, String? via});
 
-/// Die Sprachen, die zu dem Getippten passen. Zuerst die, deren Name so
-/// beginnt, dann die mit einem anderen Namen, der so beginnt („Deutsch" führt
-/// zu German), zuletzt die, in deren Namen ein Wort so beginnt.
+/// The languages that match what was typed. First those whose name begins that
+/// way, then those with another name that begins that way ("Deutsch" leads to
+/// German), last those in whose name a word begins that way.
 ///
-/// Steht schon genau ein Name der Liste da, gibt es nichts vorzuschlagen.
-/// Was unter einem Sprachfeld steht, wenn darin ein Wort steht, das nicht
-/// genau ein Name der Liste ist. `null`, wenn alles auf der Liste steht oder
-/// das Programm keine Liste nennt (älterer Stand): dann ist nichts zu sagen.
+/// If exactly one name of the list is already there, there is nothing to
+/// suggest. What is shown under a language field when it holds a word that is
+/// not exactly a name of the list. `null` if everything is on the list or the
+/// program names no list (older version): then there is nothing to say.
 ///
-/// Nemesus am 26.11.2026, nachdem er in seinem Profil eine neutrale Sprache
-/// nachgetragen hatte: „Wobei ich mich frage, was passiert, wenn man eine
-/// Sprache falsch schreibt?" Bis dahin geschah nichts: das Feld ist mit
-/// Absicht frei, ein Wort außerhalb der Liste wurde übernommen, wie es
-/// dastand, und nichts sagte es. Sein Wort zum Hinweis: „Ja, das bauen wir
-/// noch."
+/// Nemesus on 26 November 2026 (translated from German), after he had added a
+/// neutral language to his profile: "Though I wonder what happens if you
+/// misspell a language?" Until then nothing happened: the field is free on
+/// purpose, a word outside the list was taken as it stood, and nothing said so.
+/// In his words (translated) about the hint: "Yes, we will still build that."
 ///
-/// Das Feld bleibt frei. Der Hinweis lehnt nichts ab; er sagt nur, was mit
-/// dem Wort geschieht, und nennt den Namen der Liste, wenn genau einer passt.
+/// The field stays free. The hint refuses nothing; it only says what happens to
+/// the word, and gives the name of the list when exactly one matches.
 String? languageHint(List<Language> all, String text, {bool many = false}) {
   if (all.isEmpty) {
     return null;
@@ -491,11 +486,12 @@ List<LanguageHit> suggestLanguages(List<Language> all, String typed) {
   return [...byName, ...byOther, ...byWord];
 }
 
-/// Ein KI-Dienst, so wie das Programm ihn nennt (`providers --json`).
+/// An AI service, as the program names it (`providers --json`).
 ///
-/// Nemesus am 20.11.2026: „Die Möglichkeit, die KIs im Profil zu wechseln
-/// sollte jedoch erhalten bleiben." Welche Dienste es gibt und wie sie heißen,
-/// weiß das Programm. Die Maske zeigt seine Liste und erfindet keine eigene.
+/// Nemesus on 20 November 2026 (translated from German): "The option to switch
+/// AIs in the profile should stay, though." Which services there are and what
+/// they are called, the program knows. The window shows its list and invents
+/// none of its own.
 class Provider {
   const Provider({
     required this.id,
@@ -504,20 +500,22 @@ class Provider {
     required this.needsKey,
   });
 
-  /// Die Kennung im Profil und zugleich der Name des Schlüssels in der Ablage.
+  /// The ID in the profile and at the same time the name of the key in the
+  /// credential store.
   final String id;
 
-  /// So heißt der Dienst für Menschen, etwa „Grok (xAI)".
+  /// What the service is called for people, for example "Grok (xAI)".
   final String label;
 
-  /// Die übliche Adresse des Dienstes. Fehlt sie, muss das Profil eine nennen.
+  /// The usual address of the service. If it is missing, the profile must name
+  /// one.
   final String? baseUrl;
 
-  /// Ob der Dienst ohne Schlüssel gar nicht antwortet. Ein eigenes Modell auf
-  /// dem eigenen Rechner braucht oft keinen.
+  /// Whether the service does not answer at all without a key. A model of one's
+  /// own on one's own computer often needs none.
   final bool needsKey;
 
-  /// Ohne übliche Adresse muss die Person selbst eine angeben.
+  /// Without a usual address the person must give one themselves.
   bool get needsAddress => baseUrl == null;
 
   factory Provider.fromJson(Map<String, dynamic> json) {
@@ -528,20 +526,20 @@ class Provider {
       id: id,
       label: label is String && label.trim().isNotEmpty ? label : id,
       baseUrl: baseUrl is String && baseUrl.trim().isNotEmpty ? baseUrl : null,
-      // Im Zweifel braucht ein Dienst einen Schlüssel: lieber einmal zu viel
-      // danach fragen als einen Start erlauben, der sicher scheitert.
+      // In doubt a service needs a key: better to ask for it once too often
+      // than to allow a start that is sure to fail.
       needsKey: json['needs_key'] != false,
     );
   }
 }
 
-/// Die Kennung, die gilt, wenn ein Profil keinen Dienst nennt. Profile aus der
-/// Zeit vor der Auswahl sprachen alle mit OpenAI.
+/// The ID that applies when a profile names no service. Profiles from the time
+/// before the selection all talked to OpenAI.
 const String defaultProviderId = 'openai';
 
-/// Was die Maske zeigt, solange das Programm seine Dienste nicht nennen kann
-/// (ein älteres Programm kennt den Aufruf noch nicht). Genau der eine Dienst,
-/// den es vor der Auswahl gab, damit die Maske benutzbar bleibt.
+/// What the window shows as long as the program cannot name its services (an
+/// older program does not know the call yet). Exactly the one service that
+/// existed before the selection, so that the window stays usable.
 const List<Provider> fallbackProviders = [
   Provider(
     id: defaultProviderId,
@@ -551,7 +549,7 @@ const List<Provider> fallbackProviders = [
   ),
 ];
 
-/// Ein Profil, so wie es bearbeitet und gespeichert wird.
+/// A profile, as it is edited and saved.
 class ProfileDoc {
   const ProfileDoc({
     required this.name,
@@ -567,12 +565,12 @@ class ProfileDoc {
 
   final String name;
 
-  /// Die Kennung des KI-Dienstes, etwa „openai" oder „xai".
+  /// The ID of the AI service, for example "openai" or "xai".
   final String provider;
   final String model;
 
-  /// Eine abweichende Adresse. Bei einem Dienst ohne übliche Adresse Pflicht;
-  /// das prüft das Programm.
+  /// A different address. Required for a service without a usual address; the
+  /// program checks that.
   final String? baseUrl;
   final String host;
   final List<String> aiNames;
@@ -580,9 +578,9 @@ class ProfileDoc {
   final List<Room> rooms;
   final List<Person> people;
 
-  /// Ein neues Profil: ein Raum mit zwei leeren Plätzen, denn weniger als
-  /// zwei Plätze ergeben kein Gespräch. Die Zahlen sind die Vorgaben des
-  /// Fischs; er nennt seine eigenen, falls sie sich einmal ändern.
+  /// A new profile: one room with two empty seats, because fewer than two seats
+  /// make no conversation. The numbers are the defaults of the fish; it names
+  /// its own, should they ever change.
   factory ProfileDoc.blank() => const ProfileDoc(
     name: '',
     model: '',
@@ -595,9 +593,9 @@ class ProfileDoc {
     ),
     rooms: [
       Room(
-        // Entschieden von Nemesus am 20.11.2026: Englisch ist als neutrale
-        // Sprache vorbelegt. Vorausgesetzt wird es nicht; wer es nicht will,
-        // leert das Feld.
+        // Decided by Nemesus on 20 November 2026: English is pre-filled as the
+        // neutral language. It is not presupposed; whoever does not want it
+        // empties the field.
         passThrough: ['English'],
         contextLines: 10,
         seats: [
@@ -614,7 +612,8 @@ class ProfileDoc {
     final provider = json['provider'];
     return ProfileDoc(
       name: '${json['name'] ?? ''}',
-      // Fehlt die Angabe (ein älteres Programm kennt sie nicht), gilt OpenAI.
+      // If the value is missing (an older program does not know it), OpenAI
+      // applies.
       provider: provider is String && provider.trim().isNotEmpty
           ? provider.trim()
           : defaultProviderId,
@@ -640,8 +639,7 @@ class ProfileDoc {
     'people': [for (final person in people) person.toJson()],
   };
 
-  /// Der Mensch, auf den dieser Name oder diese Kennung zeigt, falls das
-  /// Profil ihn nennt.
+  /// The person this name or this ID points to, if the profile names them.
   Person? person(String? ref) {
     if (ref == null || ref.isEmpty) {
       return null;
@@ -654,14 +652,14 @@ class ProfileDoc {
     return null;
   }
 
-  /// Die Türen, an denen dieses Profil Tische hat. Seit dem 23.11.2026
-  /// können es mehrere sein, auch in einem Raum.
+  /// The doors at which this profile has tables. Since 23 November 2026 there
+  /// can be several, even in one room.
   Set<String> get doors => {
     for (final room in rooms)
       for (final seat in room.seats) seat.door,
   };
 
-  /// Die erste Tür dieses Profils: die seines ersten Tisches.
+  /// The first door of this profile: that of its first table.
   String get door {
     for (final room in rooms) {
       for (final seat in room.seats) {
@@ -671,11 +669,11 @@ class ProfileDoc {
     return discordDoor;
   }
 
-  /// Ist dieser Mensch der Gastgeber? Das Profil nennt den Gastgeber mit
-  /// seinem Namen oder mit seiner Kennung.
+  /// Is this person the host? The profile names the host with their name or
+  /// with their ID.
   bool isHost(Person person) => person.answersTo(host);
 
-  /// Gehört dieser Tisch dem Gastgeber?
+  /// Does this table belong to the host?
   bool ownedByHost(Seat seat) {
     final owner = seat.owner;
     if (owner == null || host.isEmpty) {
@@ -688,18 +686,18 @@ class ProfileDoc {
     return who != null && isHost(who);
   }
 
-  /// Ein Tisch als kurzer Text für die Karte: für wen er gebaut ist und in
-  /// welcher Sprache dort gelesen wird, etwa "Robin · Russian". Ohne Namen
-  /// nur die Sprache.
+  /// A table as a short text for the card: who it is built for and which
+  /// language is read there, for example "Robin · Russian". Without a name only
+  /// the language.
   String tableText(Seat seat) {
     final name = person(seat.owner)?.name;
     final lang = languageAt(seat);
     return name == null ? lang : '$name · $lang';
   }
 
-  /// In welche Sprache an diesem Tisch übersetzt wird: die Muttersprache des
-  /// Besitzers, sonst die Sprache des Platzes. So wendet es das Programm an;
-  /// die Maske zeigt es nur.
+  /// Which language is translated into at this table: the mother tongue of the
+  /// owner, otherwise the language of the seat. That is how the program applies
+  /// it; the window only shows it.
   String languageAt(Seat seat) => person(seat.owner)?.lang ?? seat.lang;
 
   ProfileDoc renamed(String newName) => ProfileDoc(
@@ -715,8 +713,8 @@ class ProfileDoc {
   );
 }
 
-/// Ein Eintrag der Übersicht. Ein kaputtes Profil hat kein [doc], dafür einen
-/// Fehlertext vom Programm.
+/// An entry of the overview. A broken profile has no [doc], but an error text
+/// from the program instead.
 class ProfileEntry {
   const ProfileEntry({
     required this.name,
@@ -729,8 +727,8 @@ class ProfileEntry {
     this.ai,
   });
 
-  /// Wohin die Sätze gehen. Ein älteres Programm sagt es nicht; dann zeigt
-  /// die Karte dazu nichts, statt etwas zu vermuten.
+  /// Where the sentences go. An older program does not say; then the card shows
+  /// nothing about it instead of assuming something.
   final AiReach? ai;
 
   final String name;
@@ -771,7 +769,7 @@ class ProfileList {
   );
 }
 
-/// Ein gelöschtes Profil im Papierkorb des Programms.
+/// A deleted profile in the trash of the program.
 class Trashed {
   const Trashed({
     required this.id,
@@ -780,16 +778,16 @@ class Trashed {
     required this.state,
   });
 
-  /// Woran das Programm den Eintrag erkennt: Name und Zeitpunkt.
+  /// What the program recognises the entry by: name and time.
   final String id;
 
-  /// Wie das Profil hieß.
+  /// What the profile was called.
   final String name;
 
-  /// Wann es gelöscht wurde, etwa „2026-11-20 07:01:02 UTC".
+  /// When it was deleted, for example "2026-11-20 07:01:02 UTC".
   final String deleted;
 
-  /// Ob auch liegt, was der Fisch sich dazu gemerkt hat.
+  /// Whether what the fish remembered for it is there too.
   final bool state;
 
   factory Trashed.fromJson(Map<String, dynamic> json) => Trashed(
@@ -800,8 +798,8 @@ class Trashed {
   );
 }
 
-/// Der Papierkorb, wie das Programm ihn auflistet (`profile trash --json`):
-/// das zuletzt Gelöschte zuerst.
+/// The trash, as the program lists it (`profile trash --json`): the most
+/// recently deleted first.
 class Trash {
   const Trash({required this.dir, required this.deleted});
 
@@ -814,25 +812,28 @@ class Trash {
   );
 }
 
-/// Der Eintrag der Ablage, unter dem der Token des Bots liegt. Die Schlüssel
-/// der KI-Dienste liegen unter der Kennung ihres Dienstes ([Provider.id]).
+/// The entry of the credential store under which the token of the bot is
+/// stored. The keys of the AI services are stored under the ID of their service
+/// ([Provider.id]).
 const String botTokenEntry = 'discord';
 
-/// So heißt der Token des Bots in seinem Fenster.
+/// What the token of the bot is called in its window.
 const String botTokenLabel = 'Discord bot token';
 
-/// So heißt die Anzeige des Tokens in der Titelleiste: nach der Tür, zu der
-/// er gehört, wie „Matrix" daneben. Bis zum 23.11.2026 stand dort „Bot
-/// token"; seit es zwei Türen gibt, sagte das nicht mehr, wozu er gehört
-/// (Nemesus an dem Tag: „Discord: stored ist gut").
+/// What the indicator of the token in the title bar is called: after the door
+/// it belongs to, like "Matrix" next to it. Until 23 November 2026 it said "Bot
+/// token" there; since there are two doors, that no longer said what it belongs
+/// to (Nemesus on that day, translated from German: "Discord: stored is good").
 const String discordChipLabel = 'Discord';
 
-/// Der Eintrag der Ablage, unter dem der Zugang zum Matrix-Konto des Fischs
-/// liegt. Er entsteht beim Anmelden und wird nie eingefügt.
+/// The entry of the credential store under which the access to the Matrix
+/// account of the fish is stored. It comes into being on login and is never
+/// pasted.
 const String matrixEntry = 'matrix';
 
-/// Ob und als wer der Fisch bei Matrix angemeldet ist (`matrix status --json`).
-/// Die Kennung des Kontos und die Adresse des Servers sind keine Geheimnisse.
+/// Whether and as whom the fish is logged in at Matrix
+/// (`matrix status --json`). The ID of the account and the address of the
+/// server are no secrets.
 class MatrixStatus {
   const MatrixStatus({
     required this.loggedIn,
@@ -846,12 +847,12 @@ class MatrixStatus {
   final String? user;
   final String? homeserver;
 
-  /// Was der Server über das Gerät des Fischs zeigt, wenn er gefragt wurde
-  /// (`--ask`): [deviceVerified], [deviceUnverified], [deviceRefused] oder
-  /// [deviceUnknown]. Ohne Frage, oder von einem älteren Programm: nichts.
+  /// What the server shows about the device of the fish when it was asked
+  /// (`--ask`): [deviceVerified], [deviceUnverified], [deviceRefused] or
+  /// [deviceUnknown]. Without the question, or from an older program: nothing.
   final String? device;
 
-  /// Warum es sich nicht klären ließ, im Wortlaut des Programms.
+  /// Why it could not be settled, in the wording of the program.
   final String? deviceNote;
 
   factory MatrixStatus.fromJson(Map<String, dynamic> json) => MatrixStatus(
@@ -863,25 +864,24 @@ class MatrixStatus {
   );
 }
 
-/// Das Konto hat das Gerät des Fischs gegengezeichnet.
+/// The account has countersigned the device of the fish.
 const String deviceVerified = 'verified';
 
-/// Der Server zeigt das Gerät ohne gültige Unterschrift des Kontos.
+/// The server shows the device without a valid signature of the account.
 const String deviceUnverified = 'unverified';
 
-/// Der Server nimmt den gespeicherten Zugang nicht mehr an.
+/// The server no longer accepts the stored access.
 const String deviceRefused = 'refused';
 
-/// Der Server ließ sich nicht fragen.
+/// The server could not be asked.
 const String deviceUnknown = 'unknown';
 
-/// Welche Geheimnisse in der Ablage des Systems liegen. Die Werte selbst
-/// kommen nie in die Oberfläche zurück.
+/// Which secrets are in the credential store of the system. The values
+/// themselves never come back into the user interface.
 ///
-/// Bis zum 20.11.2026 gab es genau zwei Geheimnisse, den einen KI-Schlüssel
-/// und den Token. Seit jedes Profil seinen Dienst wählen kann, hat jeder
-/// Dienst seinen eigenen Schlüssel. Ein Eintrag, den das Programm nicht
-/// nennt, gilt als nicht abgelegt.
+/// Until 20 November 2026 there were exactly two secrets, the one AI key and
+/// the token. Since every profile can choose its service, every service has its
+/// own key. An entry that the program does not name counts as not stored.
 class KeyStatus {
   const KeyStatus(this.stored);
 
@@ -891,17 +891,17 @@ class KeyStatus {
 
   bool get discord => has(botTokenEntry);
 
-  /// Ob der Fisch an seinem Matrix-Konto angemeldet ist. Ein älteres Programm
-  /// nennt den Eintrag nicht: dann gilt er als nicht angemeldet.
+  /// Whether the fish is logged in at its Matrix account. An older program does
+  /// not name the entry: then it counts as not logged in.
   bool get matrix => has(matrixEntry);
 
   factory KeyStatus.fromJson(Map<String, dynamic> json) =>
       KeyStatus({for (final item in json.entries) item.key: item.value == true});
 }
 
-/// Was das Programm meldet, nachdem es einen Umschlag geschrieben hat
-/// (`envelope write --json`): die Datei mit allen Profilen, dem Bot-Token und
-/// den KI-Schlüsseln, verschlossen mit einem Kennwort.
+/// What the program reports after it has written an envelope
+/// (`envelope write --json`): the file with all profiles, the bot token and the
+/// AI keys, sealed with a password.
 class EnvelopeWritten {
   const EnvelopeWritten({
     required this.profiles,
@@ -910,16 +910,17 @@ class EnvelopeWritten {
     this.running = false,
   });
 
-  /// Wie viele Profile darin liegen.
+  /// How many profiles are in it.
   final int profiles;
 
-  /// Die Einträge der Geheimnisse darin, wie die Ablage sie nennt.
+  /// The entries of the secrets in it, as the credential store names them.
   final List<String> secrets;
 
-  /// Der Fisch ist bei Matrix angemeldet, und dieser Zugang reist nicht mit.
+  /// The fish is logged in at Matrix, and this access does not travel along.
   final bool matrixLeftOut;
 
-  /// Der Fisch lief beim Schreiben: was er seither lernt, steht nicht darin.
+  /// The fish was running while it was written: what it learns since then is
+  /// not in it.
   final bool running;
 
   factory EnvelopeWritten.fromJson(Map<String, dynamic> json) => EnvelopeWritten(
@@ -930,11 +931,11 @@ class EnvelopeWritten {
   );
 }
 
-/// Etwas, das beim Einlesen abgelehnt wurde, mit dem Grund des Programms.
+/// Something that was refused on reading, with the program's reason.
 typedef Refused = ({String name, String why});
 
-/// Was das Programm meldet, nachdem es einen Umschlag eingelesen hat
-/// (`envelope read --json`). Nichts, was hier schon lag, wurde ersetzt.
+/// What the program reports after it has read an envelope
+/// (`envelope read --json`). Nothing that was already here was replaced.
 class EnvelopeRead {
   const EnvelopeRead({
     this.created = const [],
@@ -944,19 +945,19 @@ class EnvelopeRead {
     this.secretsRefused = const [],
   });
 
-  /// Die Profile, die jetzt da sind.
+  /// The profiles that are there now.
   final List<String> created;
 
-  /// Die abgelehnten Profile.
+  /// The refused profiles.
   final List<Refused> refused;
 
-  /// Die Geheimnisse, die abgelegt wurden, nach ihren Einträgen.
+  /// The secrets that were stored, by their entries.
   final List<String> stored;
 
-  /// Die Geheimnisse, die hier schon genauso lagen.
+  /// The secrets that were already here exactly the same.
   final List<String> same;
 
-  /// Die abgelehnten Geheimnisse: hier lag schon ein anderes.
+  /// The refused secrets: a different one was already here.
   final List<Refused> secretsRefused;
 
   factory EnvelopeRead.fromJson(Map<String, dynamic> json) {
@@ -974,11 +975,12 @@ class EnvelopeRead {
   }
 }
 
-/// Profilnamen, wie das Programm sie annimmt. Die Oberfläche prüft das nur,
-/// um den Hinweis schon beim Tippen zu geben; entscheiden tut das Programm.
+/// Profile names, as the program accepts them. The user interface checks that
+/// only to give the hint already while typing; it is the program that decides.
 final RegExp profileNamePattern = RegExp(r'^[a-z0-9_-]{1,40}$');
 
-/// 3231 wird zu „3,231". Englische Schreibweise, wie alle Texte der Oberfläche.
+/// 3231 becomes "3,231". English notation, like all texts of the user
+/// interface.
 String groupThousands(int value) {
   final digits = value.abs().toString();
   final out = StringBuffer(value < 0 ? '-' : '');
@@ -998,7 +1000,7 @@ int _int(Object? value) => switch (value) {
   _ => 0,
 };
 
-/// Ein Text oder nichts. Ein leerer Text ist keine Angabe.
+/// A text or nothing. An empty text is not a value.
 String? _text(Object? value) =>
     value is String && value.trim().isNotEmpty ? value.trim() : null;
 

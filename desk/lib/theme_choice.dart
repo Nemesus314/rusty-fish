@@ -1,11 +1,11 @@
-// Hell oder dunkel.
+// Light or dark.
 //
-// Vorgemerkt von Nemesus am 21.11.2026: ein Umschalter zwischen Dark und
-// Light. Ohne Wahl folgt die Maske dem, was in Windows eingestellt ist. Wer
-// umschaltet, findet seine Wahl beim nächsten Öffnen wieder vor.
+// Noted by Nemesus on 21 November 2026: a switch between dark and light.
+// Without a choice the window follows what is set in Windows. Whoever switches
+// finds their choice again at the next opening.
 //
-// Die Wahl gehört der Maske, nicht dem Fisch: sie steht in einer eigenen
-// kleinen Datei `desk.json` im Ordner von rusty-fish, nicht in einem Profil.
+// The choice belongs to the window, not to the fish: it is in a small file of
+// its own, `desk.json`, in the folder of rusty-fish, not in a profile.
 
 import 'dart:convert';
 import 'dart:io';
@@ -14,45 +14,45 @@ import 'package:material_ui/material_ui.dart';
 
 import 'private_folder.dart';
 
-/// Die Wahl zwischen hell und dunkel, auf die die ganze Maske hört.
+/// The choice between light and dark that the whole window listens to.
 class ThemeChoice extends ValueNotifier<ThemeMode> {
   ThemeChoice({ThemeMode initial = ThemeMode.system, this.remember}) : super(initial);
 
-  /// Merkt sich die Wahl über das Schließen des Fensters hinaus. In Tests
-  /// ohne Angabe: dann gilt sie nur für diesen Lauf.
+  /// Remembers the choice beyond the closing of the window. In tests not given:
+  /// then it holds only for this run.
   final void Function(ThemeMode mode)? remember;
 
-  /// Schaltet um, ausgehend von dem, was gerade zu sehen ist. So macht der
-  /// erste Klick auch dann etwas Sichtbares, wenn die Maske noch Windows folgt.
+  /// Switches, starting from what is shown right now. That way the first click
+  /// does something visible even when the window still follows Windows.
   void toggle(Brightness shown) {
     value = shown == Brightness.dark ? ThemeMode.light : ThemeMode.dark;
     remember?.call(value);
   }
 }
 
-/// Wo die Maske ihre eigene Einstellung ablegt: im Ordner von rusty-fish, nach
-/// derselben Regel wie das Programm (`home` in `rusty-fish/src/profiles.rs`):
-/// `RUSTY_FISH_HOME`, sonst unter Windows `%APPDATA%\rusty-fish`, unter macOS
-/// `~/Library/Application Support/rusty-fish`, sonst
-/// `$XDG_CONFIG_HOME/rusty-fish` oder `~/.config/rusty-fish`.
+/// Where the window keeps its own setting: in the folder of rusty-fish, by the
+/// same rule as the program (`home` in `rusty-fish/src/profiles.rs`):
+/// `RUSTY_FISH_HOME`, otherwise under Windows `%APPDATA%\rusty-fish`, under
+/// macOS `~/Library/Application Support/rusty-fish`, otherwise
+/// `$XDG_CONFIG_HOME/rusty-fish` or `~/.config/rusty-fish`.
 ///
-/// Bis zum 25.11.2026 kannte die Maske nur Windows. Nemesus an dem Tag auf
-/// die Frage, ob sie sich Hell und Dunkel auch unter Linux merken soll: „Ja,
-/// bauen". Gemessen war bis dahin im Linux Mint 22.3 seiner virtuellen
-/// Maschine: die Maske baut und startet dort unverändert, alle 176 Tests
-/// bestehen, nur diese Wahl galt bloß, solange das Fenster offen war.
+/// Until 25 November 2026 the window knew only Windows. Nemesus on that day
+/// (translated from German), asked whether it should remember light and dark
+/// under Linux too: "Yes, build it". Measured until then in the Linux Mint 22.3
+/// of his virtual machine: the window builds and starts there unchanged, all
+/// 176 tests pass, only this choice held merely as long as the window was open.
 ///
-/// Benannte Grenzen: lässt sich der Ort nicht bestimmen (weder `HOME` noch
-/// eine der anderen Angaben), gilt die Wahl nur, solange das Fenster offen
-/// ist. Die Regel für macOS ist die des Programms; gebaut und gemessen wurde
-/// die Maske dort nie.
+/// Named limits: if the place cannot be determined (neither `HOME` nor one of
+/// the other values), the choice holds only as long as the window is open. The
+/// rule for macOS is that of the program; the window was never built or
+/// measured there.
 String? deskSettingsPath({
   required Map<String, String> environment,
   required bool windows,
   bool macOS = false,
 }) {
   final separator = windows ? r'\' : '/';
-  // Leer gesetzt zählt als nicht gesetzt, wie im Programm.
+  // Set to empty counts as not set, as in the program.
   String set(String key) => environment[key]?.trim() ?? '';
   final home = set('RUSTY_FISH_HOME');
   if (home.isNotEmpty) {
@@ -73,8 +73,8 @@ String? deskSettingsPath({
   return user.isEmpty ? null : '$user/.config/rusty-fish/desk.json';
 }
 
-/// Liest die gemerkte Wahl. Fehlt die Datei oder ist sie nicht zu lesen,
-/// folgt die Maske Windows: wegen einer Farbe scheitert kein Start.
+/// Reads the remembered choice. If the file is missing or cannot be read, the
+/// window follows Windows: no start fails because of a colour.
 ThemeMode readThemeMode(String path) {
   try {
     final json = jsonDecode(File(path).readAsStringSync());
@@ -84,14 +84,14 @@ ThemeMode readThemeMode(String path) {
   }
 }
 
-/// Merkt sich die Wahl. Gelingt es nicht, bleibt sie für diesen Lauf gültig.
+/// Remembers the choice. If that fails, it stays valid for this run.
 void writeThemeMode(String path, ThemeMode mode) {
   try {
     final file = File(path);
     createPrivate(file.parent);
     file.writeAsStringSync('${jsonEncode({'theme': themeModeToText(mode)})}\n');
   } on Object {
-    // Die Maske läuft weiter; nur das Merken entfällt.
+    // The window keeps running; only the remembering is dropped.
   }
 }
 

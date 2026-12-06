@@ -1,6 +1,6 @@
-// Tests der Maske zur zweiten Tür, Matrix, gegen die Attrappe: das Konto des
-// Fischs im Secrets-Fenster, die Tür eines Profils und die Anzeige in der
-// Titelleiste. Kein Programm, kein Matrix, kein Konto.
+// Tests of the window for the second door, Matrix, against the fake: the
+// fish's account in the Secrets window, the door of a profile and the
+// indicator in the title bar. No program, no Matrix, no account.
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
@@ -12,11 +12,11 @@ import 'fake_cli.dart';
 
 const today = '2026-11-22';
 
-/// Breiter als in den anderen Tests (dort 1400). Die Schrift der Tests ist
-/// viel breiter als die echte, und mit der Anzeige zu Matrix stehen drei
-/// Anzeigen in der Titelleiste. Gemessen am 22.11.2026 mit der echten Schrift
-/// von Windows: die Titelleiste braucht dann in ihrer längsten Form etwa 1080
-/// Punkte, und das Fenster öffnet mit 1280.
+/// Wider than in the other tests (1400 there). The font of the tests is much
+/// wider than the real one, and with the indicator for Matrix there are three
+/// indicators in the title bar. Measured on 22 November 2026 with the real
+/// font of Windows: the title bar then needs about 1080 points in its
+/// longest form, and the window opens with 1280.
 Future<void> open(WidgetTester tester, FakeCli fake, {double width = 1700}) async {
   tester.view.physicalSize = Size(width, 1000);
   tester.view.devicePixelRatio = 1;
@@ -42,7 +42,7 @@ Future<void> choose(WidgetTester tester, String key, String option) async {
   await tester.pumpAndSettle();
 }
 
-/// Ein Profil mit zwei Tischen in Matrix-Räumen.
+/// A profile with two tables in Matrix rooms.
 ProfileDoc matrixDoc(String name) => ProfileDoc(
   name: name,
   model: 'some-model',
@@ -66,8 +66,8 @@ ProfileDoc matrixDoc(String name) => ProfileDoc(
   ],
 );
 
-/// Ein Gespräch an zwei Türen: der Gastgeber liest Deutsch in einem
-/// Discord-Kanal, sein Gast Englisch in einem Matrix-Raum.
+/// A conversation at two doors: the host reads German in a Discord channel,
+/// his guest English in a Matrix room.
 ProfileDoc mixedDoc(String name) => ProfileDoc(
   name: name,
   model: 'some-model',
@@ -102,9 +102,9 @@ void main() {
       final back = Person.fromJson(both.toJson());
       expect(back.id, '7');
       expect(back.matrix, '@robin:example.org');
-      // Ein älteres Programm lehnt Felder ab, die es nicht kennt.
+      // An older program refuses fields it does not know.
       expect(const Person(id: '7').toJson().containsKey('matrix'), isFalse);
-      // Was das Programm mit `null` nennt, ist keine Kennung.
+      // What the program names with `null` is not an ID.
       expect(Person.fromJson({'name': 'Robin', 'discord': null, 'matrix': null}).matrix, '');
     });
 
@@ -147,7 +147,7 @@ void main() {
       final out = MatrixStatus.fromJson({'logged_in': false, 'user': null, 'homeserver': null});
       expect(out.loggedIn, isFalse);
       expect(out.user, isNull);
-      // Ohne die Frage an den Server steht zum Gerät nichts da.
+      // Without the question to the server nothing is said about the device.
       expect(status.device, isNull);
       final asked = MatrixStatus.fromJson({
         'logged_in': true,
@@ -157,7 +157,7 @@ void main() {
       });
       expect(asked.device, deviceUnknown);
       expect(asked.deviceNote, 'cannot reach the Matrix server');
-      // Ein älteres Programm nennt den Eintrag nicht: dann ist er nicht angemeldet.
+      // An older program does not name the entry: then it is not logged in.
       expect(const KeyStatus({'discord': true}).matrix, isFalse);
       expect(const KeyStatus({'matrix': true}).matrix, isTrue);
     });
@@ -180,8 +180,8 @@ void main() {
     ) async {
       final fake = FakeCli(entries: [entryOf(docOf('study'))]);
       await open(tester, fake);
-      // Das Konto hat sein eigenes Fenster, hinter seiner eigenen Anzeige.
-      // Die anderen Geheimnisse stehen dort nicht.
+      // The account has its own window, behind its own indicator. The other
+      // secrets are not there.
       await tester.tap(find.byKey(const ValueKey('chip-matrix')));
       await tester.pumpAndSettle();
       expect(find.text('Matrix account'), findsOneWidget);
@@ -197,17 +197,17 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(fake.matrixLogins, [(user: '@fish:example.org', password: password)]);
-      // Ohne Wiederherstellungsschlüssel geht keiner mit.
+      // Without a recovery key none goes along.
       expect(fake.matrixRecoveries, ['']);
       expect(find.text('logged in as @fish:example.org'), findsOneWidget);
-      // Das Passwort steht danach nirgends mehr im Fenster.
+      // After that the password is nowhere in the window any more.
       expect(find.textContaining('not-a-real'), findsNothing);
       for (final field in tester.widgetList<EditableText>(find.byType(EditableText))) {
         expect(field.controller.text, isNot(contains('not-a-real')));
       }
-      // Was das Programm dazu anmerkt, steht da.
+      // What the program remarks on it is shown.
       expect(find.textContaining('could not be cross-signed'), findsOneWidget);
-      // Die Felder zum Anmelden sind fort, dafür gibt es das Abmelden.
+      // The fields for logging in are gone; logging out is there instead.
       expect(find.byKey(const ValueKey('matrix-login')), findsNothing);
       expect(find.byKey(const ValueKey('matrix-logout')), findsOneWidget);
 
@@ -227,7 +227,7 @@ void main() {
       await tester.enterText(find.byKey(const ValueKey('matrix-user')), '@fish:example.org');
       await tester.enterText(find.byKey(const ValueKey('matrix-password')), 'not-a-real-password');
       await tester.enterText(find.byKey(const ValueKey('matrix-recovery')), ' not a real key ');
-      // Verdeckt wie das Passwort.
+      // Hidden like the password.
       expect(
         tester.widget<TextField>(find.byKey(const ValueKey('matrix-recovery'))).obscureText,
         isTrue,
@@ -257,8 +257,7 @@ void main() {
       expect(find.text('the Matrix login failed: wrong password'), findsOneWidget);
       expect(find.text('not logged in'), findsOneWidget);
       expect(textOf(tester, const ValueKey('matrix-password')), isEmpty);
-      // Die Kennung bleibt stehen: sie ist kein Geheimnis, und man tippt sie
-      // nicht gern zweimal.
+      // The ID stays: it is not a secret, and nobody likes typing it twice.
       expect(textOf(tester, const ValueKey('matrix-user')), '@fish:example.org');
     });
 
@@ -295,8 +294,8 @@ void main() {
       expect(find.text('not logged in'), findsOneWidget);
       await tester.tap(find.text('Close'));
       await tester.pumpAndSettle();
-      // Ein Profil steht an Matrix, und der Fisch ist dort nicht angemeldet:
-      // jetzt fehlt etwas, und die Titelleiste sagt es.
+      // A profile stands at Matrix, and the fish is not logged in there: now
+      // something is missing, and the title bar says so.
       expect(find.text('Matrix: not logged in'), findsOneWidget);
     });
 
@@ -308,7 +307,7 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.text('this program does not know Matrix'), findsOneWidget);
       expect(find.byKey(const ValueKey('matrix-login')), findsNothing);
-      // Kein Fehler des Fensters: die anderen Geheimnisse gehen weiter.
+      // No error of the window: the other secrets keep working.
       expect(find.textContaining('unrecognized'), findsNothing);
       await tester.tap(find.text('Close'));
       await tester.pumpAndSettle();
@@ -318,9 +317,9 @@ void main() {
       expect(find.byKey(const ValueKey('store-discord')), findsOneWidget);
     });
 
-    // Nemesus am 23.11.2026, nach der Anmeldung mit dem
-    // Wiederherstellungsschlüssel: „Ein Haken, dass der Bot autorisiert ist,
-    // als dauerhafte Anzeige, wäre schön."
+    // Nemesus on 23 November 2026 (translated from German), after the login
+    // with the recovery key: "A tick that the bot is authorised, as a
+    // permanent indicator, would be nice."
     FakeCli loggedIn(String? device) => FakeCli(
         entries: [entryOf(matrixDoc('tea'))],
         keys: const KeyStatus({'openai': true, 'discord': true, 'matrix': true}),
@@ -357,8 +356,8 @@ void main() {
       expect(find.textContaining('recovery key of the account'), findsOneWidget);
     });
 
-    // Aus dem ersten echten Lauf am 22.11.2026: der Server nahm den Zugang
-    // nicht mehr an, und die Maske zeigte weiter „logged in".
+    // From the first real run on 22 November 2026: the server no longer
+    // accepted the access, and the window went on showing "logged in".
     testWidgets('an access the server refuses is not shown as logged in', (tester) async {
       await open(tester, loggedIn(deviceRefused));
       expect(find.text('Matrix: refused'), findsOneWidget);
@@ -366,7 +365,7 @@ void main() {
       await tester.tap(find.byKey(const ValueKey('chip-matrix')));
       await tester.pumpAndSettle();
       expect(find.textContaining('no longer accepts this access'), findsOneWidget);
-      // Der Weg hinaus ist da.
+      // The way out is there.
       expect(find.byKey(const ValueKey('matrix-logout')), findsOneWidget);
     });
 
@@ -387,13 +386,13 @@ void main() {
       final fake = loggedIn(deviceVerified);
       await open(tester, fake);
       expect(fake.matrixAsks, 1);
-      // Ein anderes Fenster erneuert die Übersicht, fragt den Server aber nicht.
+      // Another window renews the overview but does not ask the server.
       await tester.tap(find.byKey(const ValueKey('chip-bot-token')));
       await tester.pumpAndSettle();
       await tester.tap(find.text('Close'));
       await tester.pumpAndSettle();
       expect(fake.matrixAsks, 1);
-      // Das Fenster des Kontos fragt selbst, und danach die Titelleiste neu.
+      // The window of the account asks itself, and after it the title bar again.
       await tester.tap(find.byKey(const ValueKey('chip-matrix')));
       await tester.pumpAndSettle();
       expect(fake.matrixAsks, 2);
@@ -428,12 +427,12 @@ void main() {
 
       await tester.tap(find.text('Save'));
       await tester.pumpAndSettle();
-      // Auch die Discord-Kennung, die in keinem Feld stand, ist noch da.
+      // The Discord ID, which was in no field, is still there too.
       expect(fake.saved.single.toJson(), matrixDoc('tea').toJson());
     });
 
-    // Entschieden von Nemesus am 23.11.2026: die Tür wird je Tisch gewählt,
-    // nicht mehr einmal je Profil unter General.
+    // Decided by Nemesus on 23 November 2026: the door is chosen per table, no
+    // longer once per profile under General.
     testWidgets('moving every table to Matrix renames the fields and saves them at that door', (
       tester,
     ) async {
@@ -459,8 +458,8 @@ void main() {
       await choose(tester, 'seat-0-1-door', 'Matrix');
       expect(find.text('Your Matrix user ID'), findsOneWidget);
       expect(find.text('Matrix room ID'), findsNWidgets(2));
-      // An der neuen Tür hat Robin noch keine Kennung; ihr Feld für Discord
-      // ist fort, weil dort kein Tisch mehr steht.
+      // At the new door Robin has no ID yet; her field for Discord is gone
+      // because no table stands there any more.
       expect(textOf(tester, const ValueKey('person-0-matrix')), isEmpty);
       expect(find.byKey(const ValueKey('person-0-discord')), findsNothing);
 
@@ -478,8 +477,8 @@ void main() {
       expect(doc.rooms.single.seats.map((seat) => seat.door), [matrixDoor, matrixDoor]);
       expect(doc.rooms.single.seats.map((seat) => seat.channel), ['!a:example.org', '!b:example.org']);
       expect(doc.host, '@nemo:example.org');
-      // Robin trägt jetzt an beiden Türen eine Kennung; die von Discord ging
-      // beim Wechsel nicht verloren.
+      // Robin now carries an ID at both doors; the one of Discord was not lost
+      // in the switch.
       expect(doc.people.single.matrix, '@robin:example.org');
       expect(doc.people.single.id, '200');
     });
@@ -507,13 +506,13 @@ void main() {
     });
   });
 
-  // Seit dem 23.11.2026: ein Gespräch, dessen Tische an verschiedenen Türen
-  // stehen.
+  // Since 23 November 2026: a conversation whose tables stand at different
+  // doors.
   group('a mixed room', () {
     testWidgets('opens with a door at every table and goes back out unchanged', (tester) async {
       final fake = FakeCli(entries: [entryOf(mixedDoc('bridge'))]);
       await open(tester, fake);
-      // Die Karte sagt, über welche Türen der Raum läuft und wo er offen ist.
+      // The card says over which doors the room runs and where it is open.
       expect(
         inCard(
           'bridge',
@@ -527,7 +526,7 @@ void main() {
       expect(find.text('Your user ID'), findsOneWidget);
       expect(find.text('Discord channel ID'), findsOneWidget);
       expect(find.text('Matrix room ID'), findsOneWidget);
-      // Jeder Mensch hat je Tür ein Kennungsfeld.
+      // Every person has one ID field per door.
       expect(find.text('Discord user ID'), findsNWidgets(2));
       expect(find.text('Matrix user ID'), findsNWidgets(2));
       expect(textOf(tester, const ValueKey('person-0-discord')), '100');
@@ -561,7 +560,7 @@ void main() {
       expect(find.text('Your user ID'), findsOneWidget);
       expect(find.text('Discord channel ID'), findsOneWidget);
       expect(find.text('Matrix room ID'), findsOneWidget);
-      // Robins Discord-Kennung bleibt stehen, und ein Feld für Matrix kommt dazu.
+      // Robin's Discord ID stays, and a field for Matrix is added.
       expect(textOf(tester, const ValueKey('person-0-discord')), '200');
       expect(textOf(tester, const ValueKey('person-0-matrix')), isEmpty);
 
@@ -603,9 +602,9 @@ void main() {
   });
 
   group('the title bar', () {
-    // Seit dem 23.11.2026 hat jedes Geheimnis sein eigenes Fenster, und die
-    // Anzeige ist der Weg dorthin. Sie steht also immer da; solange niemand
-    // Matrix benutzt, sagt sie nicht, dass etwas fehlt.
+    // Since 23 November 2026 every secret has its own window, and the
+    // indicator is the way there. So it is always there; as long as nobody
+    // uses Matrix, it does not say that something is missing.
     testWidgets('leads to the Matrix account without warning while nobody uses it', (
       tester,
     ) async {

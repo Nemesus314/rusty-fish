@@ -1,6 +1,6 @@
-// Was die Maske weiß: die Liste der Profile, ob die Geheimnisse liegen, und
-// den einen Fisch, den dieses Fenster gestartet hat, samt den Profilen, die
-// er gerade bedient.
+// What the window knows: the list of profiles, whether the secrets are stored,
+// and the one fish that this window started, together with the profiles it is
+// serving right now.
 
 import 'dart:async';
 
@@ -14,11 +14,11 @@ class DeskState extends ChangeNotifier {
   DeskState(this.cli, {DateTime Function()? now, this.openLog})
     : _now = now ?? DateTime.now;
 
-  /// Öffnet die Protokolldatei eines Profils im Ordner neben den Profilen.
-  /// Ohne Angabe (in Tests) steht das Protokoll nur im Fenster.
+  /// Opens the log file of a profile in the folder next to the profiles. If not
+  /// given (in tests), the log is only in the window.
   final OpenLog Function(String profilesDir, String profile)? openLog;
 
-  /// Die Uhr für die Zeitstempel im Protokoll. In Tests fest.
+  /// The clock for the timestamps in the log. Fixed in tests.
   final DateTime Function() _now;
 
   final FishCli cli;
@@ -26,30 +26,29 @@ class DeskState extends ChangeNotifier {
   ProfileList? list;
   KeyStatus? keys;
 
-  /// Die KI-Dienste, die das Programm nennt. Solange es das nicht kann, steht
-  /// hier der eine Dienst, den es vor der Auswahl gab.
+  /// The AI services the program names. As long as it cannot do that, the one
+  /// service that existed before there was a selection stands here.
   List<Provider> providers = fallbackProviders;
 
-  /// Ob [providers] wirklich vom Programm stammt. Nur dann fragt die Maske
-  /// nach den Modellen eines bestimmten Dienstes; ein älteres Programm kennt
-  /// diese Angabe nicht.
+  /// Whether [providers] really comes from the program. Only then does the
+  /// window ask for the models of a particular service; an older program does
+  /// not know this parameter.
   bool providersListed = false;
 
-  /// Warum das Programm seine Dienste nicht nennen konnte, in seinem Wortlaut.
-  /// Die Maske bleibt dann benutzbar, nur ohne Auswahl.
+  /// Why the program could not name its services, in its wording. The window
+  /// then stays usable, only without a selection.
   String? providersError;
 
-  /// Die Sprachen, die das Programm beim Eintragen vorschlägt. Leer, solange
-  /// es sie nicht genannt hat; die Sprachfelder sind dann freie Felder wie
-  /// zuvor.
+  /// The languages the program suggests when one is entered. Empty as long as
+  /// it has not named them; the language fields are then free fields as before.
   List<Language> languages = const [];
   bool _languagesListed = false;
 
-  /// Warum die Übersicht nicht geladen werden konnte, im Wortlaut des Programms.
+  /// Why the overview could not be loaded, in the wording of the program.
   String? loadError;
 
-  /// Der Dienst zu einer Kennung. Eine Kennung, die das Programm nicht (mehr)
-  /// nennt, bleibt sichtbar, statt still zu etwas anderem zu werden.
+  /// The service for an ID. An ID that the program does not name (any more)
+  /// stays visible instead of silently becoming something else.
   Provider providerOf(String id) {
     for (final provider in providers) {
       if (provider.id == id) {
@@ -59,48 +58,49 @@ class DeskState extends ChangeNotifier {
     return Provider(id: id, label: id, baseUrl: null, needsKey: true);
   }
 
-  /// Ob der Fisch an ist: ob dieses Fenster ihn gestartet hat und er läuft.
+  /// Whether the fish is on: whether this window started it and it is running.
   ///
-  /// Es gibt einen Schalter für alle Profile, keinen je Profil. Nemesus am
-  /// 21.11.2026, nachdem er zwei Profile auf zwei Servern laufen hatte und der
-  /// Bot auch dort grün aussah, wo gerade nichts übersetzt wurde: „Wir bauen
-  /// die Schalter für die einzelnen Profile ab. Stattdessen bauen wir nur
-  /// einen Button. An und Aus. Schaltet alle Profile ein oder aus. Damit löst
-  /// sich auch gleich das Problem, wenn man 20 Profile hat. Und es ist nicht
-  /// mehr missverständlich."
+  /// There is one switch for all profiles, none per profile. Nemesus on 21
+  /// November 2026 (translated from German), after he had two profiles running
+  /// on two servers and the bot looked green also where nothing was being
+  /// translated: "We take down the switches for the individual profiles.
+  /// Instead we build only one button. On and Off. Switches all profiles on or
+  /// off. That also solves the problem right away when you have 20 profiles.
+  /// And it can no longer be misunderstood."
   bool get on => _run != null;
 
-  /// Die Profile, die der Fisch gerade bedient. Das sagt er selbst, in seiner
-  /// Ausgabe; die Maske glaubt nur ihm.
+  /// The profiles the fish is serving right now. It says so itself, in its
+  /// output; the window believes only the fish.
   final Set<String> running = {};
 
-  /// Die Profile, von denen der Fisch noch nicht gesagt hat, ob er sie
-  /// bedient oder warum nicht.
+  /// The profiles of which the fish has not yet said whether it serves them or
+  /// why not.
   final Set<String> _starting = {};
 
   bool starting(String name) => _starting.contains(name);
 
-  /// Warum der Fisch nicht gestartet werden konnte oder von selbst geendet
-  /// hat. Das betrifft alle Profile, deshalb steht es nicht an einer Karte.
+  /// Why the fish could not be started or has ended by itself. That concerns
+  /// all profiles, so it is not shown on a card.
   String? fishError;
 
-  /// Die letzten Meldungen des Fischs je Profil, jede mit der Uhrzeit, zu der
-  /// sie hier ankam. Eine Zeile, die ein Profil nennt (`[tea-time]`), steht
-  /// bei diesem; eine, die den ganzen Fisch betrifft, bei allen laufenden.
+  /// The last messages of the fish per profile, each with the time of day at
+  /// which it arrived here. A line that names a profile (`[tea-time]`) is with
+  /// that profile; one that concerns the whole fish, with all running ones.
   ///
-  /// Nemesus am 21.11.2026: „Die LogFiles haben bis jetzt noch keinen
-  /// Zeitstempel." Gestempelt wird hier und nicht im Fisch: die Maske kennt
-  /// die Ortszeit des Rechners, der Fisch ohne weitere Bibliothek nur Weltzeit.
-  /// Benannte Grenze: ein Fisch, der ohne Maske läuft, stempelt nichts.
+  /// Nemesus on 21 November 2026 (translated from German): "The log files have
+  /// no timestamp so far." The stamping is done here and not in the fish: the
+  /// window knows the local time of the computer, the fish without a further
+  /// library only UTC. Named limit: a fish that runs without the window stamps
+  /// nothing.
   final Map<String, List<String>> _logs = {};
 
-  /// Wohin das Protokoll eines Profils zusätzlich geschrieben wird.
+  /// Where the log of a profile is written in addition.
   final Map<String, OpenLog> _files = {};
 
-  /// Warum ein einzelnes Profil nicht läuft, während der Fisch an ist.
+  /// Why a single profile is not running while the fish is on.
   final Map<String, String> _runErrors = {};
 
-  /// Die letzte Meldung im Wortlaut des Fischs, ohne Zeitstempel.
+  /// The last message in the wording of the fish, without timestamp.
   String? _lastLine;
 
   List<String> logOf(String name) => _logs[name] ?? const [];
@@ -118,15 +118,15 @@ class DeskState extends ChangeNotifier {
   bool _refreshing = false;
 
   Future<void> refresh() async {
-    // Die Übersicht erneuert sich im Takt. Dauert ein Aufruf länger als der
-    // Takt, sollen sich die Aufrufe nicht stapeln.
+    // The overview refreshes at an interval. If a call takes longer than the
+    // interval, the calls should not pile up.
     if (_refreshing) {
       return;
     }
     _refreshing = true;
-    // Die Dienste ändern sich nicht, während das Fenster offen ist. Gefragt
-    // wird deshalb nur, bis es einmal geklappt hat. Scheitert es (ein älteres
-    // Programm), bleibt der Rest der Maske davon unberührt.
+    // The services do not change while the window is open. So the question is
+    // asked only until it has worked once. If it fails (an older program), the
+    // rest of the window is not affected by it.
     if (!providersListed) {
       try {
         providers = await cli.providers();
@@ -136,14 +136,14 @@ class DeskState extends ChangeNotifier {
         providersError = e.message;
       }
     }
-    // Dasselbe für die Sprachliste. Ein älteres Programm kennt sie nicht;
-    // dann gibt es keine Vorschläge, und sonst fehlt nichts.
+    // The same for the language list. An older program does not know it; then
+    // there are no suggestions, and nothing else is missing.
     if (!_languagesListed) {
       try {
         languages = await cli.languages();
         _languagesListed = true;
       } on CliException {
-        // Bewusst still: die Felder nehmen jedes Wort auch ohne Liste.
+        // Deliberately silent: the fields take any word without a list too.
       }
     }
     try {
@@ -167,15 +167,15 @@ class DeskState extends ChangeNotifier {
     }
   }
 
-  /// Was der Server über das Gerät des Fischs bei Matrix zeigt
-  /// ([deviceVerified] und die anderen); nichts, solange er nicht gefragt
-  /// wurde oder nicht geantwortet hat.
+  /// What the server shows about the device of the fish at Matrix
+  /// ([deviceVerified] and the others); nothing as long as it has not been
+  /// asked or has not answered.
   String? matrixDevice;
   bool _deviceAsked = false;
 
-  /// Fragt den Server einmal je Anmeldung, nicht im Takt der Übersicht: die
-  /// Frage geht ins Netz, und die Antwort ändert sich nur, wenn sich am Konto
-  /// etwas ändert.
+  /// Asks the server once per login, not at the interval of the overview: the
+  /// question goes into the network, and the answer changes only when something
+  /// changes at the account.
   Future<void> _askDevice() async {
     try {
       final status = await cli.matrixStatus(ask: true);
@@ -188,13 +188,12 @@ class DeskState extends ChangeNotifier {
     }
   }
 
-  /// Nach dem Fenster des Matrix-Kontos: beim nächsten Erneuern wird der
-  /// Server wieder gefragt.
+  /// After the window of the Matrix account: at the next refresh the server is
+  /// asked again.
   void askDeviceAgain() => _deviceAsked = false;
 
-  /// Schaltet den Fisch an: er bedient alle Profile, die sich starten lassen.
-  /// Eines, das sich nicht starten lässt, sagt an seiner Karte, warum, und
-  /// hält die anderen nicht auf.
+  /// Switches the fish on: it serves all profiles that can be started. One that
+  /// cannot be started says why on its card and does not hold up the others.
   Future<void> switchOn() async {
     if (_run != null || _switching) {
       return;
@@ -206,8 +205,8 @@ class DeskState extends ChangeNotifier {
     _files.clear();
     running.clear();
     _lastLine = null;
-    // Erwartet wird eine Antwort zu jedem Profil, das das Programm für gültig
-    // hält. Bis sie da ist, zeigt die Karte „Starting".
+    // An answer is expected for every profile that the program considers valid.
+    // Until it is there, the card shows "Starting".
     _starting
       ..clear()
       ..addAll([
@@ -237,9 +236,9 @@ class DeskState extends ChangeNotifier {
         }
         final stoppedByUs = _stopping;
         _stopping = false;
-        // Bewusst nicht abgewartet: es gibt danach nichts, was darauf
-        // angewiesen wäre, und in den Tests der Maske käme das Warten nie
-        // zurück (die Antwort liefe außerhalb der gestellten Uhr).
+        // Deliberately not awaited: nothing afterwards depends on it, and in
+        // the tests of the window the waiting would never return (the answer
+        // would run outside the clock set by the test).
         unawaited(_lines?.cancel());
         _lines = null;
         _run = null;
@@ -247,8 +246,8 @@ class DeskState extends ChangeNotifier {
         _starting.clear();
         _files.clear();
         if (!stoppedByUs) {
-          // Der Fisch ist von selbst gegangen. Der Grund steht in seinen
-          // letzten Zeilen; die letzte wird hervorgehoben.
+          // The fish has gone by itself. The reason is in its last lines; the
+          // last one is highlighted.
           fishError = _lastLine ?? 'The fish ended with code $code and gave no reason.';
         }
         _changed();
@@ -261,7 +260,7 @@ class DeskState extends ChangeNotifier {
 
   bool _stopping = false;
 
-  /// Schaltet den Fisch aus, mit allen Profilen.
+  /// Switches the fish off, with all profiles.
   void switchOff() {
     final run = _run;
     if (run == null) {
@@ -271,9 +270,9 @@ class DeskState extends ChangeNotifier {
     run.stop();
   }
 
-  /// Ein Profil wurde gespeichert, während der Fisch an ist: er nimmt es neu
-  /// auf, ohne die anderen zu stören. Ein neues kommt dazu, ein geändertes
-  /// wird neu geladen.
+  /// A profile was saved while the fish is on: the fish takes it up anew
+  /// without disturbing the others. A new one is added, a changed one is
+  /// reloaded.
   void saved(String name) {
     final run = _run;
     if (run == null) {
@@ -285,21 +284,20 @@ class DeskState extends ChangeNotifier {
     _changed();
   }
 
-  /// Beim Schließen des Fensters: den Fisch sofort beenden, mit allen
-  /// Profilen.
+  /// On closing the window: end the fish at once, with all profiles.
   ///
-  /// Benannte Grenze: der Fisch läuft nur, solange dieses Fenster offen ist.
-  /// Wird das Fenster hart beendet (Task-Manager, Absturz), bekommt die
-  /// Oberfläche keine Gelegenheit dazu, und der Fisch läuft weiter, bis ihn
-  /// jemand von Hand beendet.
+  /// Named limit: the fish runs only as long as this window is open. If the
+  /// window is ended hard (Task Manager, crash), the user interface gets no
+  /// chance to do that, and the fish keeps running until someone ends it by
+  /// hand.
   void stopNow() {
     _stopping = true;
     _run?.stop();
   }
 
-  /// Hält den Fisch an und wartet, bis er wirklich zu Ende ist, höchstens
-  /// sechs Sekunden. Gebraucht beim Schließen des Fensters: ohne das Warten
-  /// wäre die Maske fort, bevor der Fisch sich bei Discord abmelden konnte.
+  /// Stops the fish and waits until it has really ended, at most six seconds.
+  /// Needed on closing the window: without the waiting the window would be gone
+  /// before the fish could log out of Discord.
   Future<void> stopAndWait() async {
     final run = _run;
     if (run == null) {
@@ -320,21 +318,21 @@ class DeskState extends ChangeNotifier {
         _starting.remove(name);
         _runErrors.remove(name);
       } else if (said.startsWith(_cannotStart)) {
-        // Der Fisch konnte dieses Profil nicht aufnehmen. Die anderen laufen
-        // weiter; der Grund steht an dieser Karte.
+        // The fish could not take up this profile. The others keep running; the
+        // reason is on this card.
         running.remove(name);
         _starting.remove(name);
         _runErrors[name] = said.substring(_cannotStart.length);
       } else if (said.startsWith(_cannotRestart)) {
-        // Das geänderte Profil ließ sich nicht laden. Das bisherige läuft
-        // weiter: lieber der alte Stand als keiner.
+        // The changed profile could not be loaded. The previous one keeps
+        // running: better the old state than none.
         _starting.remove(name);
         _runErrors[name] =
             'Still running with the settings from before: ${said.substring(_cannotRestart.length)}';
       } else if (said.startsWith(_stopped)) {
-        // Ein Profil mit Tischen an zwei Türen läuft an beiden oder gar
-        // nicht. Konnte eine es nicht bedienen, hält der Fisch es auch an
-        // der anderen an und sagt hier, warum.
+        // A profile with tables at two doors runs at both or not at all. If one
+        // door could not serve it, the fish stops it at the other too and says
+        // here why.
         running.remove(name);
         _starting.remove(name);
         _runErrors[name] = said.substring(_stopped.length);
@@ -342,8 +340,8 @@ class DeskState extends ChangeNotifier {
         running.remove(name);
       }
     }
-    // Eine Zeile über ein Profil gehört zu diesem. Eine über den ganzen Fisch
-    // (verbunden, hält an) gehört zu allen, die laufen oder gerade starten.
+    // A line about a profile belongs to that profile. One about the whole fish
+    // (connected, stopping) belongs to all that are running or just starting.
     final owners = about != null ? [about.$1] : {...running, ..._starting}.toList();
     final stamped = '${logStamp(_now())}  $line';
     for (final name in owners) {
@@ -354,7 +352,7 @@ class DeskState extends ChangeNotifier {
         try {
           file.write(stamped);
         } on Exception catch (e) {
-          // Einmal sagen, dann nicht bei jeder Zeile wieder scheitern.
+          // Say it once, then do not fail again at every line.
           _files.remove(name);
           log.add('${logStamp(_now())}  desk: cannot write the log file: $e');
         }
@@ -366,9 +364,9 @@ class DeskState extends ChangeNotifier {
     _changed();
   }
 
-  /// Das Protokoll eines Profils in diesem Lauf. Beim ersten Mal wird auch
-  /// seine Datei geöffnet. Eine Datei, die sich nicht öffnen lässt, hält den
-  /// Fisch nicht auf: das Fenster sagt es, und das Protokoll steht nur dort.
+  /// The log of a profile in this run. The first time, its file is opened too.
+  /// A file that cannot be opened does not hold up the fish: the window says
+  /// so, and the log is only there.
   List<String> _logOf(String name) {
     final known = _logs[name];
     if (known != null) {
@@ -408,9 +406,9 @@ class DeskState extends ChangeNotifier {
 
 final _tagged = RegExp(r'^rusty-fish: \[([a-z0-9_-]+)\] (.*)$');
 
-/// Von welchem Profil eine Zeile des Fischs handelt, und was sie sagt:
-/// aus `rusty-fish: [probe] consent stored` wird (`probe`, `consent stored`).
-/// Eine Zeile über den ganzen Fisch nennt kein Profil.
+/// Which profile a line of the fish is about, and what it says:
+/// `rusty-fish: [probe] consent stored` becomes (`probe`, `consent stored`). A
+/// line about the whole fish names no profile.
 (String, String)? profileOfLine(String line) {
   final match = _tagged.firstMatch(line);
   if (match == null) {
@@ -419,8 +417,8 @@ final _tagged = RegExp(r'^rusty-fish: \[([a-z0-9_-]+)\] (.*)$');
   return (match.group(1)!, match.group(2)!);
 }
 
-/// Der Zeitstempel einer Protokollzeile: „2026-11-21 03:02:52", in der Zeit,
-/// die [at] trägt. Mit Datum, weil ein Fisch über Mitternacht laufen kann.
+/// The timestamp of a log line: "2026-11-21 03:02:52", in the time that [at]
+/// carries. With the date, because a fish can run across midnight.
 String logStamp(DateTime at) {
   String two(int n) => n.toString().padLeft(2, '0');
   return '${at.year.toString().padLeft(4, '0')}-${two(at.month)}-${two(at.day)} '

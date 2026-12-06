@@ -1,18 +1,18 @@
-// Das Protokoll eines Fischs als Datei, damit es das Fenster überlebt.
+// The log of a fish as a file, so that it survives the window.
 //
-// Nemesus am 21.11.2026 auf die Frage, ob das Protokoll zusätzlich in eine
-// Datei geschrieben werden soll: „Ja, bauen". Bis dahin stand es nur im
-// Fenster und war beim nächsten Start fort.
+// Nemesus on 21 November 2026 (translated from German), asked whether the log
+// should also be written to a file: "Yes, build it". Until then it was only in
+// the window and was gone at the next start.
 //
-// Die Dateien liegen im Ordner `logs` neben dem Ordner der Profile, eine je
-// Profil. Dort stehen dieselben Zeilen wie im Fenster: Kennungen und Gründe,
-// nie der Text einer Nachricht.
+// The files are in the folder `logs` next to the folder of the profiles, one
+// per profile. They hold the same lines as the window: IDs and reasons, never
+// the text of a message.
 
 import 'dart:io';
 
 import 'private_folder.dart';
 
-/// Eine geöffnete Protokolldatei: wo sie liegt und wie man eine Zeile anhängt.
+/// An opened log file: where it is and how to append a line.
 class OpenLog {
   const OpenLog(this.path, this.write);
 
@@ -20,12 +20,12 @@ class OpenLog {
   final void Function(String line) write;
 }
 
-/// Öffnet die Protokolldatei eines Profils. Neue Zeilen kommen ans Ende; was
-/// frühere Läufe geschrieben haben, bleibt stehen.
+/// Opens the log file of a profile. New lines go to the end; what earlier runs
+/// wrote stays.
 ///
-/// Ist die Datei größer als [maxBytes], wird sie vorher zu `NAME.old.log`, und
-/// eine ältere dieses Namens verschwindet. So bleiben höchstens zwei Dateien
-/// je Profil, und keine wächst ohne Ende.
+/// If the file is larger than [maxBytes], it first becomes `NAME.old.log`, and
+/// an older one of that name disappears. That leaves at most two files per
+/// profile, and none grows without end.
 OpenLog openLogFile(String profilesDir, String profile, {int maxBytes = 1 << 20}) {
   final sep = Platform.pathSeparator;
   final dir = Directory('${Directory(profilesDir).parent.path}${sep}logs');
@@ -40,8 +40,8 @@ OpenLog openLogFile(String profilesDir, String profile, {int maxBytes = 1 << 20}
   }
   return OpenLog(
     file.path,
-    // Jede Zeile sofort auf die Platte: nach einem Absturz soll gerade die
-    // letzte Zeile noch da sein.
+    // Every line to disk at once: after a crash, the last line in particular
+    // should still be there.
     (line) => file.writeAsStringSync('$line\n', mode: FileMode.append, flush: true),
   );
 }

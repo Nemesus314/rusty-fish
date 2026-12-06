@@ -1,6 +1,6 @@
-// Ein Profil bearbeiten. Die Maske sammelt nur ein; ob das Ergebnis gültig
-// ist, entscheidet das Programm beim Speichern. Lehnt es ab, steht sein Grund
-// wörtlich über dem Formular, und nichts von dem Getippten geht verloren.
+// Editing a profile. The window only collects; whether the result is valid is
+// decided by the program on saving. If it refuses, its reason stands word for
+// word above the form, and nothing of what was typed is lost.
 
 import 'package:material_ui/material_ui.dart';
 
@@ -25,32 +25,32 @@ class ProfileEditorPage extends StatefulWidget {
   final FishCli cli;
   final ProfileDoc initial;
 
-  /// Der Abschnitt, bei dem das Formular aufgehen soll: „rooms" oder
-  /// „people". Ohne Angabe ganz oben.
+  /// The section at which the form should open: "rooms" or "people". If not
+  /// given, at the very top.
   final String? scrollTo;
 
-  /// Die KI-Dienste, die das Programm nennt. Die Auswahl zeigt genau diese.
+  /// The AI services the program names. The selection shows exactly these.
   final List<Provider> providers;
 
-  /// Ob die Liste wirklich vom Programm stammt. Ein älteres Programm kennt
-  /// die Angabe des Dienstes bei der Frage nach den Modellen nicht.
+  /// Whether the list really comes from the program. An older program does not
+  /// know the service being given with the question about the models.
   final bool providersListed;
 
-  /// Die Sprachen, die das Programm vorschlägt. Leer: freie Felder wie zuvor.
+  /// The languages the program suggests. Empty: free fields as before.
   final List<Language> languages;
 
-  /// Neu oder Kopie: der Name ist dann noch frei wählbar.
+  /// New or copy: the name can then still be chosen freely.
   final bool isNew;
 
-  /// Die Namen, die es schon gibt. Ein neues Profil darf keines ersetzen.
+  /// The names that already exist. A new profile must not replace one.
   final Set<String> existingNames;
 
   @override
   State<ProfileEditorPage> createState() => _ProfileEditorPageState();
 }
 
-/// Die Auswahl im Formular. „Keine Angabe" braucht einen eigenen Wert, weil
-/// eine Auswahlliste mit leerem Wert nichts anzeigt.
+/// The choice in the form. "Nothing given" needs a value of its own, because a
+/// selection list with an empty value shows nothing.
 enum _Form { none, female, male }
 
 _Form _formOf(Gender? gender) => switch (gender) {
@@ -73,15 +73,15 @@ class _SeatDraft {
       form = _formOf(seat.gender),
       owner = seat.owner ?? '';
 
-  /// Die Tür, an der dieser Tisch steht. Seit dem 23.11.2026 wählt sie jeder
-  /// Tisch für sich: ein Raum kann Tische an Discord und an Matrix haben.
+  /// The door at which this table stands. Since 23 November 2026 every table
+  /// chooses it for itself: a room can have tables at Discord and at Matrix.
   String door;
   final TextEditingController channel;
   final TextEditingController lang;
   _Form form;
 
-  /// Wem der Tisch gehört: der Name des Menschen, sonst seine Kennung (siehe
-  /// [_PersonDraft.ref]). Leer: niemandem im Besonderen.
+  /// Who the table belongs to: the name of the person, otherwise their ID (see
+  /// [_PersonDraft.ref]). Empty: nobody in particular.
   String owner;
 
   void dispose() {
@@ -117,8 +117,8 @@ class _PersonDraft {
       },
       lang = TextEditingController(text: person?.lang ?? ''),
       neutral = TextEditingController(text: person?.neutral?.join(', ') ?? ''),
-      // Bis zum 20.11.2026 begann ein neuer Mensch mit der weiblichen Form,
-      // weil eine Form Pflicht war. Seitdem ist sie freiwillig.
+      // Until 20 November 2026 a new person began with the female form, because
+      // a form was required. Since then it is optional.
       form = _formOf(person?.gender),
       formality = person?.formality ?? '',
       invited = person?.invited ?? false,
@@ -126,16 +126,16 @@ class _PersonDraft {
     lastRef = ref;
   }
 
-  /// Der Name, den der Gastgeber diesem Menschen gibt.
+  /// The name the host gives this person.
   final TextEditingController name;
 
-  /// Die Türen, an denen gerade Tische stehen. Der Entwurf fragt das
-  /// Formular: mit jedem Tisch, der die Tür wechselt, kann es sich ändern.
+  /// The doors at which tables stand right now. The draft asks the form: with
+  /// every table that changes its door, this can change.
   final List<String> Function() _doorsInUse;
 
-  /// Womit Tische auf diesen Menschen zeigen: mit seinem Namen, sonst mit
-  /// seiner Kennung an einer Tür, an der Tische stehen. So schreibt es auch
-  /// das Programm ins Profil.
+  /// What tables point to this person with: with their name, otherwise with
+  /// their ID at a door at which tables stand. That is also how the program
+  /// writes it into the profile.
   String get ref {
     if (name.text.trim().isNotEmpty) {
       return name.text.trim();
@@ -145,8 +145,8 @@ class _PersonDraft {
         return idAt(door);
       }
     }
-    // Eine Kennung nur an einer Tür ohne Tisch: der Mensch bleibt stehen, und
-    // das Programm sagt beim Speichern, was ihm fehlt.
+    // An ID only at a door without a table: the person stays, and the program
+    // says on saving what is missing.
     for (final door in knownDoors) {
       if (idAt(door).isNotEmpty) {
         return idAt(door);
@@ -155,19 +155,19 @@ class _PersonDraft {
     return '';
   }
 
-  /// Worauf die Tische zuletzt zeigten. Ändert sich [ref], weil jemand den
-  /// Namen tippt, ziehen die Tische dieses Menschen mit.
+  /// What the tables last pointed to. If [ref] changes because someone types
+  /// the name, the tables of this person move along.
   String lastRef = '';
 
-  /// Die Kennung je Tür. Ein Feld bekommt jede Tür, an der Tische stehen; die
-  /// Kennung an einer anderen steht in keinem Feld, bleibt aber erhalten: das
-  /// bloße Öffnen und Speichern darf keine verlieren.
+  /// The ID per door. Every door at which tables stand gets a field; the ID at
+  /// another door is in no field but is kept: merely opening and saving must
+  /// not lose any.
   final Map<String, TextEditingController> ids;
 
-  /// Die Kennung dieses Menschen an dieser Tür, wie sie gerade dasteht.
+  /// The ID of this person at this door, as it stands right now.
   String idAt(String door) => ids[door]?.text.trim() ?? '';
 
-  /// Zeigt diese Angabe (ein Name oder eine Kennung) auf diesen Menschen?
+  /// Does this value (a name or an ID) point to this person?
   bool answersTo(String what) =>
       what.isNotEmpty && (name.text.trim() == what || knownDoors.any((door) => idAt(door) == what));
 
@@ -175,19 +175,19 @@ class _PersonDraft {
   final TextEditingController neutral;
   _Form form;
 
-  /// Wie dieser Mensch angesprochen wird: leer (unbekannt), vertraut oder
-  /// respektvoll, in den Worten des Programms.
+  /// How this person is addressed: empty (unknown), familiar or respectful, in
+  /// the words of the program.
   String formality;
   bool invited;
 
-  /// Das Profil sagte ausdrücklich: für diesen Menschen bleibt nichts
-  /// unübersetzt (eine leere Liste). Im Feld sieht das aus wie „keine Angabe".
-  /// Damit das bloße Öffnen und Speichern daraus nicht „wie im Raum" macht,
-  /// merkt sich der Entwurf den Unterschied.
+  /// The profile said explicitly: for this person nothing stays untranslated
+  /// (an empty list). In the field that looks like "nothing given". So that
+  /// merely opening and saving does not turn it into "as in the room", the
+  /// draft remembers the difference.
   final bool _nothingNeutral;
 
-  /// Die neutralen Sprachen, so wie sie ins Profil gehen. Ein leeres Feld
-  /// heißt: es gilt, was im Raum steht.
+  /// The neutral languages, as they go into the profile. An empty field means:
+  /// what is in the room applies.
   List<String>? get neutralLangs {
     final langs = [
       for (final lang in neutral.text.split(','))
@@ -225,40 +225,41 @@ class _ProfileEditorPageState extends State<ProfileEditorPage> {
   bool _saving = false;
   bool _loadingModels = false;
 
-  /// Die Kennung des gewählten KI-Dienstes.
+  /// The ID of the chosen AI service.
   late String _provider;
 
-  /// Die Türen, an denen gerade Tische stehen, Discord vor Matrix. Danach
-  /// richten sich die Felder: je Tür ein Kennungsfeld bei den Menschen, und
-  /// die Erklärungen nennen, was es an diesen Türen braucht.
+  /// The doors at which tables stand right now, Discord before Matrix. The
+  /// fields follow from that: one ID field per door for the people, and the
+  /// explanations name what is needed at these doors.
   ///
-  /// Bis zum 23.11.2026 wählte ein Profil seine Tür einmal, unter General.
-  /// Entschieden von Nemesus an dem Tag: die Tür wird je Tisch gewählt.
+  /// Until 23 November 2026 a profile chose its door once, under General.
+  /// Decided by Nemesus on that day: the door is chosen per table.
   List<String> _doorsInUse() {
     final used = {for (final seat in _rooms.expand((room) => room.seats)) seat.door};
     return [
       for (final door in knownDoors)
         if (used.contains(door)) door,
-      // Eine Tür, die diese Maske nicht kennt, zählt auch.
+      // A door that this window does not know counts too.
       for (final door in used)
         if (!knownDoors.contains(door)) door,
     ];
   }
 
-  /// Die eine Tür, an der alle Tische stehen, oder `null` in einem Profil
-  /// mit Tischen an mehreren.
+  /// The one door at which all tables stand, or `null` in a profile with tables
+  /// at several.
   String? get _onlyDoor {
     final doors = _doorsInUse();
     return doors.length == 1 ? doors.single : null;
   }
 
-  /// Der Dienst wurde gewechselt, das Modell stammt aber noch vom alten. Dann
-  /// steht ein Hinweis am Modellfeld, bis dort etwas Neues eingetragen ist.
+  /// The service was changed, but the model still comes from the old one. Then
+  /// there is a hint at the model field until something new is entered there.
   bool _modelFromOtherService = false;
 
-  /// Die Auswahl im Formular: die Dienste des Programms und, falls das Profil
-  /// einen nennt, den das Programm nicht (mehr) aufführt, auch dieser. Sonst
-  /// würde ein Profil beim bloßen Öffnen und Speichern still umgestellt.
+  /// The choice in the form: the services of the program and, if the profile
+  /// names one that the program does not list (any more), that one too.
+  /// Otherwise a profile would be silently changed by merely opening and
+  /// saving.
   late final List<Provider> _choices;
 
   Provider get _service => _choices.firstWhere((p) => p.id == _provider);
@@ -283,19 +284,19 @@ class _ProfileEditorPageState extends State<ProfileEditorPage> {
     _rooms = [for (final room in doc.rooms) _RoomDraft(room)];
     _people = [for (final person in doc.people) _watched(_PersonDraft(person, _doorsInUse))];
     _pointSeatsAtPeople();
-    // Der Hinweis zum Namen erscheint schon beim Tippen.
+    // The hint about the name appears already while typing.
     _name.addListener(_redraw);
-    // Die Auswahl „Whose table" nennt den Gastgeber mit seiner Kennung, und
-    // der Haken „Invited" hängt davon ab, wer der Gastgeber ist. Tische, die
-    // mit seiner Kennung auf ihn zeigen, ziehen mit, wenn sie sich ändert.
+    // The selection "Whose table" names the host with their ID, and the tick
+    // "Invited" depends on who the host is. Tables that point to the host with
+    // their ID move along when it changes.
     _lastHost = _hostId;
     _host.addListener(_followHost);
     final section = widget.scrollTo;
     if (section != null) {
       WidgetsBinding.instance.addPostFrameCallback((_) => _show(section));
     }
-    // Wer nach einem Wechsel des Dienstes das Modell anfasst, hat den Hinweis
-    // dazu gesehen. Er verschwindet dann.
+    // Whoever touches the model after a change of service has seen the hint
+    // about it. It then disappears.
     _model.addListener(_modelTouched);
   }
 
@@ -305,9 +306,9 @@ class _ProfileEditorPageState extends State<ProfileEditorPage> {
     }
   }
 
-  /// Ein Profil kann mit dem Namen oder mit der Kennung auf einen Menschen
-  /// zeigen. Im Formular zeigt jeder Tisch einheitlich mit [_PersonDraft.ref]
-  /// auf seinen Besitzer, damit die Auswahl ihn findet.
+  /// A profile can point to a person with the name or with the ID. In the form
+  /// every table points to its owner uniformly with [_PersonDraft.ref], so that
+  /// the selection finds them.
   void _pointSeatsAtPeople() {
     for (final seat in _rooms.expand((room) => room.seats)) {
       for (final person in _people) {
@@ -319,12 +320,12 @@ class _ProfileEditorPageState extends State<ProfileEditorPage> {
     }
   }
 
-  /// Setzt Räume ein, die jemand weitergegeben hat, samt den Menschen an
-  /// ihren Tischen. Was bis dahin im Formular an Räumen und Menschen stand,
-  /// wird ersetzt: zwei Fische in einem Raum müssen denselben Raum eintragen.
+  /// Puts in rooms that someone has passed on, together with the people at
+  /// their tables. What the form held in rooms and people until then is
+  /// replaced: two fish in one room must enter the same room.
   ///
-  /// Niemand ist danach eingeladen, und wer der Gastgeber ist, hat der
-  /// Einfügende im Dialog selbst gesagt.
+  /// Nobody is invited afterwards, and who the host is, the person pasting has
+  /// said themselves in the dialog.
   Future<void> _pasteRooms() async {
     final pasted = await showDialog<PastedRooms>(
       context: context,
@@ -340,7 +341,7 @@ class _ProfileEditorPageState extends State<ProfileEditorPage> {
       for (final person in _people) {
         person.dispose();
       }
-      // Die Türen kommen mit den Räumen: jeder Tisch bringt seine mit.
+      // The doors come with the rooms: every table brings its own.
       _rooms
         ..clear()
         ..addAll([for (final room in pasted.shared.rooms) _RoomDraft(room)]);
@@ -352,8 +353,8 @@ class _ProfileEditorPageState extends State<ProfileEditorPage> {
       _pointSeatsAtPeople();
       final me = pasted.me;
       if (me != null) {
-        // Die eingefügten Tische stehen, wie der Text sie nennt: keiner
-        // zieht hier mit dem Gastgeber um.
+        // The pasted tables stand as the text names them: none moves along with
+        // the host here.
         _lastHost = me;
         _host.text = me;
       }
@@ -363,7 +364,7 @@ class _ProfileEditorPageState extends State<ProfileEditorPage> {
   final _roomsKey = GlobalKey();
   final _peopleKey = GlobalKey();
 
-  /// Rollt das Formular zu einem Abschnitt.
+  /// Scrolls the form to a section.
   void _show(String section) {
     final target = switch (section) {
       'rooms' => _roomsKey.currentContext,
@@ -375,8 +376,8 @@ class _ProfileEditorPageState extends State<ProfileEditorPage> {
     }
   }
 
-  /// Kennung und Muttersprache eines Menschen stehen auch in der Auswahl
-  /// „Whose table". Ändert sich dort etwas, muss die Auswahl es zeigen.
+  /// ID and mother tongue of a person are also in the selection "Whose table".
+  /// If something changes there, the selection must show it.
   _PersonDraft _watched(_PersonDraft person) {
     void followed() => _followRef(person);
     person.name.addListener(followed);
@@ -387,19 +388,19 @@ class _ProfileEditorPageState extends State<ProfileEditorPage> {
     return person;
   }
 
-  /// Der Name oder die Kennung eines Menschen hat sich geändert. Die Tische,
-  /// die auf ihn zeigten, zeigen weiter auf ihn.
+  /// The name or the ID of a person has changed. The tables that pointed to
+  /// them keep pointing to them.
   void _followRef(_PersonDraft person) {
     final before = person.lastRef;
     final now = person.ref;
-    // Solange ein Mensch für einen Augenblick weder Namen noch Kennung hat,
-    // etwa weil jemand erst die Kennung leert und dann den Namen tippt,
-    // bleiben seine Tische, wo sie sind, und ziehen mit, sobald wieder etwas
-    // dasteht. Gemessen von Nemesus am 21.11.2026: bis dahin verlor der Tisch
-    // in dieser Reihenfolge seinen Besitzer.
+    // As long as a person has neither name nor ID for a moment, for example
+    // because someone first empties the ID and then types the name, their
+    // tables stay where they are and move along as soon as something is there
+    // again. Measured by Nemesus on 21 November 2026: until then the table lost
+    // its owner in this order.
     if (now.isNotEmpty && before != now) {
-      // Nur wenn kein anderer Mensch dieselbe Angabe trägt: sonst wäre nicht
-      // zu sagen, wessen Tische mitziehen sollen.
+      // Only if no other person carries the same value: otherwise it could not
+      // be said whose tables should move along.
       final shared = _people.any((other) => other != person && other.ref == before);
       if (before.isNotEmpty && !shared) {
         for (final seat in _rooms.expand((room) => room.seats)) {
@@ -413,28 +414,28 @@ class _ProfileEditorPageState extends State<ProfileEditorPage> {
     _redraw();
   }
 
-  /// Was zuletzt als Gastgeber im Feld stand; siehe [_followHost].
+  /// What last stood in the field as host; see [_followHost].
   String _lastHost = '';
 
-  /// Die Angabe zum Gastgeber hat sich geändert. Die Tische, die mit der
-  /// alten Kennung auf ihn zeigten, zeigen weiter auf ihn.
+  /// The entry for the host has changed. The tables that pointed to the host
+  /// with the old ID keep pointing to them.
   ///
-  /// Gemessen von Nemesus am 26.11.2026 in Linux Mint: in einem Profil stand
-  /// er als Gastgeber mit einer vertippten Kennung, der drei Zeichen fehlten,
-  /// und beide Tische standen auf „You (host)". Er berichtigte die Kennung
-  /// unter „General" und speicherte. Die Tische zeigten weiter auf die alte,
-  /// galten damit als die eines Fremden, und der Fisch hätte an keinem mehr
-  /// geschrieben; nichts wies darauf hin. Sein Wort dazu: „Bitte beheben."
+  /// Measured by Nemesus on 26 November 2026 in Linux Mint: in a profile he
+  /// stood as host with a mistyped ID that lacked three characters, and both
+  /// tables were set to "You (host)". He corrected the ID under "General" and
+  /// saved. The tables kept pointing to the old one, so counted as those of a
+  /// stranger, and the fish would have written at none of them any more;
+  /// nothing pointed this out. In his words (translated): "Please fix."
   void _followHost() {
     final before = _lastHost;
     final now = _hostId;
-    // Wie bei den Menschen: solange das Feld für einen Augenblick leer ist,
-    // bleiben die Tische, wo sie sind, und ziehen mit, sobald wieder etwas
-    // dasteht.
+    // As with the people: as long as the field is empty for a moment, the
+    // tables stay where they are and move along as soon as something is there
+    // again.
     if (now.isNotEmpty && before != now) {
-      // Nur Tische, die mit der bloßen Kennung auf den Gastgeber zeigten.
-      // Steht unter den Menschen jemand mit dieser Angabe, gehören die
-      // Tische ihm und bleiben bei ihm, auch wenn er nicht mehr Gastgeber ist.
+      // Only tables that pointed to the host with the bare ID. If someone among
+      // the people has this value, the tables belong to that person and stay
+      // with them, even if they are no longer the host.
       final someone = _people.any((person) => person.ref == before);
       if (before.isNotEmpty && !someone) {
         for (final seat in _rooms.expand((room) => room.seats)) {
@@ -448,13 +449,13 @@ class _ProfileEditorPageState extends State<ProfileEditorPage> {
     _redraw();
   }
 
-  /// Der Gastgeber, wie er im Feld steht: seine Kennung oder sein Name.
+  /// The host, as it stands in the field: their ID or their name.
   String get _hostId => _host.text.trim();
 
-  /// Ist dieser Mensch der Gastgeber?
+  /// Is this person the host?
   bool _isHost(_PersonDraft person) => person.answersTo(_hostId);
 
-  /// Der Mensch, auf den ein Tisch zeigt, so wie er gerade im Formular steht.
+  /// The person a table points to, as they stand in the form right now.
   _PersonDraft? _personAt(String ref) {
     if (ref.isEmpty) {
       return null;
@@ -467,16 +468,16 @@ class _ProfileEditorPageState extends State<ProfileEditorPage> {
     return null;
   }
 
-  /// Die Muttersprache eines Menschen, so wie sie gerade im Formular steht.
+  /// The mother tongue of a person, as it stands in the form right now.
   String? _motherTongue(String ref) {
     final lang = _personAt(ref)?.lang.text.trim() ?? '';
     return lang.isEmpty ? null : lang;
   }
 
-  /// Wer als Besitzer eines Tisches zur Wahl steht: niemand, der Gastgeber und
-  /// die Menschen aus „People". Gehört der Tisch jemandem, den das Formular
-  /// nicht (mehr) nennt, bleibt er als eigener Eintrag stehen. Sonst würde ein
-  /// Profil beim bloßen Öffnen und Speichern still umgestellt.
+  /// Who is on offer as owner of a table: nobody, the host and the people from
+  /// "People". If the table belongs to someone the form does not name (any
+  /// more), they stay as an entry of their own. Otherwise a profile would be
+  /// silently changed by merely opening and saving.
   List<DropdownMenuItem<String>> _owners(String current) {
     String withTongue(String label, String id) {
       final tongue = _motherTongue(id);
@@ -484,11 +485,11 @@ class _ProfileEditorPageState extends State<ProfileEditorPage> {
     }
 
     final host = _hostId;
-    // Jede Angabe einmal: eine Auswahl verträgt keinen Wert doppelt, auch
-    // nicht für den Augenblick, in dem zwei Menschen gleich heißen.
+    // Every value once: a selection does not tolerate a value twice, not even
+    // for the moment in which two people have the same name.
     final choices = <String, String>{};
-    // Der Gastgeber zuerst. Steht er nicht unter den Menschen, zeigt ein
-    // Tisch mit seiner Kennung auf ihn, wie vor dem 21.11.2026.
+    // The host first. If they are not among the people, a table points to them
+    // with their ID, as before 21 November 2026.
     for (final person in _people.where(_isHost)) {
       if (person.ref.isNotEmpty) {
         choices.putIfAbsent(person.ref, () => 'You (host) · ${person.ref}');
@@ -517,24 +518,24 @@ class _ProfileEditorPageState extends State<ProfileEditorPage> {
     ];
   }
 
-  /// Ein Tisch wechselt die Tür. Seine Kennung bleibt stehen; sie gilt an der
-  /// neuen Tür nicht und ist neu einzutragen. Bei den Menschen erscheint ein
-  /// Kennungsfeld für jede Tür, an der jetzt Tische stehen.
+  /// A table changes its door. Its ID stays; it does not apply at the new door
+  /// and has to be entered anew. For the people an ID field appears for every
+  /// door at which tables now stand.
   void _chooseSeatDoor(_SeatDraft seat, String door) {
     if (door == seat.door) {
       return;
     }
     setState(() {
       seat.door = door;
-      // Wer ohne Namen eingetragen ist, heißt nach seiner Kennung an einer
-      // benutzten Tür. Ändert sich das, ziehen seine Tische mit.
+      // Whoever is entered without a name is called after their ID at a door in
+      // use. If that changes, their tables move along.
       for (final person in _people) {
         _followRef(person);
       }
     });
   }
 
-  /// Die Tür, an der ein neuer Tisch beginnt: die des Tisches davor.
+  /// The door at which a new table begins: that of the table before it.
   String _doorForNewSeat(_RoomDraft? room) {
     if (room != null && room.seats.isNotEmpty) {
       return room.seats.last.door;
@@ -549,13 +550,13 @@ class _ProfileEditorPageState extends State<ProfileEditorPage> {
     }
     setState(() {
       _provider = id;
-      // Das Modell bleibt stehen, damit nichts still verschwindet. Bei dem
-      // neuen Dienst heißt es aber fast sicher anders.
+      // The model stays, so that nothing disappears silently. At the new
+      // service, though, it is almost certainly called something else.
       _modelFromOtherService = _model.text.trim().isNotEmpty;
       _modelsError = null;
-      // Eine abweichende Adresse gehörte zum alten Dienst. Bliebe sie stehen,
-      // ginge das Profil mit dem Schlüssel des neuen Dienstes an die Adresse
-      // des alten.
+      // A different address belonged to the old service. If it stayed, the
+      // profile would go to the address of the old service with the key of the
+      // new one.
       _baseUrl.clear();
     });
   }
@@ -586,7 +587,7 @@ class _ProfileEditorPageState extends State<ProfileEditorPage> {
     super.dispose();
   }
 
-  /// Der Hinweis zum Namen, solange er noch frei wählbar ist.
+  /// The hint about the name, as long as it can still be chosen freely.
   String? get _nameProblem {
     if (!widget.isNew) {
       return null;
@@ -612,7 +613,7 @@ class _ProfileEditorPageState extends State<ProfileEditorPage> {
     return (value == null || value < 0) ? null : value;
   }
 
-  /// Baut aus dem Formular das Profil, so wie es an das Programm geht.
+  /// Builds from the form the profile as it goes to the program.
   ProfileDoc? _collect() {
     final tokens = _number(_tokens, 'Translation tokens per day');
     if (tokens == null) {
@@ -658,7 +659,7 @@ class _ProfileEditorPageState extends State<ProfileEditorPage> {
       model: _model.text.trim(),
       baseUrl: baseUrl.isEmpty ? null : baseUrl,
       host: _host.text.trim(),
-      // Eine Zeile, in die nichts getippt wurde, ist keine Angabe.
+      // A line into which nothing was typed is not a value.
       aiNames: [
         for (final name in _aiNames)
           if (name.text.trim().isNotEmpty) name.text.trim(),
@@ -669,7 +670,7 @@ class _ProfileEditorPageState extends State<ProfileEditorPage> {
       ),
       rooms: rooms,
       people: [
-        // Eine Zeile ohne Namen und ohne Kennung ist über niemanden.
+        // A line without a name and without an ID is about nobody.
         for (final person in _people)
           if (person.ref.isNotEmpty)
             Person(
@@ -727,8 +728,8 @@ class _ProfileEditorPageState extends State<ProfileEditorPage> {
     final List<String> models;
     try {
       models = await widget.cli.models(
-        // Ein älteres Programm kennt diese Angabe nicht; dort fragt die
-        // Maske so, wie sie es vor der Auswahl tat.
+        // An older program does not know this parameter; there the window asks
+        // the way it did before there was a selection.
         provider: widget.providersListed ? _provider : null,
         baseUrl: _baseUrl.text,
       );
@@ -867,10 +868,10 @@ class _ProfileEditorPageState extends State<ProfileEditorPage> {
           ),
         ),
         const SizedBox(height: 16),
-        // Nemesus am 20.11.2026: „Die Möglichkeit, die KIs im Profil zu
-        // wechseln sollte jedoch erhalten bleiben." Bis dahin stand hier nur
-        // ein Adressfeld („Service address (optional)"), in das man die
-        // Adresse eines anderen Dienstes selbst eintippen musste.
+        // Nemesus on 20 November 2026 (translated from German): "The option to
+        // switch AIs in the profile should stay, though." Until then there was
+        // only an address field here ("Service address (optional)"), into which
+        // one had to type the address of another service oneself.
         DropdownButtonFormField<String>(
           key: const ValueKey('field-provider'),
           initialValue: _provider,
@@ -922,8 +923,8 @@ class _ProfileEditorPageState extends State<ProfileEditorPage> {
         ),
         const SizedBox(height: 16),
         if (service.needsAddress)
-          // Ohne übliche Adresse muss die Person sagen, wo ihr Modell zu
-          // erreichen ist. Ob sie es getan hat, prüft das Programm.
+          // Without a usual address the person must say where their model can
+          // be reached. Whether they have done so, the program checks.
           TextField(
             key: const ValueKey('field-base-url'),
             controller: _baseUrl,
@@ -937,13 +938,13 @@ class _ProfileEditorPageState extends State<ProfileEditorPage> {
             ),
           )
         else
-          // Die übliche Adresse kennt das Programm. Eine andere braucht nur,
-          // wer den Dienst über einen Umweg erreicht; deshalb eingeklappt.
+          // The program knows the usual address. Another one is needed only by
+          // whoever reaches the service by a detour; therefore collapsed.
           Theme(
             data: Theme.of(context).copyWith(dividerColor: Colors.transparent),
             child: ExpansionTile(
-              // Je Dienst ein eigener Zustand: nach einem Wechsel ist das
-              // Feld wieder zu, denn die Adresse des alten Dienstes ist fort.
+              // A state of its own per service: after a change the field is
+              // closed again, because the address of the old service is gone.
               key: ValueKey('address-$_provider'),
               tilePadding: EdgeInsets.zero,
               childrenPadding: const EdgeInsets.only(bottom: 8),
@@ -969,9 +970,9 @@ class _ProfileEditorPageState extends State<ProfileEditorPage> {
           key: const ValueKey('field-host'),
           controller: _host,
           decoration: InputDecoration(
-            // Stehen alle Tische an einer Tür, heißt das Feld nach ihr, wie
-            // bisher. In einem Profil mit Tischen an beiden genügt die
-            // Kennung an einer.
+            // If all tables stand at one door, the field is named after it, as
+            // before. In a profile with tables at both, the ID at one is
+            // enough.
             labelText: switch (_onlyDoor) {
               final door? => 'Your ${doorLabel(door)} user ID',
               null => 'Your user ID',
@@ -998,8 +999,8 @@ class _ProfileEditorPageState extends State<ProfileEditorPage> {
       title: 'AI',
       children: [
         Text(
-          // Gemessen von Nemesus am 22.11.2026: ein Fisch ohne Rufnamen
-          // schwieg auf jede Ansprache, und nichts sagte, warum.
+          // Measured by Nemesus on 22 November 2026: a fish without a call name
+          // stayed silent however it was addressed, and nothing said why.
           _aiNames.isEmpty
               ? 'No call name: the AI only translates and answers nobody. '
                     'Add a name if you want to talk to it.'
@@ -1088,8 +1089,8 @@ class _ProfileEditorPageState extends State<ProfileEditorPage> {
       key: _roomsKey,
       title: 'Rooms',
       children: [
-        // Bis zum 20.11.2026: „Every seat is a channel with a language." Seit
-        // ein Platz der Tisch eines Menschen sein kann, steht das Wort dabei.
+        // Until 20 November 2026: "Every seat is a channel with a language."
+        // Since a seat can be the table of a person, the word is given too.
         Text(switch (_onlyDoor) {
           matrixDoor =>
             'A room is one conversation. Every seat is a table: a Matrix room in one language. '
@@ -1129,9 +1130,9 @@ class _ProfileEditorPageState extends State<ProfileEditorPage> {
           'those of people you invited.',
           style: Theme.of(context).textTheme.bodySmall,
         ),
-        // Wer mit dem eigenen Fisch in den Raum eines anderen kommt, muss
-        // denselben Raum eintragen. Abtippen heißt: ein Zahlendreher, und
-        // nichts passt, ohne dass etwas es sagt. Deshalb einfügen.
+        // Whoever comes into someone else's room with their own fish must enter
+        // the same room. Typing it off means: one transposed digit, and nothing
+        // fits, without anything saying so. Therefore paste.
         Align(
           alignment: Alignment.centerLeft,
           child: TextButton.icon(
@@ -1150,7 +1151,7 @@ class _ProfileEditorPageState extends State<ProfileEditorPage> {
               () => _rooms.add(
                 _RoomDraft(
                   Room(
-                    // Wie beim neuen Profil: Englisch ist vorbelegt.
+                    // As with the new profile: English is pre-filled.
                     passThrough: const ['English'],
                     contextLines: 10,
                     seats: [
@@ -1186,7 +1187,7 @@ class _ProfileEditorPageState extends State<ProfileEditorPage> {
               Expanded(
                 child: Text('Room ${r + 1}', style: theme.textTheme.titleSmall),
               ),
-              // Ein Profil ohne Raum hätte nichts zu tun.
+              // A profile without a room would have nothing to do.
               if (_rooms.length > 1)
                 TextButton(
                   onPressed: () => setState(() => _rooms.removeAt(r).dispose()),
@@ -1221,9 +1222,9 @@ class _ProfileEditorPageState extends State<ProfileEditorPage> {
                   languages: widget.languages,
                   many: true,
                   decoration: const InputDecoration(
-                    // Bis zum 20.11.2026 hieß das Feld „Languages that stay
-                    // untranslated". Nemesus suchte nach der „Neutral-Sprache"
-                    // und fand es nicht.
+                    // Until 20 November 2026 the field was called "Languages
+                    // that stay untranslated". Nemesus looked for the
+                    // "Neutral-Sprache" and did not find it.
                     labelText: 'Neutral language (stays untranslated)',
                     helperText:
                         'For example English: a fallback everyone reads. Separate several with commas.',
@@ -1250,8 +1251,8 @@ class _ProfileEditorPageState extends State<ProfileEditorPage> {
     );
   }
 
-  /// Die Auswahl der grammatischen Form, in derselben Gestalt wie die Felder
-  /// daneben, damit eine Zeile aus Feldern und Auswahlen auf einer Linie steht.
+  /// The selection of the grammatical form, in the same shape as the fields
+  /// next to it, so that a row of fields and selections stands on one line.
   Widget _formChoice({
     required Key key,
     required _Form value,
@@ -1283,14 +1284,14 @@ class _ProfileEditorPageState extends State<ProfileEditorPage> {
     );
   }
 
-  /// Ein Platz: Kanal, Sprache, wessen Tisch es ist, und die Form.
+  /// A seat: channel, language, whose table it is, and the form.
   Widget _seat(int r, _RoomDraft room, int s, _SeatDraft seat) {
     final tongue = _motherTongue(seat.owner);
     return Padding(
       padding: const EdgeInsets.only(bottom: 12),
       child: Row(
-        // Oben bündig: unter dem Sprachfeld kann ein Hinweis stehen, und die
-        // Felder daneben sollen dann nicht nach unten rutschen.
+        // Aligned at the top: a hint can stand under the language field, and
+        // the fields next to it should not slide down then.
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           SizedBox(
@@ -1307,9 +1308,8 @@ class _ProfileEditorPageState extends State<ProfileEditorPage> {
                   items: [
                     const DropdownMenuItem(value: discordDoor, child: Text('Discord')),
                     const DropdownMenuItem(value: matrixDoor, child: Text('Matrix')),
-                    // Eine Tür, die diese Maske nicht kennt, bleibt stehen:
-                    // sonst würde ein Profil beim bloßen Öffnen und Speichern
-                    // umgestellt.
+                    // A door that this window does not know stays: otherwise a
+                    // profile would be changed by merely opening and saving.
                     if (!knownDoors.contains(seat.door))
                       DropdownMenuItem(value: seat.door, child: Text(doorLabel(seat.door))),
                   ],
@@ -1338,9 +1338,9 @@ class _ProfileEditorPageState extends State<ProfileEditorPage> {
               languages: widget.languages,
               decoration: InputDecoration(
                 labelText: 'Language',
-                // Welche Sprache gilt, entscheidet das Programm: die
-                // Muttersprache des Besitzers, sonst die des Platzes. Die
-                // Maske sagt es nur, damit niemand am falschen Feld dreht.
+                // Which language applies is decided by the program: the mother
+                // tongue of the owner, otherwise that of the seat. The window
+                // only says so, so that nobody fiddles with the wrong field.
                 helperText: tongue == null
                     ? null
                     : 'The mother tongue of the owner applies: $tongue',
@@ -1372,7 +1372,7 @@ class _ProfileEditorPageState extends State<ProfileEditorPage> {
             tooltip: 'Grammatical form of whoever usually sits here. Used only for grammar.',
             onChanged: (form) => setState(() => seat.form = form),
           ),
-          // Weniger als zwei Plätze ergeben kein Gespräch.
+          // Fewer than two seats make no conversation.
           if (room.seats.length > 2)
             IconButton(
               tooltip: 'Remove this seat',
@@ -1389,9 +1389,10 @@ class _ProfileEditorPageState extends State<ProfileEditorPage> {
       key: _peopleKey,
       title: 'People',
       children: [
-        // Bis zum 20.11.2026 stand hier nur die grammatische Form. Nemesus am
-        // selben Tag: „ob es nicht sinnvoller wäre, pro Discord-Nummer die
-        // Muttersprache und die Neutralsprache festzulegen."
+        // Until 20 November 2026 only the grammatical form stood here. Nemesus
+        // on the same day (translated from German): "whether it would not make
+        // more sense to set the mother tongue and the neutral language per
+        // Discord number."
         const Text(
           'Everyone listed here keeps their own language and grammatical form at every table. '
           'Everyone else gets what the seat says where they write.',
@@ -1436,10 +1437,10 @@ class _ProfileEditorPageState extends State<ProfileEditorPage> {
     );
   }
 
-  /// Ein Mensch: Kennung, Muttersprache, neutrale Sprachen, Form, Einladung.
+  /// A person: ID, mother tongue, neutral languages, form, invitation.
   Widget _person(int index, _PersonDraft person, {required bool isHost}) {
-    // Je Tür, an der Tische stehen, ein Kennungsfeld. Das Feld heißt nach
-    // seiner Tür.
+    // One ID field per door at which tables stand. The field is named after its
+    // door.
     final ids = [
       for (final door in _doorsInUse())
         if (person.ids[door] case final id?)
@@ -1452,14 +1453,14 @@ class _ProfileEditorPageState extends State<ProfileEditorPage> {
             ),
           ),
     ];
-    // Zwei Zeilen je Mensch. Oben, wer er ist: Name, Muttersprache, neutrale
-    // Sprachen, Form, Einladung. Darunter, wie man ihn erreicht und anspricht:
-    // seine Kennungen und die Anrede.
+    // Two rows per person. At the top, who they are: name, mother tongue,
+    // neutral languages, form, invitation. Below, how one reaches and addresses
+    // them: their IDs and the formality.
     //
-    // Bis zum 23.11.2026 stand die Kennung in der oberen Zeile. Mit zwei
-    // Kennungen (gemischter Raum) wurden dort bei 1280 Punkten Fensterbreite
-    // die Beschriftungen abgeschnitten, und mit der Anrede stünde bei einer
-    // Kennung ein einzelnes Feld allein in der zweiten Zeile.
+    // Until 23 November 2026 the ID was in the upper row. With two IDs (mixed
+    // room) the labels there were cut off at a window width of 1280 points, and
+    // with the formality a single field would stand alone in the second row
+    // when there is one ID.
     final row = Row(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -1516,16 +1517,16 @@ class _ProfileEditorPageState extends State<ProfileEditorPage> {
               ? 'Your fish always translates for you.'
               : 'Your fish translates for whoever you invite, on your key.',
           child: Padding(
-            // Auf die Höhe der Feldzeile gesetzt, nicht auf die des Etiketts.
+            // Set to the height of the field row, not to that of the label.
             padding: const EdgeInsets.only(top: 8),
             child: Row(
               mainAxisSize: MainAxisSize.min,
               children: [
                 Checkbox(
                   key: ValueKey('person-$index-invited'),
-                  // Der Gastgeber braucht keinen Haken: sein Fisch übersetzt
-                  // ohnehin für ihn. Gezeigt wird er gesetzt und fest; im
-                  // Profil ändert das nichts.
+                  // The host needs no tick: their fish translates for them
+                  // anyway. It is shown ticked and fixed; in the profile that
+                  // changes nothing.
                   value: isHost || person.invited,
                   onChanged: isHost
                       ? null
@@ -1543,7 +1544,7 @@ class _ProfileEditorPageState extends State<ProfileEditorPage> {
         ),
       ],
     );
-    // Wie dieser Mensch angesprochen wird.
+    // How this person is addressed.
     final formality = SizedBox(
       width: 190,
       child: InputDecorator(
@@ -1556,14 +1557,14 @@ class _ProfileEditorPageState extends State<ProfileEditorPage> {
             isExpanded: true,
             onChanged: (how) => setState(() => person.formality = how ?? ''),
             items: [
-              // Die Vorgabe sagt, was der Gastgeber weiß: nichts. Nemesus am
-              // 23.11.2026: ein solches Feld braucht „unbekannt", und das ist
-              // oft die Vorgabe.
+              // The default says what the host knows: nothing. Nemesus on 23
+              // November 2026: such a field needs "unknown", and that is often
+              // the default.
               const DropdownMenuItem(value: '', child: Text('unknown')),
               const DropdownMenuItem(value: familiarFormality, child: Text('familiar')),
               const DropdownMenuItem(value: respectfulFormality, child: Text('respectful')),
-              // Ein Wert, den diese Maske nicht kennt, bleibt stehen: sonst
-              // würde ein Profil beim bloßen Öffnen und Speichern umgestellt.
+              // A value that this window does not know stays: otherwise a
+              // profile would be changed by merely opening and saving.
               if (!const ['', familiarFormality, respectfulFormality].contains(person.formality))
                 DropdownMenuItem(value: person.formality, child: Text(person.formality)),
             ],
@@ -1572,7 +1573,7 @@ class _ProfileEditorPageState extends State<ProfileEditorPage> {
       ),
     );
     return Padding(
-      // Mit zwei Zeilen je Mensch braucht es mehr Abstand zum nächsten.
+      // With two rows per person more distance to the next one is needed.
       padding: const EdgeInsets.only(bottom: 24),
       child: Column(
         children: [

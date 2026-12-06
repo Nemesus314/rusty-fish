@@ -1,8 +1,8 @@
-// Die einzige Stelle, an der die Oberfläche mit dem Programm `rusty-fish`
-// spricht. Die Oberfläche liest und schreibt keine Profildatei selbst; sie
-// ruft das Programm auf und tauscht JSON aus. Dieselben Profile laufen später
-// auf einem Server ohne Bildschirm, deshalb bleibt das Programm die eine
-// Wahrheit darüber, was ein gültiges Profil ist.
+// The only place where the user interface talks to the program `rusty-fish`.
+// The user interface reads and writes no profile file itself; it calls the
+// program and exchanges JSON. The same profiles later run on a server without a
+// screen, so the program remains the single source of truth about what a valid
+// profile is.
 
 import 'dart:async';
 import 'dart:convert';
@@ -10,8 +10,8 @@ import 'dart:io';
 
 import 'model.dart';
 
-/// Was das Programm als Grund nennt, wenn es etwas ablehnt. Der Text wird der
-/// Person wörtlich gezeigt.
+/// What the program gives as the reason when it refuses something. The text is
+/// shown to the person word for word.
 class CliException implements Exception {
   CliException(this.message);
 
@@ -21,20 +21,20 @@ class CliException implements Exception {
   String toString() => message;
 }
 
-/// Ein laufender Fisch.
+/// A running fish.
 abstract class FishRun {
-  /// Seine Meldungen, Zeile für Zeile. Nur Kennungen und Gründe, nie der Text
-  /// einer Nachricht: so schreibt der Fisch sie.
+  /// Its messages, line by line. Only IDs and reasons, never the text of a
+  /// message: that is how the fish writes them.
   Stream<String> get lines;
 
-  /// Endet, wenn der Fisch endet, auch ohne dass ihn jemand anhält.
+  /// Ends when the fish ends, even without anyone stopping it.
   Future<int> get exitCode;
 
-  /// Sagt dem laufenden Fisch eine Zeile: `start NAME` nimmt ein weiteres
-  /// Profil dazu, `stop NAME` nimmt eines weg. Die anderen laufen weiter.
+  /// Says a line to the running fish: `start NAME` adds another profile,
+  /// `stop NAME` takes one away. The others keep running.
   void say(String line);
 
-  /// Hält den ganzen Fisch an.
+  /// Stops the whole fish.
   void stop();
 }
 
@@ -45,94 +45,95 @@ abstract class FishCli {
 
   Future<void> saveProfile(ProfileDoc doc);
 
-  /// Verschiebt das Profil in den Papierkorb des Programms.
+  /// Moves the profile to the trash of the program.
   Future<void> deleteProfile(String name);
 
-  /// Was im Papierkorb liegt. Ein älteres Programm kennt den Aufruf nicht
-  /// und lehnt ihn ab.
+  /// What is in the trash. An older program does not know the call and refuses
+  /// it.
   Future<Trash> trash();
 
-  /// Holt einen Eintrag des Papierkorbs zurück, unter seinem alten Namen oder
-  /// unter [name]. Liefert den Namen, unter dem das Profil jetzt steht.
+  /// Puts an entry of the trash back, under its old name or under [name].
+  /// Returns the name under which the profile now stands.
   Future<String> restoreProfile(String id, {String? name});
 
-  /// Löscht einen Eintrag des Papierkorbs endgültig.
+  /// Erases an entry of the trash for good.
   Future<void> eraseProfile(String id);
 
   Future<KeyStatus> keyStatus();
 
-  /// Die KI-Dienste, die das Programm kennt. Die Maske zeigt genau diese
-  /// Liste. Ein älteres Programm kennt den Aufruf nicht und lehnt ihn ab.
+  /// The AI services the program knows. The window shows exactly this list. An
+  /// older program does not know the call and refuses it.
   Future<List<Provider>> providers();
 
-  /// Die Sprachen, die das Programm beim Eintragen vorschlägt. Ein älteres
-  /// Programm kennt den Aufruf nicht und lehnt ihn ab.
+  /// The languages the program suggests when one is entered. An older program
+  /// does not know the call and refuses it.
   Future<List<Language>> languages();
 
-  /// [entry] ist der Name des Eintrags in der Ablage: [botTokenEntry] oder
-  /// die Kennung eines Dienstes.
+  /// [entry] is the name of the entry in the credential store: [botTokenEntry]
+  /// or the ID of a service.
   Future<void> setKey(String entry, String value);
 
   Future<void> forgetKey(String entry);
 
-  /// Die Modelle, die der abgelegte Schlüssel bei diesem Dienst sieht.
+  /// The models the stored key sees at this service.
   ///
-  /// Ohne [provider] fragt die Maske so, wie sie es vor der Auswahl tat. Das
-  /// braucht sie nur gegenüber einem älteren Programm, das keine Dienste nennt.
+  /// Without [provider] the window asks the way it did before there was a
+  /// selection. It needs that only towards an older program that names no
+  /// services.
   Future<List<String>> models({String? provider, String? baseUrl});
 
-  /// Der Link, mit dem der eigene Bot auf einen Discord-Server kommt. Er
-  /// enthält die Kennung des Bots und kein Geheimnis. Ein älteres Programm
-  /// kennt den Aufruf nicht und lehnt ihn ab.
+  /// The link with which one's own bot gets onto a Discord server. It contains
+  /// the ID of the bot and no secret. An older program does not know the call
+  /// and refuses it.
   Future<String> inviteLink();
 
-  /// Ob und als wer der Fisch bei Matrix angemeldet ist. Ein älteres
-  /// Programm kennt den Aufruf nicht und lehnt ihn ab.
+  /// Whether and as whom the fish is logged in at Matrix. An older program does
+  /// not know the call and refuses it.
   ///
-  /// Mit [ask] fragt das Programm dazu den Server, ob das Gerät des Fischs
-  /// vom Konto gegengezeichnet ist und ob der Zugang noch gilt. Das braucht
-  /// das Netz und kann einige Sekunden dauern.
+  /// With [ask] the program also asks the server whether the device of the fish
+  /// is countersigned by the account and whether the access is still valid.
+  /// That needs the network and can take some seconds.
   Future<MatrixStatus> matrixStatus({bool ask = false});
 
-  /// Meldet den Fisch an seinem Matrix-Konto an. Das Passwort geht über die
-  /// Standardeingabe hinein und wird vom Programm nicht aufbewahrt. Zurück
-  /// kommt, was das Programm dazu sagt.
+  /// Logs the fish in at its Matrix account. The password goes in over standard
+  /// input and is not kept by the program. What comes back is what the program
+  /// says about it.
   ///
-  /// [recovery] ist der Wiederherstellungsschlüssel des Kontos, wenn es einen
-  /// hat: mit ihm weist sich das Gerät des Fischs aus. Er geht denselben Weg
-  /// wie das Passwort und wird ebenso wenig aufbewahrt.
+  /// [recovery] is the recovery key of the account, if it has one: with it the
+  /// device of the fish identifies itself. It goes the same way as the password
+  /// and is kept just as little.
   Future<String> matrixLogin(String user, String password, {String recovery = ''});
 
-  /// Meldet den Fisch bei Matrix ab und leert seine Geräteschlüssel.
+  /// Logs the fish out of Matrix and empties its device keys.
   Future<String> matrixLogout();
 
-  /// Schreibt den Umschlag nach [path]: alle Profile, das Bot-Token und die
-  /// KI-Schlüssel, verschlossen mit dem Kennwort. Beide getippten Kennwörter
-  /// gehen über die Standardeingabe hinein; ob sie gleich und lang genug
-  /// sind, entscheidet das Programm. Eine vorhandene Datei ersetzt es nie.
-  /// Ein älteres Programm kennt den Aufruf nicht und lehnt ihn ab.
+  /// Writes the envelope to [path]: all profiles, the bot token and the AI
+  /// keys, sealed with the password. Both typed passwords go in over standard
+  /// input; whether they are the same and long enough is decided by the
+  /// program. It never replaces an existing file. An older program does not
+  /// know the call and refuses it.
   Future<EnvelopeWritten> writeEnvelope(String path, String password, String again);
 
-  /// Öffnet den Umschlag in [path] mit dem Kennwort und nimmt auf, was darin
-  /// liegt. Was hier schon liegt, wird nicht ersetzt, sondern abgelehnt und
-  /// genannt. Mit einem falschen Kennwort ändert sich nichts.
+  /// Opens the envelope in [path] with the password and takes in what is in it.
+  /// What is already here is not replaced but refused and named. With a wrong
+  /// password nothing changes.
   Future<EnvelopeRead> readEnvelope(String path, String password);
 
-  /// Startet den Fisch mit allen gespeicherten Profilen. Eines, das sich
-  /// nicht starten lässt, sagt in der Ausgabe, warum, und bleibt weg.
+  /// Starts the fish with all saved profiles. One that cannot be started says
+  /// why in the output and stays away.
   Future<FishRun> runAll();
 
-  /// Die Beschreibung des Programms, die man einer KI zum Erklären gibt. Sie
-  /// kommt aus dem Programm selbst, damit sie zu dessen Stand gehört. Ein
-  /// älteres Programm kennt den Aufruf nicht und lehnt ihn ab.
+  /// The description of the program that one gives an AI to explain it. It
+  /// comes from the program itself, so that it belongs to that program's
+  /// version. An older program does not know the call and refuses it.
   Future<String> guide();
 }
 
-/// Die echte Umsetzung: ruft das Programm auf.
+/// The real implementation: calls the program.
 ///
-/// Geheimnisse und Profile gehen über die Standardeingabe hinein, nie als
-/// Argument. Argumente stehen in der Prozessliste des Systems und wären dort
-/// für andere Programme lesbar.
+/// Secrets and profiles go in over standard input, never as an argument.
+/// Arguments are in the process list of the system and would be readable there
+/// for other programs.
 class ProcessFishCli implements FishCli {
   ProcessFishCli(this.exe);
 
@@ -169,7 +170,7 @@ class ProcessFishCli implements FishCli {
   @override
   Future<String> restoreProfile(String id, {String? name}) async {
     final out = await _call(['profile', 'restore', id, if (name != null) ...['--name', name]]);
-    // „Profile "tea" is back." Der Name steht zwischen den Anführungszeichen.
+    // `Profile "tea" is back.` The name is between the quotation marks.
     final said = RegExp('"([^"]+)"').firstMatch(out)?.group(1);
     return said ?? name ?? id;
   }
@@ -260,16 +261,16 @@ class ProcessFishCli implements FishCli {
         final out = await _call(['matrix', 'status', '--json', '--ask']);
         return MatrixStatus.fromJson(_object(out));
       } on CliException {
-        // Ein Programm vom Stand vor dem 23.11.2026 kennt die Frage an den
-        // Server nicht. Dann bleibt, was es ohne sie sagt.
+        // A program from before 23 November 2026 does not know the question to
+        // the server. Then what it says without it remains.
       }
     }
     final out = await _call(['matrix', 'status', '--json']);
     return MatrixStatus.fromJson(_object(out));
   }
 
-  // Die Kennung des Kontos ist kein Geheimnis und darf ein Argument sein.
-  // Das Passwort nicht: es geht über die Standardeingabe.
+  // The ID of the account is no secret and may be an argument. The password may
+  // not: it goes over standard input.
   @override
   Future<String> matrixLogin(String user, String password, {String recovery = ''}) => _call([
     'matrix',
@@ -282,8 +283,8 @@ class ProcessFishCli implements FishCli {
   @override
   Future<String> matrixLogout() => _call(['matrix', 'logout']);
 
-  // Der Ort der Datei ist kein Geheimnis und darf ein Argument sein. Das
-  // Kennwort nicht: es geht über die Standardeingabe, beim Schreiben zweimal.
+  // The place of the file is no secret and may be an argument. The password may
+  // not: it goes over standard input, twice when writing.
   @override
   Future<EnvelopeWritten> writeEnvelope(String path, String password, String again) async {
     final out = await _call([
@@ -315,8 +316,8 @@ class ProcessFishCli implements FishCli {
     } on ProcessException catch (e) {
       throw CliException('Cannot start rusty-fish: ${e.message}');
     }
-    // Erst zuhören, dann schreiben: sonst kann ein Programm, das viel
-    // ausgibt, auf uns warten, während wir auf es warten.
+    // Listen first, then write: otherwise a program that outputs a lot can wait
+    // for us while we wait for it.
     final stdoutText = process.stdout.transform(utf8.decoder).join();
     final stderrText = process.stderr.transform(utf8.decoder).join();
     if (input != null) {
@@ -325,8 +326,8 @@ class ProcessFishCli implements FishCli {
     try {
       await process.stdin.close();
     } on IOException {
-      // Das Programm hat seine Eingabe schon geschlossen. Was es dazu sagt,
-      // steht in seinem Fehlertext.
+      // The program has already closed its input. What it says about that is in
+      // its error text.
     }
     final code = await process.exitCode;
     final out = await stdoutText;
@@ -354,7 +355,7 @@ class ProcessFishCli implements FishCli {
   }
 }
 
-/// Der Grund, so wie das Programm ihn nennt, ohne seinen Vorsatz.
+/// The reason, as the program gives it, without its prefix.
 String _reason(String err, String out, int code) {
   var text = err.trim();
   if (text.isEmpty) {
@@ -369,9 +370,8 @@ String _reason(String err, String out, int code) {
 
 class _ProcessRun implements FishRun {
   _ProcessRun(this._process) {
-    // Der Fisch schreibt seine Meldungen auf die Fehlerausgabe. Die
-    // Standardausgabe wird mitgelesen, damit nichts verloren geht und der
-    // Fisch nie an einer vollen Leitung hängt.
+    // The fish writes its messages to standard error. Standard output is read
+    // along, so that nothing is lost and the fish never hangs on a full pipe.
     _listen(_process.stderr);
     _listen(_process.stdout);
     _process.exitCode.then((_) async {
@@ -404,8 +404,8 @@ class _ProcessRun implements FishRun {
   @override
   Future<int> get exitCode => _process.exitCode;
 
-  /// Was dem Fisch gesagt wird, geht nacheinander hinaus: die Eingabe nimmt
-  /// keine neue Zeile an, solange die vorige noch unterwegs ist.
+  /// What is said to the fish goes out one after another: the input takes no
+  /// new line while the previous one is still on its way.
   Future<void> _sending = Future.value();
 
   @override
@@ -415,41 +415,41 @@ class _ProcessRun implements FishRun {
         _process.stdin.writeln(line);
         await _process.stdin.flush();
       } on Object {
-        // Die Eingabe ist schon zu: der Fisch ist am Ende oder schon fort.
+        // The input is already closed: the fish is at its end or already gone.
       }
     });
   }
 
   @override
   void stop() {
-    // Erst bitten, dann beenden. Gemessen von Nemesus am 20.11.2026: nach
-    // einem harten Ende stand der Bot in Discord noch eine Weile als online
-    // da. Auf die Zeile „stop" meldet sich der Fisch bei Discord ab und endet
-    // von selbst. Tut er das nicht binnen acht Sekunden, wird er beendet.
-    // Bis zum 23.11.2026 waren es vier. Seither sagt der Fisch in seinen
-    // Matrix-Räumen, dass er geht, und nimmt sich dafür bis zu fünf.
+    // Ask first, then end. Measured by Nemesus on 20 November 2026: after a
+    // hard end the bot still stood as online in Discord for a while. On the
+    // line "stop" the fish logs out of Discord and ends by itself. If it does
+    // not do so within eight seconds, it is ended. Until 23 November 2026 it
+    // was four. Since then the fish says in its Matrix rooms that it is
+    // leaving, and takes up to five for that.
     say('stop');
     Timer(const Duration(seconds: 8), _process.kill);
   }
 }
 
-/// Wo das Programm gesucht wurde und ob es gefunden ist.
+/// Where the program was looked for and whether it is found.
 class FishLocation {
   const FishLocation({required this.found, required this.checked});
 
   final String? found;
 
-  /// Alle geprüften Orte, in der Reihenfolge der Suche. Wird gezeigt, wenn
-  /// nichts gefunden wurde, damit die Person weiß, wohin das Programm gehört.
+  /// All places checked, in the order of the search. Shown when nothing was
+  /// found, so that the person knows where the program belongs.
   final List<String> checked;
 }
 
-/// Sucht das Programm `rusty-fish`.
+/// Looks for the program `rusty-fish`.
 ///
-/// 1. Die Umgebungsvariable RUSTY_FISH_EXE, falls gesetzt.
-/// 2. Neben der eigenen exe: so wird das Paar später ausgeliefert.
-/// 3. Von der eigenen exe aufwärts nach `target/debug`: der Entwicklungsfall,
-///    in dem die Oberfläche tief im Bauordner des Repositorys liegt.
+/// 1. The environment variable RUSTY_FISH_EXE, if set.
+/// 2. Next to the own exe: this is how the pair is shipped later.
+/// 3. From the own exe upwards for `target/debug`: the development case, in
+///    which the user interface lies deep in the build folder of the repository.
 FishLocation locateFish({
   required Map<String, String> environment,
   required String ownExecutable,

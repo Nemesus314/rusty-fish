@@ -1,13 +1,14 @@
-// Rusty Fish, die Maske.
+// Rusty Fish, the window.
 //
-// Nemesus am 20.11.2026: „Du öffnest das Win-Programm und bekommst eine Maske
-// mit allen Profilen. Jedes kannst du editieren und danach speichern.
-// Gespeicherte Profile kannst du starten. Damit haben Anwender auch gleich die
-// Übersicht, in welchen Chat der Kram geht und für wen er gedacht ist."
+// Nemesus on 20 November 2026 (translated from German): "You open the Win
+// program and get a window with all profiles. You can edit each one and save it
+// afterwards. Saved profiles you can start. That way users also have the
+// overview right away of which chat the stuff goes into and who it is meant
+// for."
 //
-// Die Maske ist nur die Vorderseite. Ein Profil bleibt eine Datei des
-// Programms `rusty-fish`, und dasselbe Profil läuft auf einem Server ohne
-// Bildschirm ohne diese Maske.
+// The window is only the front. A profile remains a file of the program
+// `rusty-fish`, and the same profile runs on a server without a screen, without
+// this window.
 
 import 'dart:io';
 
@@ -32,7 +33,7 @@ void main(List<String> args) {
     windows: Platform.isWindows,
   );
   final exe = location.found;
-  // Hell oder dunkel: was beim letzten Mal gewählt wurde, sonst wie Windows.
+  // Light or dark: what was chosen last time, otherwise as Windows has it.
   final settings = deskSettingsPath(
     environment: Platform.environment,
     windows: Platform.isWindows,
@@ -44,7 +45,7 @@ void main(List<String> args) {
       location: location,
       openLog: openLogFile,
       startWith: StartRequest.fromArgs(args),
-      // Nur unter Windows bittet der Fisch das System, wach zu bleiben
+      // Only under Windows does the fish ask the system to stay awake
       // (`rusty-fish/src/awake.rs`).
       keepsAwake: Platform.isWindows,
       theme: ThemeChoice(
@@ -70,37 +71,37 @@ class DeskApp extends StatefulWidget {
     this.files = const SystemFileChooser(),
   });
 
-  /// Fragt nach dem Ort einer Datei, für „Export…" und „Import…". In Tests
-  /// eine Attrappe, damit kein Dialog des Systems aufgeht.
+  /// Asks for the place of a file, for "Export…" and "Import…". In tests a
+  /// fake, so that no dialog of the system opens.
   final FileChooser files;
 
-  /// Die Wahl zwischen hell und dunkel. Ohne Angabe folgt die Maske dem
-  /// System und merkt sich einen Wechsel nur für diesen Lauf.
+  /// The choice between light and dark. If not given, the window follows the
+  /// system and remembers a switch only for this run.
   final ThemeChoice? theme;
 
-  /// Ob der Fisch auf diesem System den Rechner wach hält, solange er an
-  /// ist. Danach richtet sich, was der Hinweis in der Übersicht sagt.
+  /// Whether the fish keeps the computer awake on this system while it is on.
+  /// What the hint in the overview says depends on this.
   final bool keepsAwake;
 
-  /// Die Uhr für die Zeitstempel im Protokoll. In Tests fest.
+  /// The clock for the timestamps in the log. Fixed in tests.
   final DateTime Function()? now;
 
-  /// Öffnet die Protokolldatei eines Profils. In Tests keine.
+  /// Opens the log file of a profile. None in tests.
   final OpenLog Function(String profilesDir, String profile)? openLog;
 
-  /// Womit das Fenster aufgehen soll. Ohne Angabe mit der Übersicht.
+  /// What the window should open with. If not given, with the overview.
   final StartRequest? startWith;
 
-  /// Der Zugang zum Programm. Fehlt er, wurde das Programm nicht gefunden.
+  /// The access to the program. If it is missing, the program was not found.
   final FishCli? cli;
 
-  /// Wo das Programm gesucht wurde.
+  /// Where the program was looked for.
   final FishLocation? location;
 
-  /// Der Takt, in dem sich die Übersicht erneuert. In Tests aus.
+  /// The interval at which the overview refreshes. Off in tests.
   final Duration? refreshEvery;
 
-  /// Das heutige Datum, wie der Fisch es zählt. In Tests fest.
+  /// Today's date, as the fish counts it. Fixed in tests.
   final String Function()? today;
 
   @override
@@ -110,8 +111,8 @@ class DeskApp extends StatefulWidget {
 class _DeskAppState extends State<DeskApp> {
   late final ThemeChoice _theme = widget.theme ?? ThemeChoice();
 
-  /// Dieselbe Grundfarbe für beide Fassungen, damit hell und dunkel als
-  /// dieselbe Maske zu erkennen sind.
+  /// The same seed colour for both variants, so that light and dark can be
+  /// recognised as the same window.
   static const _seed = Color(0xFF1F6F8B);
 
   @override
@@ -145,16 +146,16 @@ class _DeskAppState extends State<DeskApp> {
   }
 }
 
-/// Der Fisch zählt seine Tage in Weltzeit. Die Maske muss genauso zählen,
-/// sonst zeigt sie um Mitternacht den Verbrauch von gestern als heutigen.
+/// The fish counts its days in UTC. The window must count the same way,
+/// otherwise at midnight it shows yesterday's usage as today's.
 String utcToday() {
   final now = DateTime.now().toUtc();
   String two(int n) => n.toString().padLeft(2, '0');
   return '${now.year}-${two(now.month)}-${two(now.day)}';
 }
 
-/// Das Programm `rusty-fish` fehlt. Die Maske stürzt dann nicht ab, sondern
-/// sagt, wo sie gesucht hat.
+/// The program `rusty-fish` is missing. The window then does not crash but says
+/// where it looked.
 class MissingFishPage extends StatelessWidget {
   const MissingFishPage({super.key, required this.checked});
 

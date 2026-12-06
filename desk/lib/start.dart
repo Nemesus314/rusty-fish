@@ -1,14 +1,13 @@
-/// Womit das Fenster aufgehen soll, wenn es nicht die bloße Übersicht ist.
+/// What the window should open with when it is not the bare overview.
 ///
-/// - `--edit NAME`: das Profil gleich zum Bearbeiten öffnen
-/// - `--edit NAME --at rooms` oder `--at people`: das Formular bei diesem
-///   Abschnitt öffnen
-/// - `--new`: ein neues Profil anlegen
-/// - `--secrets`: die Geheimnisse öffnen
+/// - `--edit NAME`: open the profile for editing right away
+/// - `--edit NAME --at rooms` or `--at people`: open the form at this section
+/// - `--new`: create a new profile
+/// - `--secrets`: open the secrets
 ///
-/// Gedacht für Verknüpfungen, und damit sich jede Ansicht des echten Fensters
-/// ansehen lässt, ohne zu klicken. `--at` kam am 20.11.2026 dazu: die unteren
-/// Abschnitte des Formulars lagen sonst immer unter dem sichtbaren Bereich.
+/// Meant for shortcuts, and so that every view of the real window can be looked
+/// at without clicking. `--at` was added on 20 November 2026: the lower
+/// sections of the form otherwise always lay below the visible area.
 class StartRequest {
   const StartRequest.edit(String this.profile, {this.section})
     : newProfile = false,
@@ -26,7 +25,7 @@ class StartRequest {
 
   final String? profile;
 
-  /// Der Abschnitt des Formulars, bei dem es aufgehen soll.
+  /// The section of the form at which it should open.
   final String? section;
   final bool newProfile;
   final bool secrets;

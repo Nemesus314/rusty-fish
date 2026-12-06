@@ -1,9 +1,10 @@
-// Tests zur Anrede eines Menschen in der Maske: das Feld „Formality" mit den
-// Werten „unknown", „familiar" und „respectful". Gegen die Attrappe.
+// Tests of how a person is addressed, in the window: the field "Formality"
+// with the values "unknown", "familiar" and "respectful". Against the fake.
 //
-// Seit dem 23.11.2026. Nemesus an dem Tag: „in Korea redest du ja anders mit
-// einer älteren Person als mit einer jüngeren." Gemessen wurde danach, dass
-// ein Hinweis zur Anrede wirkt und das Alter darüber hinaus nichts bringt.
+// Since 23 November 2026. Nemesus that day (translated from German): "in
+// Korea you do talk differently to an older person than to a younger one."
+// Measured after that: a hint on the form of address works, and the age adds
+// nothing beyond it.
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
@@ -36,7 +37,7 @@ Future<void> choose(WidgetTester tester, String key, String option) async {
 String chosen(WidgetTester tester, String key) =>
     tester.widget<DropdownButton<String>>(find.byKey(ValueKey(key))).value ?? '';
 
-/// Der Gastgeber liest Deutsch, seine Eingeladene Koreanisch.
+/// The host reads German, his invited guest Korean.
 ProfileDoc doc({String? formality}) => docOf(
   'tea',
   people: [
@@ -51,12 +52,12 @@ void main() {
       final mina = Person.fromJson({'discord': '7', 'formality': 'respectful'});
       expect(mina.formality, respectfulFormality);
       expect(mina.toJson()['formality'], 'respectful');
-      // Ohne Angabe geht das Feld nicht hinaus: ein älteres Programm kennt
-      // es nicht.
+      // If not given, the field does not go out: an older program does not know
+      // it.
       final nemo = Person.fromJson({'discord': '100'});
       expect(nemo.formality, isNull);
       expect(nemo.toJson().containsKey('formality'), isFalse);
-      // Ein leerer Text ist keine Angabe.
+      // An empty text is not a value given.
       expect(Person.fromJson({'discord': '8', 'formality': ' '}).formality, isNull);
     });
 
@@ -77,7 +78,7 @@ void main() {
       expect(find.text('Formality'), findsNWidgets(2), reason: 'one field per person');
       expect(chosen(tester, 'person-0-formality'), '');
       expect(chosen(tester, 'person-1-formality'), '');
-      // Die Vorgabe sagt, was man weiß: nichts.
+      // The default says what one knows: nothing.
       expect(find.text('unknown'), findsNWidgets(2));
       expect(find.text('as written'), findsNothing);
 
@@ -101,7 +102,7 @@ void main() {
       final people = fake.saved.single.people;
       expect(people[0].formality, isNull);
       expect(people[1].formality, respectfulFormality);
-      // Sonst ändert sich an dem Menschen nichts.
+      // Nothing else about the person changes.
       expect(people[1].toJson()..remove('formality'), doc().people[1].toJson());
     });
 

@@ -1,7 +1,7 @@
-// Tests zu dem, was seit dem 23.11.2026 an jeder Karte neu ist: zwei Knöpfe,
-// die Stand und Protokoll eines Profils für eine KI in die Zwischenablage
-// legen (ohne und mit den Menschen), und die Hinweise, die erst nach einem
-// Klick auf das ⓘ erscheinen statt beim Überfahren mit der Maus.
+// Tests of what has been new on every card since 23 November 2026: two
+// buttons that put the status and the log of a profile on the clipboard for
+// an AI (without and with the people), and the hints that appear only after
+// a click on the ⓘ instead of when the mouse passes over them.
 
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -12,7 +12,7 @@ import 'package:rusty_fish_desk/report.dart';
 
 import 'fake_cli.dart';
 
-/// Ein Gespräch an zwei Türen, mit zwei Menschen.
+/// A conversation at two doors, with two people.
 ProfileDoc bridge() => const ProfileDoc(
   name: 'bridge',
   model: 'some-model',
@@ -57,7 +57,7 @@ Future<void> open(WidgetTester tester, FakeCli fake) async {
 Finder inCard(String profile, Finder what) =>
     find.descendant(of: find.byKey(ValueKey('profile-$profile')), matching: what);
 
-/// Fängt ab, was die Maske in die Zwischenablage legt.
+/// Intercepts what the window puts on the clipboard.
 List<String> clipboardOf(WidgetTester tester) {
   final copied = <String>[];
   tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(SystemChannels.platform, (
@@ -94,14 +94,14 @@ void main() {
       );
       expect(text, contains('profile "bridge"'));
       expect(text, contains('Status: Running'));
-      // Je Raum die Türen und Sprachen, und über welche Türen er läuft.
+      // Per room the doors and languages, and over which doors it runs.
       expect(text, contains('- Room 1: Discord, German ⇄ Matrix, English · neutral: Russian'));
       expect(text, contains('Discord ⇄ Matrix · not end-to-end encrypted on Discord'));
       expect(text, contains('AI: OpenAI (ChatGPT) · some-model'));
       expect(text, contains('Sends to an outside service · api.openai.com'));
       expect(text, contains('Log (4 lines'));
       expect(text, contains('cannot see channel 111'));
-      // Niemand: kein Name, keine Kennung eines Menschen, kein Gastgeber.
+      // Nobody: no name, no ID of a person, no host.
       expect(text, contains('Left out: the people of this profile'));
       for (final gone in ['Nemo', 'Robin', '@nemo', '@robin', '"100"', 'host']) {
         expect(
@@ -110,10 +110,10 @@ void main() {
           reason: '$gone must stay out',
         );
       }
-      // Auch nicht dort, wo eine Zeile des Protokolls eine Kennung nennt.
+      // Not even where a line of the log names an ID.
       expect(text, contains('from @…: its sender'));
       expect(text, contains('connected to Matrix as @…'));
-      // Die Kennungen der Tische stehen im Protokoll, wie an der Karte.
+      // The IDs of the tables are in the log, as on the card.
       expect(text, contains('!english:example.org'));
     });
 
@@ -146,8 +146,8 @@ void main() {
     });
 
     test('never holds a secret: there is none in what it is made from', () {
-      // Der Text entsteht aus dem Profil und dem Protokoll. Ein Schlüssel
-      // oder Token steht in keinem von beiden; die Ablage dafür ist woanders.
+      // The text is made from the profile and the log. A key or token is in
+      // neither of them; the store for those is elsewhere.
       final text = reportForAi(entry: entry, status: 'Running', log: log, withPeople: true);
       expect(text, contains('Never in here: a key, a token, the text of a message.'));
       expect(text.toLowerCase(), isNot(contains('api_key')));
@@ -172,7 +172,7 @@ void main() {
       expect(copied.single, contains('Status: Stopped'));
       expect(copied.single, contains('Discord, German ⇄ Matrix, English'));
       expect(copied.single, isNot(contains('Robin')));
-      // Die Maske sagt, was im Text steht und was nicht.
+      // The window says what is in the text and what is not.
       expect(find.textContaining('No people, no key, no token'), findsOneWidget);
     });
 
@@ -214,14 +214,14 @@ void main() {
     });
   });
 
-  // Nemesus am 23.11.2026: „Wenn man die Logs aufklappt, sollte es da
-  // ebenfalls einen Button geben, um die Logs zu kopieren."
+  // Nemesus on 23 November 2026 (translated from German): "When one opens the
+  // logs, there should be a button there as well to copy the logs."
   group('the opened log', () {
     testWidgets('has a button that copies its lines as they stand', (tester) async {
       final copied = clipboardOf(tester);
       final cli = FakeCli(entries: [entryOf(bridge())]);
       await open(tester, cli);
-      // Ohne Protokoll gibt es nichts aufzuklappen.
+      // Without a log there is nothing to open.
       expect(find.byKey(const ValueKey('copy-log-bridge')), findsNothing);
 
       await tester.tap(find.byKey(const ValueKey('fish-switch')));
@@ -229,7 +229,7 @@ void main() {
       cli.lastRun!.emit('rusty-fish: [bridge] serving');
       cli.lastRun!.emit('rusty-fish: [bridge] joined room !english:example.org');
       await tester.pumpAndSettle();
-      // Zugeklappt ist der Knopf nicht da.
+      // While it is closed the button is not there.
       expect(find.byKey(const ValueKey('copy-log-bridge')), findsNothing);
 
       await tester.tap(inCard('bridge', find.textContaining('Log (2 lines)')));
@@ -241,14 +241,14 @@ void main() {
       expect(lines, hasLength(2));
       expect(lines[0], endsWith('rusty-fish: [bridge] serving'));
       expect(lines[1], endsWith('rusty-fish: [bridge] joined room !english:example.org'));
-      // Nur die Zeilen: kein Kopf, kein Profil.
+      // Only the lines: no header, no profile.
       expect(copied.single, isNot(contains('Status:')));
       expect(find.textContaining('Log copied: 2 lines'), findsOneWidget);
     });
   });
 
-  // Nemesus am 23.11.2026, beim Überfliegen der Karten mit der Maus: zwei
-  // Hilfetexte gingen auf, „Das finde ich sehr störend."
+  // Nemesus on 23 November 2026 (translated from German), while passing the
+  // mouse over the cards: two help texts opened, "I find that very annoying."
   group('what a line cannot say', () {
     testWidgets('appears on a click on the sign at its end, not when the mouse passes', (
       tester,
@@ -261,7 +261,7 @@ void main() {
           ],
         ),
       );
-      // Kein Text, der beim Darüberfahren aufgeht.
+      // No text that opens when the mouse passes over it.
       expect(find.byTooltip(connectionHint), findsNothing);
       expect(find.byTooltip(aiPlaceHint), findsNothing);
       expect(find.text(connectionHint), findsNothing);
@@ -279,7 +279,7 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.text(aiPlaceHint), findsOneWidget);
 
-      // Ein zweiter Klick nimmt ihn wieder weg.
+      // A second click takes it away again.
       await tester.tap(sign('hint-door-bridge-0'));
       await tester.pumpAndSettle();
       expect(find.text(connectionHint), findsNothing);

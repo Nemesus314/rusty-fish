@@ -1,6 +1,6 @@
-// Export und Import: alle Profile samt Bot-Token und KI-Schlüsseln in einer
-// Datei mit Kennwort. Die Maske fragt und zeigt; was geschieht, entscheidet
-// das Programm, hier die Attrappe.
+// Export and import: all profiles together with bot token and AI keys in one
+// file with a password. The window asks and shows; what happens is decided
+// by the program, here the fake.
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
@@ -10,18 +10,18 @@ import 'package:rusty_fish_desk/model.dart';
 
 import 'fake_cli.dart';
 
-/// Steht anstelle des Dialogs des Systems: gibt zurück, was der Mensch
-/// gewählt hätte, und merkt sich, wonach gefragt wurde.
+/// Stands in for the dialog of the system: returns what the person would
+/// have chosen, and remembers what was asked for.
 class FakeFiles implements FileChooser {
   FakeFiles({this.save, this.chosen});
 
-  /// Der Ort, den der Mensch zum Speichern wählt; `null` heißt abgebrochen.
+  /// The place the person chooses for saving; `null` means cancelled.
   String? save;
 
-  /// Die Datei, die der Mensch zum Öffnen wählt; `null` heißt abgebrochen.
+  /// The file the person chooses for opening; `null` means cancelled.
   String? chosen;
 
-  /// Die Namen, die die Maske vorgeschlagen hat.
+  /// The names the window suggested.
   final suggested = <String>[];
   int opened = 0;
 
@@ -54,7 +54,7 @@ Future<void> open(WidgetTester tester, FakeCli fake, FakeFiles files) async {
   await tester.pumpAndSettle();
 }
 
-/// Tippt beide Kennwörter in das Fenster von „Export…".
+/// Types both passwords into the window of "Export…".
 Future<void> typePasswords(WidgetTester tester, String password, String again) async {
   await tester.enterText(find.byKey(const ValueKey('export-password')), password);
   await tester.enterText(find.byKey(const ValueKey('export-password-again')), again);
@@ -78,7 +78,7 @@ void main() {
       expect(envelopePath('/home/nemo/umzug'), '/home/nemo/umzug.rustyfish');
       expect(envelopePath('/home/nemo/umzug.rustyfish'), '/home/nemo/umzug.rustyfish');
       expect(envelopePath('/home/nemo/umzug.txt'), '/home/nemo/umzug.txt');
-      // Ein Punkt im Ordner ist keine Endung der Datei.
+      // A dot in the folder is not an ending of the file.
       expect(envelopePath('/home/nemo/my.files/umzug'), '/home/nemo/my.files/umzug.rustyfish');
     });
 
@@ -89,7 +89,7 @@ void main() {
     });
 
     test('the answer of the program after writing is read as it comes', () {
-      // Wörtlich, was `envelope write --json` am 25.11.2026 ausgab.
+      // Word for word what `envelope write --json` printed on 25 November 2026.
       final written = EnvelopeWritten.fromJson(const {
         'matrix_left_out': false,
         'profiles': 2,
@@ -103,8 +103,8 @@ void main() {
     });
 
     test('the answer of the program after reading is read as it comes', () {
-      // Wörtlich, was `envelope read --json` am 25.11.2026 beim zweiten
-      // Einlesen derselben Datei ausgab.
+      // Word for word what `envelope read --json` printed on 25 November 2026
+      // when the same file was read a second time.
       final read = EnvelopeRead.fromJson(const {
         'created': <String>[],
         'refused': [
@@ -139,19 +139,19 @@ void main() {
       tester,
     ) async {
       final fake = fish();
-      // Der Mensch tippt im Dialog einen eigenen Namen, ohne Endung.
+      // The person types a name of their own in the dialog, without an ending.
       final files = FakeFiles(save: '/home/nemo/umzug');
       await open(tester, fake, files);
       await tester.tap(find.byKey(const ValueKey('open-export')));
       await tester.pumpAndSettle();
-      // Ohne Kennwort führt nichts zum Dialog des Systems.
+      // Without a password nothing leads to the dialog of the system.
       expect(tester.widget<FilledButton>(find.byKey(const ValueKey('export-choose'))).onPressed, isNull);
 
       await typePasswords(tester, password, password);
       await tester.tap(find.byKey(const ValueKey('export-choose')));
       await tester.pumpAndSettle();
 
-      // Der Vorschlag trägt das Datum; geschrieben wird, was gewählt wurde.
+      // The suggestion carries the date; what is written is what was chosen.
       expect(files.suggested, ['rusty-fish-2026-11-25.rustyfish']);
       final call = fake.envelopesWritten.single;
       expect(call.path, '/home/nemo/umzug.rustyfish');
@@ -162,7 +162,7 @@ void main() {
       expect(find.text('In it: 2 profiles'), findsOneWidget);
       expect(find.text('In it: Discord bot token'), findsOneWidget);
       expect(find.text('In it: ChatGPT (OpenAI) API key'), findsOneWidget);
-      // Das Kennwort steht danach nirgends mehr im Fenster.
+      // After that the password is nowhere in the window any more.
       expect(find.byKey(const ValueKey('export-password')), findsNothing);
       await tester.tap(find.text('Close'));
       await tester.pumpAndSettle();
@@ -188,7 +188,7 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.text('The password needs at least 12 characters.'), findsOneWidget);
 
-      // Sechs Umlaute sind zwölf Bytes und doch nur sechs Zeichen.
+      // Six umlauts are twelve bytes and still only six characters.
       await typePasswords(tester, 'äöüäöü', 'äöüäöü');
       await tester.tap(find.byKey(const ValueKey('export-choose')));
       await tester.pumpAndSettle();
@@ -210,7 +210,7 @@ void main() {
 
       expect(files.suggested, hasLength(1));
       expect(fake.envelopesWritten, isEmpty);
-      // Das Fenster steht noch da, mit dem Getippten.
+      // The window is still there, with what was typed.
       expect(typed(tester, 'export-password'), password);
     });
 
@@ -232,7 +232,7 @@ void main() {
       expect(typed(tester, 'export-password'), password);
       expect(typed(tester, 'export-password-again'), password);
 
-      // Ein anderer Name, und es geht.
+      // Another name, and it works.
       fake.envelopeWriteError = null;
       files.save = '/home/nemo/umzug-2.rustyfish';
       await tester.tap(find.byKey(const ValueKey('export-choose')));
@@ -251,7 +251,7 @@ void main() {
       await open(tester, fake, FakeFiles(save: '/home/nemo/umzug.rustyfish'));
       await tester.tap(find.byKey(const ValueKey('open-export')));
       await tester.pumpAndSettle();
-      // Schon vor dem Schreiben: der Zugang zu Matrix reist nie mit.
+      // Already before writing: the Matrix account never travels along.
       expect(find.textContaining('Not in the file: the Matrix account'), findsOneWidget);
       await typePasswords(tester, password, password);
       await tester.tap(find.byKey(const ValueKey('export-choose')));
@@ -292,7 +292,7 @@ void main() {
       expect(find.byKey(const ValueKey('profile-moved')), findsNothing);
       await tester.tap(find.byKey(const ValueKey('open-import')));
       await tester.pumpAndSettle();
-      // Ohne Datei und Kennwort geschieht nichts.
+      // Without a file and a password nothing happens.
       expect(tester.widget<FilledButton>(find.byKey(const ValueKey('import-read'))).onPressed, isNull);
       expect(find.text('No file chosen yet.'), findsOneWidget);
 
@@ -311,11 +311,11 @@ void main() {
       expect(find.text('Profiles taken: moved'), findsOneWidget);
       expect(find.text('Stored: Discord bot token'), findsOneWidget);
       expect(find.text('Here already, the same: ChatGPT (OpenAI) API key'), findsOneWidget);
-      // Was hier schon lag, blieb, mit dem Grund des Programms.
+      // What was here already stayed, with the program's reason.
       expect(find.text('Left as it was'), findsOneWidget);
       expect(find.textContaining('Profile tea: a profile of this name already exists here'), findsOneWidget);
       expect(find.textContaining('Claude (Anthropic) API key: another one is stored here'), findsOneWidget);
-      // Was nie mitreist, und der eine Ort des Bots.
+      // What never travels along, and the one place of the bot.
       expect(find.textContaining('The Matrix account of the fish is never in the file'), findsOneWidget);
       expect(find.textContaining('One bot runs in one place only'), findsOneWidget);
 
@@ -342,7 +342,7 @@ void main() {
         find.text('wrong password, or the envelope was changed; nothing was changed'),
         findsOneWidget,
       );
-      // Das Fenster bleibt, die Datei ist noch gewählt.
+      // The window stays, the file is still chosen.
       expect(find.text('/home/nemo/umzug.rustyfish'), findsOneWidget);
       expect(find.byKey(const ValueKey('import-read')), findsOneWidget);
 
@@ -382,8 +382,8 @@ void main() {
       await tester.tap(find.text('Close'));
       await tester.pumpAndSettle();
 
-      // Wie nach dem Zurückholen aus dem Papierkorb: der laufende Fisch
-      // bekommt gesagt, dass es das Profil gibt.
+      // As after putting one back from the trash: the running fish is told that
+      // the profile exists.
       expect(fake.lastRun!.said, ['start moved']);
     });
   });

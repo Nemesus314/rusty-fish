@@ -1,5 +1,5 @@
-// Die Übersicht: eine Karte je Profil. Sie zeigt, in welchen Chat ein Profil
-// geht und für wen es gedacht ist, und lässt es starten und anhalten.
+// The overview: one card per profile. It shows which chat a profile goes into
+// and who it is meant for, and lets it be started and stopped.
 
 import 'dart:async';
 import 'dart:ui' show AppExitResponse;
@@ -21,15 +21,16 @@ import 'start.dart';
 import 'theme_choice.dart';
 import 'trash.dart';
 
-/// Was der Hinweis über den wachen Rechner sagt.
+/// What the hint about the awake computer says.
 ///
-/// Unter Windows bittet der Fisch das System, nicht von selbst einzuschlafen;
-/// auf anderen Systemen tut er das nicht (`rusty-fish/src/awake.rs`). Bis zum
-/// 25.11.2026 sagte der Hinweis überall, der Fisch halte Windows wach.
-/// Nemesus an dem Tag, als die Maske zum ersten Mal unter Linux lief: „Text
-/// ehrlich machen". Gemessen im Linux Mint 22.3 seiner virtuellen Maschine:
-/// der Fisch meldet dort kein Wachhalten, und Mint schläft am Netz in der
-/// Voreinstellung nicht von selbst ein (Einstellung 0, „nie").
+/// Under Windows the fish asks the system not to go to sleep by itself; on
+/// other systems it does not (`rusty-fish/src/awake.rs`). Until 25 November
+/// 2026 the hint said everywhere that the fish keeps Windows awake. Nemesus on
+/// that day (translated from German), when the window ran under Linux for the
+/// first time: "Make the text honest". Measured in the Linux Mint 22.3 of his
+/// virtual machine: the fish reports no keeping awake there, and Mint on mains
+/// power does not go to sleep by itself in the default setting (setting 0,
+/// "never").
 String awakeHint({required bool keepsAwake}) {
   final sleep = keepsAwake
       ? 'While the fish is on, it keeps Windows from going to sleep by itself.'
@@ -54,24 +55,25 @@ class OverviewPage extends StatefulWidget {
     this.files = const SystemFileChooser(),
   });
 
-  /// Fragt nach dem Ort einer Datei, für „Export…" und „Import…". Ohne
-  /// Angabe mit dem Dialog des Systems.
+  /// Asks for the place of a file, for "Export…" and "Import…". If not given,
+  /// with the dialog of the system.
   final FileChooser files;
 
-  /// Die Wahl zwischen hell und dunkel. Ohne Angabe gibt es keinen Umschalter.
+  /// The choice between light and dark. If not given, there is no switch.
   final ThemeChoice? theme;
 
-  /// Ob der Fisch auf diesem System den Rechner wach hält; siehe [awakeHint].
+  /// Whether the fish keeps the computer awake on this system; see [awakeHint].
   final bool keepsAwake;
 
   final FishCli cli;
   final Duration? refreshEvery;
   final String Function() today;
 
-  /// Die Uhr für die Zeitstempel im Protokoll. Ohne Angabe die des Rechners.
+  /// The clock for the timestamps in the log. If not given, that of the
+  /// computer.
   final DateTime Function()? now;
 
-  /// Öffnet die Protokolldatei eines Profils. Ohne Angabe gibt es keine.
+  /// Opens the log file of a profile. If not given, there is none.
   final OpenLog Function(String profilesDir, String profile)? openLog;
   final StartRequest? startWith;
 
@@ -94,12 +96,12 @@ class _OverviewPageState extends State<OverviewPage> {
     unawaited(_state.refresh().then((_) => _openStartRequest()));
     final every = widget.refreshEvery;
     if (every != null) {
-      // Der Verbrauch und der Zustand „läuft" ändern sich, ohne dass hier
-      // jemand klickt. Deshalb fragt die Übersicht im Takt nach.
+      // The usage and the state "running" change without anyone clicking here.
+      // That is why the overview asks at an interval.
       _timer = Timer.periodic(every, (_) => unawaited(_state.refresh()));
     }
-    // Schließt man das Fenster, wird der Fisch beendet. Windows beendet
-    // Kindprozesse nicht von selbst; ohne das liefe er unsichtbar weiter.
+    // If the window is closed, the fish is ended. Windows does not end child
+    // processes by itself; without this it would keep running invisibly.
     _lifecycle = AppLifecycleListener(
       onExitRequested: () async {
         await _state.stopAndWait();
@@ -116,8 +118,8 @@ class _OverviewPageState extends State<OverviewPage> {
     super.dispose();
   }
 
-  /// Einmal, nach dem ersten Laden: die Ansicht öffnen, mit der das Fenster
-  /// aufgehen sollte.
+  /// Once, after the first loading: open the view the window was meant to open
+  /// with.
   Future<void> _openStartRequest() async {
     final request = widget.startWith;
     if (request == null || !mounted) {
@@ -133,7 +135,7 @@ class _OverviewPageState extends State<OverviewPage> {
     }
   }
 
-  /// Legt die Räume eines Profils als Text in die Zwischenablage.
+  /// Puts the rooms of a profile into the clipboard as text.
   Future<void> _shareRooms(ProfileEntry entry) async {
     final doc = entry.doc;
     if (doc == null) {
@@ -146,8 +148,8 @@ class _OverviewPageState extends State<OverviewPage> {
     );
   }
 
-  /// Legt Stand und Protokoll eines Profils als Text in die Zwischenablage,
-  /// für eine KI, die bei der Fehlersuche hilft.
+  /// Puts status and log of a profile into the clipboard as text, for an AI
+  /// that helps with finding the fault.
   Future<void> _copyForAi(
     ProfileEntry entry,
     String status, {
@@ -172,11 +174,11 @@ class _OverviewPageState extends State<OverviewPage> {
     );
   }
 
-  /// Legt das Protokoll eines Profils in die Zwischenablage, Zeile für
-  /// Zeile so, wie es an der Karte steht.
+  /// Puts the log of a profile into the clipboard, line by line the way it is
+  /// shown on the card.
   ///
-  /// Nemesus am 23.11.2026: „Wenn man die Logs aufklappt, sollte es da
-  /// ebenfalls einen Button geben, um die Logs zu kopieren."
+  /// Nemesus on 23 November 2026 (translated from German): "When you unfold the
+  /// logs, there should also be a button there to copy the logs."
   Future<void> _copyLog(String name) async {
     final lines = _state.logOf(name);
     await Clipboard.setData(ClipboardData(text: lines.join('\n')));
@@ -215,9 +217,9 @@ class _OverviewPageState extends State<OverviewPage> {
     if (saved == true) {
       final before = _names.toSet();
       await _state.refresh();
-      // Ist der Fisch an, nimmt er das gespeicherte Profil gleich neu auf:
-      // ein geändertes wird neu geladen, ein neues kommt dazu. Die anderen
-      // laufen dabei ungestört weiter.
+      // If the fish is on, it takes up the saved profile anew right away: a
+      // changed one is reloaded, a new one is added. The others keep running
+      // undisturbed meanwhile.
       if (isNew) {
         _names.toSet().difference(before).forEach(_state.saved);
       } else {
@@ -238,7 +240,7 @@ class _OverviewPageState extends State<OverviewPage> {
   Future<void> _duplicate(String name) async {
     try {
       final doc = await widget.cli.showProfile(name);
-      // Der erste freie Name, damit die Kopie kein vorhandenes Profil ersetzt.
+      // The first free name, so that the copy replaces no existing profile.
       final taken = _names;
       var copy = '$name-copy';
       for (var n = 2; taken.contains(copy); n++) {
@@ -282,8 +284,8 @@ class _OverviewPageState extends State<OverviewPage> {
     await _state.refresh();
   }
 
-  /// Öffnet den Papierkorb. Was dort zurückgeholt wird, erscheint danach
-  /// wieder als Karte; ist der Fisch an, nimmt er es gleich auf.
+  /// Opens the trash. What is put back there appears as a card again
+  /// afterwards; if the fish is on, it takes it up right away.
   Future<void> _openTrash() async {
     final restored = await showDialog<List<String>>(
       context: context,
@@ -295,8 +297,8 @@ class _OverviewPageState extends State<OverviewPage> {
     }
   }
 
-  /// „Export…": alle Profile samt Bot-Token und KI-Schlüsseln in eine Datei
-  /// mit Kennwort. Ändert hier nichts.
+  /// "Export…": all profiles together with bot token and AI keys into one file
+  /// with a password. Changes nothing here.
   Future<void> _export() async {
     await showDialog<bool>(
       context: context,
@@ -310,9 +312,9 @@ class _OverviewPageState extends State<OverviewPage> {
     );
   }
 
-  /// „Import…": eine solche Datei einlesen. Was dazukommt, erscheint danach
-  /// als Karte; ist der Fisch an, nimmt er es gleich auf, wie nach dem
-  /// Zurückholen aus dem Papierkorb.
+  /// "Import…": read in such a file. What is added appears as a card
+  /// afterwards; if the fish is on, it takes it up right away, as after putting
+  /// back from the trash.
   Future<void> _import() async {
     final read = await showDialog<EnvelopeRead>(
       context: context,
@@ -329,8 +331,8 @@ class _OverviewPageState extends State<OverviewPage> {
     }
   }
 
-  /// Legt die Beschreibung des Programms in die Zwischenablage. Wer sie einer
-  /// KI seines Vertrauens gibt, kann sich die Einrichtung erklären lassen.
+  /// Puts the description of the program into the clipboard. Whoever gives it
+  /// to an AI they trust can have the setup explained to them.
   Future<void> _copyGuide() async {
     try {
       final text = await widget.cli.guide();
@@ -357,22 +359,22 @@ class _OverviewPageState extends State<OverviewPage> {
     await _state.refresh();
   }
 
-  /// Die Dienste, die ohne Schlüssel nicht antworten. Ein eigenes Modell
-  /// zählt nicht mit, sonst stünde dort dauerhaft „einer fehlt".
+  /// The services that do not answer without a key. A model of one's own does
+  /// not count, otherwise it would permanently say "one is missing" there.
   List<Provider> get _needingKey => [
     for (final provider in _state.providers)
       if (provider.needsKey) provider,
   ];
 
-  /// Steht ein gültiges Profil an der Matrix-Tür? Nur dann fehlt etwas,
-  /// solange der Fisch dort nicht angemeldet ist.
+  /// Is there a valid profile at the Matrix door? Only then is something
+  /// missing as long as the fish is not logged in there.
   bool _usesMatrix(ProfileList? list) => [
     for (final entry in list?.profiles ?? const <ProfileEntry>[])
       if (entry.doc?.doors.contains(matrixDoor) ?? false) entry,
   ].isNotEmpty;
 
-  /// „AI keys: 1 of 4 stored". Seit jeder Dienst seinen eigenen Schlüssel
-  /// hat, passt nicht mehr jeder einzeln in die Titelleiste.
+  /// "AI keys: 1 of 4 stored". Since every service has its own key, not every
+  /// one fits into the title bar individually any more.
   String _aiKeysText(KeyStatus? keys) {
     if (keys == null) {
       return 'AI keys: checking';
@@ -382,8 +384,8 @@ class _OverviewPageState extends State<OverviewPage> {
     return 'AI keys: $stored of ${needing.length} stored';
   }
 
-  /// In Ordnung ist es, wenn jedes gültige Profil den Schlüssel hat, den sein
-  /// Dienst braucht. Dass andere Dienste keinen haben, ist kein Mangel.
+  /// It is in order when every valid profile has the key its service needs.
+  /// That other services have none is no defect.
   bool? _aiKeysGood(KeyStatus? keys, ProfileList? list) {
     if (keys == null || list == null) {
       return null;
@@ -393,7 +395,7 @@ class _OverviewPageState extends State<OverviewPage> {
         if (entry.doc != null) _state.providerOf(entry.doc!.provider),
     ];
     if (used.isEmpty) {
-      // Noch kein Profil: dann zählt, ob überhaupt ein Schlüssel liegt.
+      // No profile yet: then what counts is whether any key is stored at all.
       return _needingKey.any((provider) => keys.has(provider.id));
     }
     return used.every((provider) => !provider.needsKey || keys.has(provider.id));
@@ -413,7 +415,7 @@ class _OverviewPageState extends State<OverviewPage> {
           appBar: AppBar(
             title: const Text('Rusty Fish'),
             actions: [
-              // Wofür das Programm gebaut ist und wer es gebaut hat.
+              // What the program is built for and who built it.
               Padding(
                 padding: const EdgeInsets.only(right: 4),
                 child: TextButton.icon(
@@ -455,21 +457,22 @@ class _OverviewPageState extends State<OverviewPage> {
                   onPressed: () => _secrets(SecretsPart.discord),
                 ),
               ),
-              // Das Matrix-Konto des Fischs. Seit jede Anzeige ihr eigenes
-              // Fenster öffnet (23.11.2026), steht diese immer da: sie ist der
-              // Weg zum Anmelden. Solange niemand Matrix benutzt, ist sie
-              // kurz und fehlt nichts; rot wird sie erst, wenn ein Profil an
-              // der Matrix-Tür steht und der Fisch dort nicht angemeldet ist.
-              // Gemessen am 22.11.2026: mit der langen Fassung für alle
-              // reichte die Breite der Titelleiste im Test nicht.
+              // The Matrix account of the fish. Since every indicator opens its
+              // own window (23 November 2026), this one is always there: it is
+              // the way to logging in. As long as nobody uses Matrix, it is
+              // short and nothing is missing; it turns red only when a profile
+              // is at the Matrix door and the fish is not logged in there.
+              // Measured on 22 November 2026: with the long version for
+              // everyone, the width of the title bar was not enough in the
+              // test.
               Padding(
                 padding: const EdgeInsets.only(right: 8),
                 child: _SecretIndicator(
                   key: const ValueKey('chip-matrix'),
-                  // Der Haken dafür, dass das Konto das Gerät des Fischs
-                  // gegengezeichnet hat (Nemesus, 23.11.2026): „verified"
-                  // statt „logged in". Nimmt der Server den Zugang nicht mehr
-                  // an, steht auch das hier, statt eines falschen Hakens.
+                  // The tick for the account having countersigned the device of
+                  // the fish (Nemesus, 23 November 2026): "verified" instead of
+                  // "logged in". If the server no longer accepts the access,
+                  // that is stated here too, instead of a false tick.
                   text: switch (keys) {
                     null => 'Matrix',
                     final keys when keys.matrix => switch (_state.matrixDevice) {
@@ -490,7 +493,7 @@ class _OverviewPageState extends State<OverviewPage> {
                   onPressed: () => _secrets(SecretsPart.matrix),
                 ),
               ),
-              // Hell oder dunkel. Das Zeichen zeigt, wohin der Klick führt.
+              // Light or dark. The sign shows where the click leads.
               if (widget.theme case final choice?)
                 Builder(
                   builder: (context) {
@@ -517,10 +520,10 @@ class _OverviewPageState extends State<OverviewPage> {
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          // Wer von unterwegs über die Discord-App schreibt,
-                          // braucht zu Hause einen wachen Rechner. Dass ein
-                          // schlafender PC den Fisch anhält, sieht man dem
-                          // Fenster sonst nicht an.
+                          // Whoever writes on the move through the Discord app
+                          // needs an awake computer at home. That a sleeping PC
+                          // stops the fish cannot otherwise be seen from the
+                          // window.
                           Tooltip(
                             message: awakeHint(keepsAwake: widget.keepsAwake),
                             child: const Text(
@@ -543,16 +546,16 @@ class _OverviewPageState extends State<OverviewPage> {
                       label: const Text('New profile'),
                     ),
                     const SizedBox(width: 4),
-                    // Der Papierkorb: gelöschte Profile zurückholen oder
-                    // endgültig löschen.
+                    // The trash: put deleted profiles back or erase them for
+                    // good.
                     TextButton.icon(
                       key: const ValueKey('open-trash'),
                       onPressed: _openTrash,
                       icon: const Icon(Icons.delete_outline, size: 18),
                       label: const Text('Trash'),
                     ),
-                    // Alles in eine Datei mit Kennwort, und aus einer solchen
-                    // wieder herein: für den Umzug und als Sicherung.
+                    // Everything into one file with a password, and back in
+                    // from such a file: for the move and as a backup.
                     TextButton.icon(
                       key: const ValueKey('open-export'),
                       onPressed: _export,
@@ -568,23 +571,23 @@ class _OverviewPageState extends State<OverviewPage> {
                   ],
                 ),
                 const SizedBox(height: 12),
-                // Was den ganzen Fisch betrifft, steht hier und nicht an
-                // einer Karte: warum er nicht anging oder von selbst ausging.
+                // What concerns the whole fish is here and not on a card: why
+                // it did not come on or went off by itself.
                 if (_state.fishError case final why?)
                   Padding(
                     padding: const EdgeInsets.only(bottom: 12),
                     child: _ErrorBox(text: why),
                   ),
                 if (loadError != null) _ErrorBox(text: loadError),
-                // Ein älteres Programm kennt die Auswahl des Dienstes noch
-                // nicht. Die Maske bleibt benutzbar und sagt, was das Programm
-                // dazu gemeldet hat.
+                // An older program does not know the selection of the service
+                // yet. The window stays usable and says what the program
+                // reported about it.
                 if (providersError != null)
                   _ErrorBox(
                     key: const ValueKey('providers-error'),
-                    // Die Meldung des Programms im Wortlaut, nur ohne seine
-                    // Leerzeilen: im echten Fenster angesehen, nahm sie sonst
-                    // ein Viertel der Übersicht ein.
+                    // The message of the program word for word, only without
+                    // its blank lines: looked at in the real window, it
+                    // otherwise took up a quarter of the overview.
                     text:
                         'This rusty-fish cannot list its AI services, so only '
                         '${fallbackProviders.first.label} can be chosen. It said:\n'
@@ -626,7 +629,7 @@ class _OverviewPageState extends State<OverviewPage> {
   }
 }
 
-/// „Discord: stored". Zeigt nur, ob ein Geheimnis liegt, nie den Wert.
+/// "Discord: stored". Shows only whether a secret is stored, never the value.
 class _SecretIndicator extends StatelessWidget {
   const _SecretIndicator({
     super.key,
@@ -638,12 +641,12 @@ class _SecretIndicator extends StatelessWidget {
 
   final String text;
 
-  /// Mehr als „da": von anderer Seite bestätigt. Dann steht statt des Kreises
-  /// mit Haken das Siegel mit Haken.
+  /// More than "there": confirmed from another side. Then the seal with a tick
+  /// is shown instead of the circle with a tick.
   final bool verified;
 
-  /// Ob alles da ist, was gebraucht wird. Ohne Angabe wird noch nachgesehen,
-  /// oder es wird nichts gebraucht: dann fehlt auch nichts.
+  /// Whether everything that is needed is there. If not given, the check is
+  /// still running, or nothing is needed: then nothing is missing either.
   final bool? good;
   final VoidCallback onPressed;
 
@@ -676,9 +679,9 @@ class _ErrorBox extends StatelessWidget {
 
   final String text;
 
-  /// Für Gründe, die das Programm mit Zeilen und Zeigern setzt (etwa beim
-  /// Lesen einer Profildatei). In einer Schrift mit festen Breiten zeigt der
-  /// Zeiger auf die richtige Stelle.
+  /// For reasons that the program sets with lines and pointers (for example
+  /// when reading a profile file). In a font with fixed widths the pointer
+  /// points to the right place.
   final bool mono;
 
   @override
@@ -719,24 +722,24 @@ class _ProfileCard extends StatelessWidget {
     required this.onDelete,
   });
 
-  /// Legt den Stand und das Protokoll dieses Profils als Text in die
-  /// Zwischenablage, für eine KI, die bei der Fehlersuche hilft: mit dem
-  /// Stand, wie die Karte ihn nennt, und mit oder ohne die Menschen.
+  /// Puts the status and the log of this profile into the clipboard as text,
+  /// for an AI that helps with finding the fault: with the status as the card
+  /// calls it, and with or without the people.
   final void Function(String status, {required bool withPeople}) onCopyForAi;
 
-  /// Legt das Protokoll dieser Karte in die Zwischenablage, so wie es dasteht.
+  /// Puts the log of this card into the clipboard, the way it stands there.
   final VoidCallback onCopyLog;
 
-  /// Legt die Räume dieses Profils als Text in die Zwischenablage, für
-  /// jemanden, der seinen eigenen Fisch mitbringt.
+  /// Puts the rooms of this profile into the clipboard as text, for someone who
+  /// brings their own fish.
   final VoidCallback onShare;
 
   final ProfileEntry entry;
   final DeskState state;
   final String today;
 
-  /// Öffnet die Geheimnisse. Der Hinweis auf einen fehlenden Schlüssel führt
-  /// dorthin, wo man ihn ablegt.
+  /// Opens the secrets. The hint about a missing key leads to where one stores
+  /// it.
   final VoidCallback onSecrets;
   final VoidCallback onEdit;
   final VoidCallback onDuplicate;
@@ -748,18 +751,18 @@ class _ProfileCard extends StatelessWidget {
     final doc = entry.doc;
     final runningHere = state.running.contains(entry.name);
     final starting = state.starting(entry.name);
-    // Ein Fisch, den dieses Fenster nicht gestartet hat, etwa aus einem
-    // Terminal. Er hält die Sperre des Bots: solange er läuft, kann dieses
-    // Fenster keinen eigenen starten.
+    // A fish that this window did not start, for example from a terminal. It
+    // holds the lock of the bot: as long as it runs, this window cannot start
+    // one of its own.
     final runningElsewhere = entry.running && !runningHere && !state.on;
     final running = runningHere || runningElsewhere;
     final log = state.logOf(entry.name);
     final runError = state.runErrorOf(entry.name);
     final provider = doc == null ? null : state.providerOf(doc.provider);
     final keys = state.keys;
-    // Fehlt der Schlüssel des Dienstes, würde der Start sicher scheitern. Das
-    // soll man sehen, bevor man drückt. Solange noch nachgesehen wird, gilt
-    // er nicht als fehlend.
+    // If the key of the service is missing, the start would be sure to fail.
+    // One should see that before pressing. As long as the check is still
+    // running, it does not count as missing.
     final keyMissing =
         provider != null && keys != null && provider.needsKey && !keys.has(provider.id);
 
@@ -800,14 +803,13 @@ class _ProfileCard extends StatelessWidget {
             ] else ...[
               for (final room in doc.rooms) ...[
                 Text(
-                  // Für wen ein Tisch gebaut ist, und in welcher Sprache dort
-                  // gelesen wird: die Muttersprache seines Besitzers, sonst
-                  // die des Platzes.
+                  // Who a table is built for, and which language is read there:
+                  // the mother tongue of its owner, otherwise that of the seat.
                   room.seats.map(doc.tableText).join(' ⇄ '),
                   style: theme.textTheme.titleMedium,
                 ),
-                // Über welche Türen der Raum läuft. Daran hängt, ob das
-                // Gespräch unterwegs verschlüsselt ist.
+                // Which doors the room runs over. On that depends whether the
+                // conversation is encrypted on the way.
                 _HintLine(
                   key: ValueKey('hint-door-${entry.name}-${doc.rooms.indexOf(room)}'),
                   text: connectionText(room),
@@ -815,11 +817,12 @@ class _ProfileCard extends StatelessWidget {
                 ),
               ],
               const SizedBox(height: 4),
-              // Welcher Dienst mit welchem Modell übersetzt. Das ist seit dem
-              // 20.11.2026 je Profil wählbar und gehört deshalb auf die Karte.
+              // Which service translates with which model. Since 20 November
+              // 2026 that can be chosen per profile and therefore belongs on
+              // the card.
               Text('${provider!.label} · ${doc.model}'),
-              // Wohin die Sätze gehen: auf diesen Rechner, ins eigene Netz
-              // oder zu einem fremden Dienst.
+              // Where the sentences go: to this computer, into one's own
+              // network or to an outside service.
               if (entry.ai case final ai?)
                 if (aiPlaceText(ai) case final where?)
                   _HintLine(
@@ -828,10 +831,10 @@ class _ProfileCard extends StatelessWidget {
                     hint: aiPlaceHint,
                   ),
               const SizedBox(height: 4),
-              // Für wen dieser Fisch übersetzt. Seit dem 20.11.2026 schreibt
-              // ein Fisch nur noch an die Tische, die er bedient: den seines
-              // Gastgebers und die der Eingeladenen. An den anderen liest er
-              // nur mit; das soll man sehen, ohne das Profil zu öffnen.
+              // For whom this fish translates. Since 20 November 2026 a fish
+              // writes only at the tables it serves: that of its host and those
+              // of the invited. At the others it only reads along; one should
+              // see that without opening the profile.
               Wrap(
                 spacing: 24,
                 runSpacing: 4,
@@ -857,8 +860,8 @@ class _ProfileCard extends StatelessWidget {
                         : 'AI answers to ${doc.aiNames.join(', ')}',
                   ),
                   Text(_usage(entry.usage, today)),
-                  // Nemesus am 20.11.2026: in der Übersicht war nicht zu
-                  // sehen, welche Sprache unübersetzt bleibt.
+                  // Nemesus on 20 November 2026: in the overview it could not
+                  // be seen which language stays untranslated.
                   Text(_neutral(doc.rooms)),
                 ],
               ),
@@ -896,9 +899,9 @@ class _ProfileCard extends StatelessWidget {
               spacing: 8,
               runSpacing: 8,
               children: [
-                // Kein Start und kein Stop je Profil: der Fisch hat einen
-                // Schalter für alle, oben im Fenster. Ein Profil, das
-                // gespeichert wird, während er an ist, nimmt er neu auf.
+                // No start and no stop per profile: the fish has one switch for
+                // all, at the top of the window. A profile that is saved while
+                // the fish is on, it takes up anew.
                 if (doc != null) ...[
                   OutlinedButton(onPressed: onEdit, child: const Text('Edit')),
                   OutlinedButton(
@@ -916,11 +919,11 @@ class _ProfileCard extends StatelessWidget {
                     ),
                   ),
                 ],
-                // Zwei Knöpfe, damit der Gastgeber wählt, was er einer KI
-                // gibt (Nemesus am 23.11.2026). Der erste lässt die Menschen
-                // weg; der zweite gibt das ganze Profil mit. Ein Profil, das
-                // das Programm ablehnt, hat nur seinen Grund und sein
-                // Protokoll: dort gibt es den zweiten nicht.
+                // Two buttons, so that the host chooses what they give an AI
+                // (Nemesus on 23 November 2026). The first leaves out the
+                // people; the second includes the whole profile. A profile that
+                // the program refuses has only its reason and its log: there
+                // the second does not exist.
                 OutlinedButton(
                   key: ValueKey('copy-ai-${entry.name}'),
                   onPressed: () => onCopyForAi(status, withPeople: false),
@@ -933,9 +936,8 @@ class _ProfileCard extends StatelessWidget {
                     child: const Text('Copy for an AI, with people'),
                   ),
                 Tooltip(
-                  // Einem laufenden Fisch die Dateien wegzunehmen hieße, dass
-                  // er seinen Zustand an einen Ort schreibt, den es nicht
-                  // mehr gibt.
+                  // Taking the files away from a running fish would mean that
+                  // it writes its state to a place that no longer exists.
                   message: state.on || running
                       ? 'Switch the fish off to delete a profile.'
                       : 'Move this profile to the trash folder',
@@ -946,8 +948,8 @@ class _ProfileCard extends StatelessWidget {
                 ),
               ],
             ),
-            // Jede Karte zeigt, was ihr Profil betrifft, und was den ganzen
-            // Fisch betrifft, solange ihr Profil läuft.
+            // Every card shows what concerns its profile, and what concerns the
+            // whole fish, as long as its profile is running.
             if (runningHere || starting || log.isNotEmpty)
               _LogPanel(
                 profile: entry.name,
@@ -967,7 +969,8 @@ class _ProfileCard extends StatelessWidget {
     _ => '$count people listed',
   };
 
-  /// Welche Sprachen unübersetzt durchgehen, über alle Räume des Profils.
+  /// Which languages pass through untranslated, across all rooms of the
+  /// profile.
   static String _neutral(List<Room> rooms) {
     final langs = <String>[];
     for (final room in rooms) {
@@ -983,7 +986,7 @@ class _ProfileCard extends StatelessWidget {
   }
 
   static String _usage(Usage? usage, String today) {
-    // Ein gespeicherter Verbrauch von einem früheren Tag zählt heute nicht.
+    // A saved usage from an earlier day does not count today.
     if (usage == null || usage.day != today || usage.translationTokens == 0) {
       return 'not used today';
     }
@@ -992,13 +995,12 @@ class _ProfileCard extends StatelessWidget {
   }
 }
 
-/// Eine Zeile der Karte mit einem ⓘ am Ende. Was die Zeile nicht sagen
-/// kann, erscheint erst nach einem Klick darauf, unter der Zeile, und
-/// verschwindet mit dem nächsten.
+/// A line of the card with an ⓘ at the end. What the line cannot say appears
+/// only after a click on it, under the line, and disappears with the next.
 ///
-/// Bis zum 23.11.2026 ging der Text auf, sobald die Maus über der Zeile
-/// stand. Nemesus an dem Tag, beim Überfliegen der Karten: „Das finde ich
-/// sehr störend."
+/// Until 23 November 2026 the text opened as soon as the mouse was over the
+/// line. Nemesus on that day (translated from German), while skimming the
+/// cards: "I find that very disturbing."
 class _HintLine extends StatefulWidget {
   const _HintLine({super.key, required this.text, required this.hint});
 
@@ -1078,12 +1080,12 @@ class _StatusLabel extends StatelessWidget {
   }
 }
 
-/// Der eine Schalter des Fischs: an oder aus, für alle Profile zugleich.
+/// The one switch of the fish: on or off, for all profiles at once.
 ///
-/// Entschieden von Nemesus am 21.11.2026. Ein Bot hat in Discord einen
-/// einzigen Zustand für alle Server. Mit einem Schalter je Profil sah er auch
-/// dort grün aus, wo gerade nichts übersetzt wurde. Mit einem Schalter für
-/// alle sagt der grüne Punkt wieder, was er zeigt.
+/// Decided by Nemesus on 21 November 2026. A bot has a single state in Discord
+/// for all servers. With one switch per profile it looked green also where
+/// nothing was being translated. With one switch for all, the green dot again
+/// says what it shows.
 class _FishSwitch extends StatelessWidget {
   const _FishSwitch({required this.state});
 
@@ -1093,8 +1095,8 @@ class _FishSwitch extends StatelessWidget {
   Widget build(BuildContext context) {
     final profiles = state.list?.profiles ?? const <ProfileEntry>[];
     final startable = profiles.where((entry) => entry.ok).length;
-    // Ein Fisch, den dieses Fenster nicht gestartet hat, etwa aus einem
-    // Terminal. Er hält die Sperre des Bots.
+    // A fish that this window did not start, for example from a terminal. It
+    // holds the lock of the bot.
     final elsewhere = !state.on && profiles.any((entry) => entry.running);
 
     if (state.on) {
@@ -1125,8 +1127,8 @@ class _FishSwitch extends StatelessWidget {
   }
 }
 
-/// Die letzten Meldungen des Fischs. Er schreibt nur Kennungen und Gründe,
-/// nie den Text einer Nachricht.
+/// The last messages of the fish. It writes only IDs and reasons, never the
+/// text of a message.
 class _LogPanel extends StatelessWidget {
   const _LogPanel({
     required this.profile,
@@ -1135,14 +1137,14 @@ class _LogPanel extends StatelessWidget {
     required this.onCopy,
   });
 
-  /// Das Profil, zu dem das Protokoll gehört.
+  /// The profile the log belongs to.
   final String profile;
   final List<String> lines;
 
-  /// Legt die Zeilen in die Zwischenablage.
+  /// Puts the lines into the clipboard.
   final VoidCallback onCopy;
 
-  /// Die Datei, in der dieselben Zeilen stehen, wenn es eine gibt.
+  /// The file that holds the same lines, if there is one.
   final String? path;
 
   @override
@@ -1169,8 +1171,8 @@ class _LogPanel extends StatelessWidget {
           padding: const EdgeInsets.only(top: 4, bottom: 8),
           child: Row(
             children: [
-              // Die Zeilen, so wie sie dastehen. Wer mehr mitgeben will,
-              // nimmt die Knöpfe „Copy for an AI" an der Karte.
+              // The lines, the way they stand there. Whoever wants to include
+              // more takes the "Copy for an AI" buttons on the card.
               TextButton.icon(
                 key: ValueKey('copy-log-$profile'),
                 onPressed: lines.isEmpty ? null : onCopy,

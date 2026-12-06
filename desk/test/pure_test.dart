@@ -1,4 +1,4 @@
-// Tests der Teile, die ohne Fenster auskommen.
+// Tests of the parts that get by without a window.
 
 import 'dart:convert';
 import 'dart:io';
@@ -99,7 +99,7 @@ void main() {
       final sep = Platform.pathSeparator;
       expect(second.path, '${home.path}${sep}logs${sep}study.log');
       expect(File(second.path).readAsStringSync(), 'one\ntwo\n');
-      // Im Ordner der Profile selbst liegt nichts Neues.
+      // In the folder of the profiles itself there is nothing new.
       expect(Directory(profiles()).listSync(), isEmpty);
     });
 
@@ -117,7 +117,7 @@ void main() {
       expect(File(third.path).readAsStringSync(), 'third run\n');
     });
 
-    // Die Rechte eines Ordners: die neun Schalter für Konto, Gruppe, andere.
+    // The rights of a folder: the nine switches for account, group, others.
     int rights(String path) => FileStat.statSync(path).mode & 0x1FF;
 
     test('its folder is for this account only, like the folders of the fish', () {
@@ -141,7 +141,7 @@ void main() {
     expect(windows, contains('it keeps Windows from going to sleep by itself'));
     expect(elsewhere, isNot(contains('Windows')));
     expect(elsewhere, contains('does not keep the PC awake'));
-    // Was überall gilt, steht in beiden.
+    // What holds everywhere is in both.
     for (final hint in [windows, elsewhere]) {
       expect(hint, contains('as long as this PC stays on and awake'));
       expect(hint, contains('Closing a laptop lid still stops it.'));
@@ -232,10 +232,11 @@ void main() {
       'people',
     ]);
     expect(json['base_url'], isNull);
-    // Ohne Angabe im Profil gilt der Dienst, den es vor der Auswahl gab.
+    // If the profile does not say, the service that existed before the choice
+    // applies.
     expect(json['provider'], 'openai');
     expect((json['rooms'] as List).single['seats'][1]['gender'], isNull);
-    // Hin und zurück bleibt es dasselbe Profil.
+    // There and back it stays the same profile.
     final again = ProfileDoc.fromJson(
       jsonDecode(jsonEncode(json)) as Map<String, dynamic>,
     );
@@ -265,8 +266,8 @@ void main() {
       expect(list[1].needsKey, isFalse);
       expect(list[1].needsAddress, isTrue);
 
-      // Fehlt eine Angabe, bleibt der Eintrag lesbar: die Kennung dient als
-      // Name, und im Zweifel wird nach einem Schlüssel gefragt.
+      // If something is not given, the entry stays readable: the ID serves as
+      // the name, and in case of doubt a key is asked for.
       expect(list[2].label, 'bare');
       expect(list[2].needsKey, isTrue);
     });
@@ -280,7 +281,7 @@ void main() {
         'rooms': <Object>[],
       };
       expect(ProfileDoc.fromJson(profile('xai')).provider, 'xai');
-      // Ein älteres Programm nennt den Dienst nicht.
+      // An older program does not name the service.
       expect(ProfileDoc.fromJson(profile(null)).provider, 'openai');
       expect(ProfileDoc.fromJson(profile(' ')).provider, 'openai');
       expect(ProfileDoc.blank().provider, 'openai');
@@ -312,18 +313,18 @@ void main() {
       expect(status.has('openai'), isTrue);
       expect(status.has('xai'), isFalse);
       expect(status.has('anthropic'), isTrue);
-      // Was das Programm nicht nennt, gilt als nicht abgelegt.
+      // What the program does not name counts as not stored.
       expect(status.has('never-heard-of'), isFalse);
-      // Ein älteres Programm nennt nur zwei Einträge.
+      // An older program names only two entries.
       final old = KeyStatus.fromJson(const {'openai': true, 'discord': false});
       expect(old.has('openai'), isTrue);
       expect(old.has('xai'), isFalse);
     });
   });
 
-  // Nemesus am 20.11.2026: „pro Discord-Nummer die Muttersprache und die
-  // Neutralsprache festzulegen", und: „Es sollte auch die Funktion ‚Einladen'
-  // geben. Und dann ein Haken, wer eingeladen wird."
+  // Nemesus on 20 November 2026 (translated from German): "to set the mother
+  // tongue and the neutral language per Discord number", and: "There should
+  // also be the function 'Invite'. And then a tick for who is invited."
   group('language at the person, tables and invitations', () {
     Map<String, dynamic> listed(String people, String seats) =>
         jsonDecode('''
@@ -355,8 +356,8 @@ void main() {
       expect(guest.neutral, ['English', 'French']);
       expect(guest.invited, isTrue);
       expect(doc.people[0].neutral, isNull);
-      // Eine leere Liste ist eine andere Angabe als keine: für diese Person
-      // bleibt nichts unübersetzt.
+      // An empty list is a different statement from none: for this person
+      // nothing stays untranslated.
       expect(doc.people[2].neutral, isEmpty);
       expect(doc.rooms.single.seats.map((s) => s.owner), ['100', '200', '300']);
       expect(doc.rooms.single.seats.map((s) => s.served), [true, true, false]);
@@ -373,10 +374,10 @@ void main() {
       expect((people[2] as Map)['neutral'], isEmpty);
       final seats = (json['rooms'] as List).single['seats'] as List;
       expect((seats[1] as Map)['owner'], '200');
-      // Ob ein Tisch bedient wird, entscheidet das Programm. Die Maske schickt
-      // es nicht zurück.
+      // Whether a table is served is decided by the program. The window does not
+      // send it back.
       expect((seats[1] as Map).containsKey('served'), isFalse);
-      // Hin und zurück bleibt es dasselbe Profil.
+      // There and back it stays the same profile.
       final again = ProfileDoc.fromJson(jsonDecode(jsonEncode(json)) as Map<String, dynamic>);
       expect(again.toJson(), json);
     });
@@ -399,8 +400,8 @@ void main() {
         expect(seat.owner, isNull);
         expect(seat.served, isTrue, reason: 'an older program serves every table');
       }
-      // Was nicht gesetzt ist, geht auch nicht hinaus. Ein älteres Programm
-      // lehnt Felder ab, die es nicht kennt.
+      // What is not set does not go out either. An older program refuses fields
+      // it does not know.
       final json = doc.toJson();
       expect((json['people'] as List).single, {'discord': '200', 'gender': 'female'});
       expect(((json['rooms'] as List).single['seats'] as List).first, {
@@ -434,13 +435,13 @@ void main() {
       final seats = doc.rooms.single.seats;
       expect(doc.languageAt(seats[0]), 'German');
       expect(doc.languageAt(seats[1]), 'Russian');
-      // Kein Eintrag zur Muttersprache: dann gilt die Sprache des Platzes.
+      // No entry for the mother tongue: then the language of the seat applies.
       expect(doc.languageAt(seats[2]), 'Korean');
       expect(doc.languageAt(seats[3]), 'Greek');
     });
 
     test('the card line says whom this fish translates for', () {
-      // Ein Profil aus der Zeit vor den Tischen: niemand besitzt einen Platz.
+      // A profile from the time before the tables: nobody owns a seat.
       final old = tables(const [], const [
         Seat(channel: '1', lang: 'German'),
         Seat(channel: '2', lang: 'Russian'),
@@ -492,8 +493,8 @@ void main() {
   });
 
   group('names the host gives, and the door of a table', () {
-    // Der Gastgeber heißt Nemo und hat eine Kennung, Robin hat noch keine,
-    // und ein Dritter steht nur mit seiner Kennung da.
+    // The host is called Nemo and has an ID, Robin has none yet, and a third
+    // person is there with only their ID.
     ProfileDoc named({String host = 'Nemo', String hostTable = 'Nemo'}) => ProfileDoc(
       name: 'tea',
       provider: 'openai',
@@ -526,7 +527,7 @@ void main() {
       expect(robin.id, '7');
       expect(robin.ref, 'Robin', reason: 'tables point at a person by name');
 
-      // So schrieb es das Programm bis zum 21.11.2026.
+      // This is how the program wrote it until 21 November 2026.
       final old = Person.fromJson({'id': '7', 'name': null});
       expect(old.name, isNull);
       expect(old.id, '7');
@@ -546,9 +547,9 @@ void main() {
       final doc = named();
       final seats = doc.rooms.single.seats;
       expect(doc.tableText(seats[0]), 'Nemo · German');
-      // Die Muttersprache des Besitzers gilt, auch ohne Kennung.
+      // The mother tongue of the owner applies, even without an ID.
       expect(doc.tableText(seats[1]), 'Robin · Russian');
-      // Wer keinen Namen hat, erscheint nicht als Zahl.
+      // Whoever has no name does not appear as a number.
       expect(doc.tableText(seats[2]), 'Korean');
     });
 
@@ -557,9 +558,9 @@ void main() {
     });
 
     test('the host is the same person by name and by id', () {
-      // Das Profil nennt den Gastgeber mit der Kennung, sein Tisch mit dem Namen.
+      // The profile names the host by the ID, his table by the name.
       expect(servesText(named(host: '100')), startsWith('Translates for you,'));
-      // Und umgekehrt.
+      // And the other way round.
       expect(servesText(named(hostTable: '100')), startsWith('Translates for you,'));
       final doc = named();
       expect(doc.isHost(doc.people[0]), isTrue);
@@ -583,12 +584,12 @@ void main() {
         connectionText(over(['discord', 'discord'])),
         'Discord ⇄ Discord · not end-to-end encrypted',
       );
-      // Ein Raum ist so offen wie sein offenster Tisch.
+      // A room is as open as its most open table.
       expect(
         connectionText(over(['discord', 'matrix'])),
         'Discord ⇄ Matrix · not end-to-end encrypted on Discord',
       );
-      // Auch dann liest der Fisch mit, und mit ihm der KI-Dienst.
+      // Even then the fish reads along, and with it the AI service.
       expect(
         connectionText(over(['matrix', 'matrix'])),
         'Matrix ⇄ Matrix · end-to-end encrypted up to the fish',
@@ -598,7 +599,7 @@ void main() {
   });
 
   group('rooms shared as text', () {
-    // Nemo ist der Gastgeber und hat Robin eingeladen.
+    // Nemo is the host and has invited Robin.
     ProfileDoc hosted() => const ProfileDoc(
       name: 'tea',
       provider: 'anthropic',
@@ -639,11 +640,11 @@ void main() {
     });
 
     test('whoever pastes can be a named person or the bare ID a table belongs to', () {
-      // Nur Menschen mit Kennung: die Auswahl ist, wie sie war.
+      // Only people with an ID: the choice is as it was.
       expect(hostCandidates(readSharedRooms(shareRoomsText(hosted()))!), ['Nemo', 'Robin']);
 
-      // Gemessen am 25.11.2026: ein Gastgeber, der nur mit seiner Kennung im
-      // Profil steht und dem beide Tische gehören, stand nicht zur Wahl.
+      // Measured on 25 November 2026: a host who is in the profile with only his
+      // ID, and to whom both tables belong, was not offered as a choice.
       const shared = SharedRooms(
         rooms: [
           Room(
@@ -670,17 +671,17 @@ void main() {
         ],
         people: [
           Person(id: '200', name: 'Robin'),
-          // Noch ohne Kennung: an nichts könnte der Fisch diesen Gastgeber erkennen.
+          // Still without an ID: the fish could recognise this host by nothing.
           Person(name: 'Kim'),
         ],
       );
-      // Jede Kennung einmal, die Menschen zuerst; ein Tisch ohne Besitzer zählt nicht.
+      // Every ID once, the people first; a table without an owner does not count.
       expect(hostCandidates(shared), ['Robin', '@host:example.org']);
     });
 
     test('what belongs to each fish alone stays at home', () {
       final text = shareRoomsText(hosted());
-      // Wer eingeladen ist, wer der Gastgeber ist, welche KI, welche Grenzen.
+      // Who is invited, who the host is, which AI, which limits.
       for (final private in [
         'invited',
         'host',
@@ -695,7 +696,7 @@ void main() {
       }
       final shared = readSharedRooms(text)!;
       expect(shared.people.every((p) => !p.invited), isTrue);
-      // Wie viel Kontext die KI sieht, kostet und gehört jedem Fisch selbst.
+      // How much context the AI sees costs money and belongs to each fish itself.
       expect(shared.rooms.single.contextLines, 10);
     });
 
@@ -720,21 +721,21 @@ void main() {
       expect(readSharedRooms('{}'), isNull);
       expect(readSharedRooms('{"rusty_fish_rooms": 1, "rooms": []}'), isNull);
       expect(readSharedRooms('{"rusty_fish_rooms": 2, "rooms": [{"seats": []}]}'), isNull);
-      // Ein Raum mit einem einzigen Tisch ist kein Gespräch.
+      // A room with a single table is not a conversation.
       expect(
         readSharedRooms(
           '{"rusty_fish_rooms": 1, "rooms": [{"seats": [{"channel": "1", "lang": "German"}]}]}',
         ),
         isNull,
       );
-      // Ein Programm hat die Anführungszeichen verschönert.
+      // A program has prettified the quotation marks.
       expect(readSharedRooms(shareRoomsText(hosted()).replaceAll('"', '“')), isNull);
     });
   });
 
   group('the About window', () {
     test('it shows the version the window really has', () {
-      // Die Zahl steht an zwei Stellen. Dieser Test hält sie gleich.
+      // The number is in two places. This test keeps them the same.
       final pubspec = File('pubspec.yaml').readAsStringSync();
       expect(pubspec, contains('\nversion: $deskVersion+'));
     });
@@ -752,7 +753,7 @@ void main() {
     test('a line about the whole fish names no profile', () {
       expect(profileOfLine('rusty-fish: connected to Discord as Rusty Fish'), isNull);
       expect(profileOfLine('rusty-fish: stopping'), isNull);
-      // Eckige Klammern mitten im Text sind kein Profil.
+      // Square brackets in the middle of the text are not a profile.
       expect(profileOfLine('rusty-fish: click received on [x] y'), isNull);
       expect(profileOfLine('something else: [probe] x'), isNull);
     });
@@ -772,9 +773,9 @@ void main() {
         aiPlaceText(const AiReach(service: '192.168.1.20:8000', place: 'own_network')),
         'Sends to your own network · 192.168.1.20:8000',
       );
-      // Ein Ort, den diese Maske nicht kennt: lieber nichts als etwas Geratenes.
+      // A place this window does not know: rather nothing than something guessed.
       expect(aiPlaceText(const AiReach(service: 'x', place: 'on the moon')), isNull);
-      // Die Zeile verspricht nicht mehr, als der Fisch prüfen kann.
+      // The line promises no more than the fish can check.
       expect(aiPlaceHint, contains('open source'));
       expect(aiPlaceHint, contains('cannot check'));
     });
@@ -815,7 +816,7 @@ void main() {
         r'D:\fish\desk.json',
       );
       expect(deskSettingsPath(environment: {'RUSTY_FISH_HOME': '/fish'}, windows: false), '/fish/desk.json');
-      // Unter Linux wie das Programm: erst XDG_CONFIG_HOME, sonst ~/.config.
+      // Under Linux like the program: first XDG_CONFIG_HOME, otherwise ~/.config.
       expect(
         deskSettingsPath(environment: {'HOME': '/home/x'}, windows: false),
         '/home/x/.config/rusty-fish/desk.json',
@@ -827,7 +828,7 @@ void main() {
         ),
         '/cfg/rusty-fish/desk.json',
       );
-      // Leer gesetzt zählt als nicht gesetzt.
+      // Set to empty counts as not set.
       expect(
         deskSettingsPath(
           environment: {'RUSTY_FISH_HOME': ' ', 'XDG_CONFIG_HOME': '', 'HOME': '/home/x'},
@@ -839,7 +840,7 @@ void main() {
         deskSettingsPath(environment: {'HOME': '/Users/x'}, windows: false, macOS: true),
         '/Users/x/Library/Application Support/rusty-fish/desk.json',
       );
-      // Ohne Ort gilt die Wahl nur, solange das Fenster offen ist.
+      // Without a place the choice holds only as long as the window is open.
       expect(deskSettingsPath(environment: {}, windows: false), isNull);
       expect(deskSettingsPath(environment: {'HOME': '/home/x'}, windows: true), isNull);
     });
@@ -848,7 +849,7 @@ void main() {
       final remembered = <ThemeMode>[];
       final choice = ThemeChoice(remember: remembered.add);
       expect(choice.value, ThemeMode.system);
-      // Windows ist hell eingestellt: der erste Klick macht dunkel.
+      // Windows is set to light: the first click makes it dark.
       choice.toggle(Brightness.light);
       expect(choice.value, ThemeMode.dark);
       choice.toggle(Brightness.dark);
@@ -859,7 +860,7 @@ void main() {
     test('the choice survives closing the window, and a broken file does no harm', () {
       final dir = Directory.systemTemp.createTempSync('rusty-fish-theme');
       addTearDown(() => dir.deleteSync(recursive: true));
-      // Der Ordner darf noch fehlen.
+      // The folder may still be missing.
       final path = '${dir.path}${Platform.pathSeparator}new${Platform.pathSeparator}desk.json';
       expect(readThemeMode(path), ThemeMode.system, reason: 'no file yet');
       writeThemeMode(path, ThemeMode.dark);

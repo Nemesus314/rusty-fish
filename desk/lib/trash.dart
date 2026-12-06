@@ -1,27 +1,26 @@
-// Der Papierkorb: gelöschte Profile ansehen, zurückholen oder endgültig
-// löschen.
+// The trash: look at deleted profiles, put them back or erase them for good.
 //
-// Nemesus am 23.11.2026: „Im Hilfstext steht, es wandert in den Papierkorb.
-// Aber gibt es auch einen Weg, das gelöschte Profil vom Papierkorb zurück zu
-// bringen oder endgültig zu löschen?" Bis dahin ging beides nur von Hand im
-// Ordner.
+// Nemesus on 23 November 2026 (translated from German): "The help text says it
+// moves to the trash. But is there also a way to bring the deleted profile back
+// from the trash or to delete it for good?" Until then both could only be done
+// by hand in the folder.
 //
-// Die Maske zeigt nur und fragt nach. Was ein Eintrag ist, ob ein Name frei
-// ist und was verschoben oder gelöscht wird, entscheidet das Programm.
+// The window only shows and asks. What an entry is, whether a name is free and
+// what is moved or erased is decided by the program.
 
 import 'package:material_ui/material_ui.dart';
 
 import 'cli.dart';
 import 'model.dart';
 
-/// Das Fenster des Papierkorbs. Schließt mit den Namen der Profile, die
-/// zurückgeholt wurden: ist der Fisch an, nimmt er sie gleich auf.
+/// The window of the trash. Closes with the names of the profiles that were put
+/// back: if the fish is on, it takes them up right away.
 class TrashDialog extends StatefulWidget {
   const TrashDialog({super.key, required this.cli, required this.existingNames});
 
   final FishCli cli;
 
-  /// Die Namen, die es schon gibt. Ein zurückgeholtes Profil ersetzt keines.
+  /// The names that already exist. A profile that is put back replaces none.
   final Set<String> existingNames;
 
   @override
@@ -52,12 +51,11 @@ class _TrashDialogState extends State<TrashDialog> {
     }
   }
 
-  /// Die Namen, die jetzt vergeben sind: die beim Öffnen und die inzwischen
-  /// zurückgeholten.
+  /// The names that are taken now: those at opening and those put back since.
   Set<String> get _taken => {...widget.existingNames, ..._restored};
 
-  /// Fragt nach einem anderen Namen, weil der alte wieder vergeben ist. Der
-  /// Vorschlag ist der erste freie.
+  /// Asks for another name because the old one is taken again. The suggestion
+  /// is the first free one.
   Future<String?> _otherName(String taken) {
     var free = '$taken-restored';
     for (var n = 2; _taken.contains(free); n++) {
@@ -95,9 +93,9 @@ class _TrashDialogState extends State<TrashDialog> {
         if (!mounted) {
           return;
         }
-        // Ob ein Name frei ist, weiß das Programm, nicht die Maske: lehnt es
-        // den alten ab, weil es ihn inzwischen wieder gibt, fragt die Maske
-        // einmal nach einem anderen.
+        // Whether a name is free is known to the program, not to the window: if
+        // it refuses the old one because it exists again by now, the window
+        // asks once for another.
         if (!asked && e.message.contains('already exists')) {
           asked = true;
           final chosen = await _otherName(name);
@@ -251,7 +249,7 @@ class _TrashDialogState extends State<TrashDialog> {
   }
 }
 
-/// Fragt nach einem anderen Namen, wenn der alte wieder vergeben ist.
+/// Asks for another name when the old one is taken again.
 class _OtherNameDialog extends StatefulWidget {
   const _OtherNameDialog({required this.taken, required this.suggestion});
 

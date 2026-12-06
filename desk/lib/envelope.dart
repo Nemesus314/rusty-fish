@@ -1,23 +1,22 @@
-// Export und Import: alle Profile samt Bot-Token und KI-Schlüsseln in einer
-// Datei mit Kennwort, für den Umzug auf einen anderen Rechner und als
-// Sicherung.
+// Export and import: all profiles together with bot token and AI keys in one
+// file with a password, for the move to another computer and as a backup.
 //
-// Nemesus am 25.11.2026, nachdem „Share rooms" nur ein halbes Profil vom PC
-// nach Linux Mint gebracht hatte: „Die Import / Export Funktion scheint mir
-// essentiell. Das sollten wir gleich in Angriff nehmen." Entschieden von ihm
-// am selben Tag: die Knöpfe heißen „Export…" und „Import…", die Datei endet
-// auf `.rustyfish`, der Vorschlag für ihren Namen trägt das Datum, und die
-// Maske fragt mit dem Dialog des Systems, wohin sie soll („Ja, mit
-// Dateidialog"). In der Maske gibt es nur diesen einen Weg; der Export ohne
-// Geheimnisse bleibt auf der Kommandozeile.
+// Nemesus on 25 November 2026 (translated from German), after "Share rooms" had
+// brought only half a profile from the PC to Linux Mint: "The import / export
+// function seems essential to me. We should tackle that right away." Decided by
+// him on the same day: the buttons are called "Export…" and "Import…", the file
+// ends in `.rustyfish`, the suggestion for its name carries the date, and the
+// window asks with the dialog of the system where it should go ("Yes, with file
+// dialog"). In the window there is only this one way; the export without
+// secrets stays on the command line.
 //
-// Die Maske fragt nur und zeigt, was das Programm meldet. Was in der Datei
-// steht, wie sie verschlossen ist, ob ein Kennwort genügt und was beim
-// Einlesen abgelehnt wird, entscheidet das Programm (`rusty-fish envelope`).
+// The window only asks and shows what the program reports. What is in the file,
+// how it is sealed, whether a password is sufficient and what is refused on
+// reading is decided by the program (`rusty-fish envelope`).
 //
-// Benannte Grenze: das Kennwort steht in zwei Feldern dieses Fensters, bis
-// der Aufruf beginnt; dann werden sie geleert. Im Speicher der Maske löscht
-// es niemand eigens.
+// Named limit: the password is in two fields of this window until the call
+// begins; then they are emptied. In the memory of the window nobody erases it
+// specifically.
 
 import 'package:file_selector/file_selector.dart' as system;
 import 'package:material_ui/material_ui.dart';
@@ -25,31 +24,32 @@ import 'package:material_ui/material_ui.dart';
 import 'cli.dart';
 import 'model.dart';
 
-/// Die Endung, die der Vorschlag für den Namen der Datei trägt.
+/// The ending that the suggestion for the name of the file carries.
 const envelopeEnding = 'rustyfish';
 
-/// Ab dieser Länge nimmt das Programm ein Kennwort an, gezählt in Zeichen.
-/// Die Maske prüft das nur, um es zu sagen, bevor der Dialog des Systems
-/// aufgeht; entscheiden tut das Programm.
+/// From this length on the program accepts a password, counted in characters.
+/// The window checks that only in order to say so before the dialog of the
+/// system opens; it is the program that decides.
 const envelopePasswordChars = 12;
 
-/// Der Vorschlag für den Namen der Datei: mit dem Datum des Tages am Ort des
-/// Menschen, damit man zwei Umschläge auseinanderhält, ohne sie zu öffnen.
+/// The suggestion for the name of the file: with the date of the day at the
+/// person's place, so that two envelopes can be told apart without opening
+/// them.
 String suggestedEnvelopeName(DateTime now) {
   String two(int n) => n.toString().padLeft(2, '0');
   return 'rusty-fish-${now.year}-${two(now.month)}-${two(now.day)}.$envelopeEnding';
 }
 
-/// Der Name, unter dem geschrieben wird. Wer im Dialog einen Namen ohne
-/// Endung tippt, bekommt die des Vorschlags; eine andere Endung bleibt.
+/// The name under which the file is written. Whoever types a name without an
+/// ending in the dialog gets that of the suggestion; another ending stays.
 String envelopePath(String chosen) {
   final name = chosen.split(RegExp(r'[\\/]')).last;
   return name.contains('.') ? chosen : '$chosen.$envelopeEnding';
 }
 
-/// Wie ein Geheimnis in der Maske heißt: der Token des Bots oder der
-/// Schlüssel eines Dienstes. Ein Eintrag, den die Liste der Dienste nicht
-/// nennt, steht mit seinem Namen da.
+/// What a secret is called in the window: the token of the bot or the key of a
+/// service. An entry that the list of services does not name is shown with its
+/// name.
 String secretLabel(String entry, List<Provider> providers) {
   if (entry == botTokenEntry) {
     return botTokenLabel;
@@ -62,18 +62,18 @@ String secretLabel(String entry, List<Provider> providers) {
   return entry;
 }
 
-/// Fragt den Menschen nach einer Datei. Als eigene Stelle, damit die Tests
-/// keinen Dialog des Systems öffnen.
+/// Asks the person for a file. A place of its own, so that the tests open no
+/// dialog of the system.
 abstract class FileChooser {
-  /// Wohin geschrieben wird, mit [suggestedName] als Vorschlag. `null`, wenn
-  /// der Mensch abbricht.
+  /// Where to write, with [suggestedName] as the suggestion. `null` if the
+  /// person cancels.
   Future<String?> saveAs(String suggestedName);
 
-  /// Welche Datei gelesen wird. `null`, wenn der Mensch abbricht.
+  /// Which file is read. `null` if the person cancels.
   Future<String?> open();
 }
 
-/// Der Dialog des Systems.
+/// The dialog of the system.
 class SystemFileChooser implements FileChooser {
   const SystemFileChooser();
 
@@ -92,8 +92,8 @@ class SystemFileChooser implements FileChooser {
 
   @override
   Future<String?> open() async {
-    // Ohne Filter auf die Endung: wer die Datei umbenannt hat, soll sie
-    // trotzdem wählen können. Ob es ein Umschlag ist, sagt das Programm.
+    // Without a filter on the ending: whoever has renamed the file should still
+    // be able to choose it. Whether it is an envelope, the program says.
     final file = await system.openFile(
       acceptedTypeGroups: const [
         ..._types,
@@ -104,7 +104,7 @@ class SystemFileChooser implements FileChooser {
   }
 }
 
-/// Das Fenster von „Export…". Schließt mit `true`, wenn geschrieben wurde.
+/// The window of "Export…". Closes with `true` if something was written.
 class ExportDialog extends StatefulWidget {
   const ExportDialog({
     super.key,
@@ -118,7 +118,7 @@ class ExportDialog extends StatefulWidget {
   final FileChooser files;
   final List<Provider> providers;
 
-  /// Die Uhr für den Vorschlag des Namens.
+  /// The clock for the suggestion of the name.
   final DateTime Function() now;
 
   @override
@@ -143,8 +143,8 @@ class _ExportDialogState extends State<ExportDialog> {
   Future<void> _export() async {
     final password = _password.text;
     final again = _again.text;
-    // Vor dem Dialog des Systems: wer dort schon einen Ort gewählt hat, soll
-    // nicht danach erfahren, dass das Kennwort nicht genügt.
+    // Before the dialog of the system: whoever has already chosen a place there
+    // should not learn afterwards that the password is not sufficient.
     if (password != again) {
       setState(() => _error = 'The two passwords differ.');
       return;
@@ -167,8 +167,8 @@ class _ExportDialogState extends State<ExportDialog> {
     final path = envelopePath(chosen);
     try {
       final written = await widget.cli.writeEnvelope(path, password, again);
-      // Erst jetzt: scheitert das Schreiben, etwa weil es die Datei schon
-      // gibt, muss niemand das Kennwort noch einmal tippen.
+      // Only now: if the writing fails, for example because the file already
+      // exists, nobody has to type the password once more.
       _password.clear();
       _again.clear();
       if (mounted) {
@@ -212,9 +212,9 @@ class _ExportDialogState extends State<ExportDialog> {
                     ),
                     const SizedBox(height: 8),
                     Text(
-                      // Nemesus am 25.11.2026: „Bei dem Hinweis, dass Matrix nicht
-                      // übernommen wird, ein kleiner Nebensatz, der begründet,
-                      // warum nicht."
+                      // Nemesus on 25 November 2026 (translated from German):
+                      // "With the note that Matrix is not carried over, a small
+                      // subordinate clause that gives the reason why not."
                       'Not in the file: the Matrix account of the fish, because its login is a '
                       'device with keys of its own, and one device cannot run in two places. Log '
                       'the fish in again where you import the file.',
@@ -318,8 +318,8 @@ class _ExportDialogState extends State<ExportDialog> {
   }
 }
 
-/// Das Fenster von „Import…". Schließt mit dem, was eingelesen wurde, oder
-/// mit `null`, wenn nichts geschah.
+/// The window of "Import…". Closes with what was read in, or with `null` if
+/// nothing happened.
 class ImportDialog extends StatefulWidget {
   const ImportDialog({
     super.key,

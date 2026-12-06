@@ -1,40 +1,39 @@
-// Was jemand einer KI gibt, um einen Fehler an einem Profil zu finden: der
-// Stand des Profils und sein Protokoll, als Text für die Zwischenablage.
+// What someone gives an AI to find a fault in a profile: the status of the
+// profile and its log, as text for the clipboard.
 //
-// Nemesus am 23.11.2026, nach dem ersten echten Lauf eines gemischten Raums:
-// „eine echt coole Hilfe wäre ein Button, wo man den aktuellen Text von
-// bridge, probe usw in die Zwischenablage tun kann, um es mit KI zu teilen."
-// Und auf die Frage, was er mitgeben soll: „zwei Buttons. Mit und ohne. Damit
-// der SysOp die Wahl hat, was er mit KI teilt."
+// Nemesus on 23 November 2026 (translated from German), after the first real
+// run of a mixed room: "a really cool help would be a button where you can put
+// the current text of bridge, probe etc. into the clipboard, to share it with
+// AI." And asked what it should include: "two buttons. With and without. So
+// that the SysOp has the choice of what he shares with AI."
 //
-// Ohne: der Stand, die Räume nach Tür und Sprache, wohin die KI sendet, und
-// das Protokoll. Keine Menschen: weder die Namen, die der Gastgeber ihnen
-// gibt, noch ihre Kennungen, noch der Gastgeber. Bis dahin galt, dass diese
-// Namen das Profil nie verlassen; das bleibt die Vorgabe.
+// Without: the status, the rooms by door and language, where the AI sends, and
+// the log. No people: neither the names the host gives them, nor their IDs, nor
+// the host. Until then the rule was that these names never leave the profile;
+// that remains the default.
 //
-// Mit: dazu das ganze Profil, so wie die Maske es an das Programm schickt.
+// With: in addition the whole profile, the way the window sends it to the
+// program.
 //
-// In keinem Fall dabei: ein Schlüssel, ein Token, der Text einer Nachricht.
-// Das Programm schreibt in sein Protokoll nur Kennungen und Gründe.
+// Never included: a key, a token, the text of a message. The program writes
+// only IDs and reasons into its log.
 
 import 'dart:convert';
 
 import 'model.dart';
 
-/// Die Kennung eines Menschen bei Matrix, wie sie in einer Zeile des
-/// Protokolls stehen kann, etwa bei einer Nachricht, die sich nicht
-/// entschlüsseln ließ.
-/// Ein Satzzeichen hinter der Kennung gehört nicht zu ihr.
+/// The ID of a person at Matrix, as it can appear in a line of the log, for
+/// example with a message that could not be decrypted. A punctuation mark after
+/// the ID is not part of it.
 final _matrixUser = RegExp(r'@[^\s:@]+:[^\s,;)]*[^\s,;):.]');
 
-/// Der Text für die Zwischenablage.
+/// The text for the clipboard.
 ///
-/// - `status`: wie die Karte den Stand nennt, etwa „Running".
-/// - `service`: der KI-Dienst, wie die Karte ihn nennt, wenn sie ihn kennt.
-/// - `log`: die Zeilen des Protokolls an der Karte.
-/// - `runError`: warum das Profil in diesem Lauf nicht läuft, wenn es das
-///   nicht tut.
-/// - `withPeople`: mit dem ganzen Profil, also auch mit den Menschen.
+/// - `status`: what the card calls the status, for example "Running".
+/// - `service`: the AI service, as the card calls it, if it knows it.
+/// - `log`: the lines of the log on the card.
+/// - `runError`: why the profile is not running in this run, if it is not.
+/// - `withPeople`: with the whole profile, so with the people too.
 String reportForAi({
   required ProfileEntry entry,
   required String status,
@@ -90,7 +89,7 @@ String reportForAi({
                 'reasons, never the text of a message):',
     );
   for (final line in log) {
-    // Ohne Menschen heißt auch: ohne ihre Kennungen im Protokoll.
+    // Without people also means: without their IDs in the log.
     out.writeln(withPeople ? line : line.replaceAll(_matrixUser, '@…'));
   }
   if (withPeople && doc != null) {
