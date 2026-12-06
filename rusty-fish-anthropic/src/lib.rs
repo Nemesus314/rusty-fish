@@ -1,26 +1,26 @@
-//! Anbieter für Claude, über die Messages-Schnittstelle von Anthropic.
+//! Provider for Claude, over Anthropic's Messages interface.
 //!
-//! Claude spricht ein eigenes Format, deshalb ein eigener kleiner Anschluss
-//! nach dem Muster von `rusty-fish-openai`. Für Rust gibt es keine offizielle
-//! Bibliothek von Anthropic; der Anschluss spricht die Schnittstelle direkt.
+//! Claude speaks a format of its own, hence a small connection of its own,
+//! following the pattern of `rusty-fish-openai`. There is no official library
+//! from Anthropic for Rust; the connection speaks to the interface directly.
 //!
-//! Adresse, Köpfe, Versionskopf, Form von Auftrag und Antwort sowie die
-//! Modellliste sind am 20.11.2026 aus Anthropics eigener Dokumentation
-//! übernommen, nichts davon aus dem Gedächtnis:
-//! - `POST {base}/messages` mit den Köpfen `x-api-key`, `anthropic-version`
-//!   und `content-type`; der Systemteil steht oben als `system`, nicht als
-//!   Nachricht; `max_tokens` ist Pflicht.
-//! - Die Antwort trägt `content` als Liste von Blöcken; Text steht in Blöcken
-//!   vom Typ `text`. Daneben können Denk-Blöcke stehen, die übersprungen werden.
-//! - `GET {base}/models` liefert `data`, `has_more` und `last_id`; weiter geht
-//!   es mit `after_id`.
+//! Address, headers, version header, the form of request and answer, and the
+//! model list were taken from Anthropic's own documentation on 20 November
+//! 2026, none of it from memory:
+//! - `POST {base}/messages` with the headers `x-api-key`, `anthropic-version`
+//!   and `content-type`; the system part stands on top as `system`, not as a
+//!   message; `max_tokens` is mandatory.
+//! - The answer carries `content` as a list of blocks; text is in blocks of
+//!   type `text`. Next to them there can be thinking blocks, which are skipped.
+//! - `GET {base}/models` returns `data`, `has_more` and `last_id`; it goes on
+//!   with `after_id`.
 //!
-//! Entschieden beim Bau, von Nemesus änderbar: Lehnt Claude einen Auftrag ab
-//! (`stop_reason: "refusal"`), ist das hier ein lauter Fehler, und die
-//! Nachricht geht unübersetzt und markiert hinaus. Anthropic bietet für
-//! einige Modelle an, eine Ablehnung von einem anderen Modell auffangen zu
-//! lassen. Das ist nicht eingeschaltet, weil das Modell im Profil frei gewählt
-//! wird und der Schalter nicht für jedes Modell gilt.
+//! Decided while building, Nemesus can change it: if Claude declines a request
+//! (`stop_reason: "refusal"`), that is a loud error here, and the message
+//! goes out untranslated and marked. For some models Anthropic offers to have
+//! a refusal caught by another model. That is not switched on, because the
+//! model is chosen freely in the profile and the switch does not apply to
+//! every model.
 
 use rusty_fish_core::{Model, ModelError, Prompt, Reply, Secret};
 use serde_json::{Value, json};
@@ -28,15 +28,15 @@ use std::time::Duration;
 
 pub const ANTHROPIC_BASE_URL: &str = "https://api.anthropic.com/v1";
 
-/// Die Fassung der Schnittstelle, gegen die dieser Anschluss geschrieben ist.
+/// The version of the interface this connection is written against.
 pub const ANTHROPIC_VERSION: &str = "2026-10-21";
 
-/// Obergrenze für eine Antwort. Anthropics Empfehlung für Aufrufe ohne
-/// Streaming; eine zu knappe Grenze schneidet die Antwort ab, und eine
-/// abgeschnittene Übersetzung ist hier ein Fehler.
+/// Upper limit for an answer. Anthropic's recommendation for calls without
+/// streaming; a limit that is too tight cuts the answer off, and a cut-off
+/// translation is an error here.
 pub const MAX_TOKENS: u32 = 16_000;
 
-/// Ein Anschluss an Claude.
+/// A connection to Claude.
 #[derive(Debug, Clone)]
 pub struct Anthropic {
     http: reqwest::Client,
@@ -63,13 +63,13 @@ impl Anthropic {
         request.header("x-api-key", self.key.expose()).header("anthropic-version", ANTHROPIC_VERSION)
     }
 
-    /// Welche Modelle dieser Schlüssel sieht. Die Liste kommt seitenweise.
+    /// Which models this key sees. The list comes page by page.
     pub async fn models(&self) -> Result<Vec<String>, ModelError> {
         let mut ids = Vec::new();
         let mut after: Option<String> = None;
-        // Zehn Seiten zu je tausend sind weit mehr, als es Modelle gibt. Die
-        // Grenze steht nur da, damit eine fehlerhafte Antwort keine
-        // Endlosschleife auslöst.
+        // Ten pages of a thousand each are far more than there are models. The
+        // limit is only there so that a faulty answer does not set off an
+        // endless loop.
         for _ in 0..10 {
             let request = self.http.get(models_url(&self.base_url, after.as_deref()));
             let response = self.headers(request).send().await.map_err(network_error)?;
@@ -105,14 +105,14 @@ fn network_error(e: reqwest::Error) -> ModelError {
     ModelError(format!("cannot reach the provider: {}", e.without_url()))
 }
 
-/// Die Adresse einer Seite der Modellliste: tausend Einträge, das Höchste, was
-/// die Schnittstelle erlaubt, und ab der zweiten Seite hinter `after`.
+/// The address of one page of the model list: a thousand entries, the most
+/// the interface allows, and from the second page on after `after`.
 pub fn models_url(base_url: &str, after: Option<&str>) -> String {
     let mut url = format!("{}/models?limit=1000", base_url.trim().trim_end_matches('/'));
     if let Some(id) = after {
         url.push_str("&after_id=");
-        // Von Hand maskiert, weil es eine einzige Stelle ist: alles außer
-        // Buchstaben, Ziffern und den vier unverfänglichen Zeichen wird %XX.
+        // Escaped by hand, because it is one single place: everything except
+        // letters, digits and the four harmless characters becomes %XX.
         for byte in id.bytes() {
             match byte {
                 b'A'..=b'Z' | b'a'..=b'z' | b'0'..=b'9' | b'-' | b'_' | b'.' | b'~' => {
@@ -125,11 +125,11 @@ pub fn models_url(base_url: &str, after: Option<&str>) -> String {
     url
 }
 
-/// Was an Claude geht. Rein, ohne Netz.
+/// What goes to Claude. Pure, without network.
 ///
-/// Bewusst ohne `temperature` und Verwandte: diese Fassung der Schnittstelle
-/// lehnt sie ab. Auch ohne Angabe zum Nachdenken: jedes Modell hält es damit,
-/// wie es für dieses Modell vorgesehen ist.
+/// Deliberately without `temperature` and its relatives: this version of the
+/// interface refuses them. Also without any setting for thinking: each model
+/// handles that the way it is intended for that model.
 pub fn request_body(model: &str, prompt: &Prompt) -> Value {
     json!({
         "model": model,
@@ -141,10 +141,10 @@ pub fn request_body(model: &str, prompt: &Prompt) -> Value {
     })
 }
 
-/// Prüft den Status und liefert den Inhalt als JSON.
+/// Checks the status and returns the content as JSON.
 fn accepted(status: u16, body: &str) -> Result<Value, ModelError> {
-    // Bei abgelehntem Schlüssel wird nichts vom Dienst wiederholt: seine
-    // Meldung könnte Teile des Schlüssels zitieren.
+    // When the key is rejected, nothing from the service is repeated: its
+    // message could quote parts of the key.
     if status == 401 || status == 403 {
         return Err(ModelError(format!("the provider rejected the key (HTTP {status})")));
     }
@@ -160,12 +160,12 @@ fn accepted(status: u16, body: &str) -> Result<Value, ModelError> {
     parsed.ok_or_else(|| ModelError("the provider's answer is not JSON".to_owned()))
 }
 
-/// Liest die Antwort auf einen Auftrag. Rein, ohne Netz.
+/// Reads the answer to a request. Pure, without network.
 pub fn read_message(status: u16, body: &str) -> Result<Reply, ModelError> {
     let v = accepted(status, body)?;
-    // Fail closed: eine Antwort gilt nur, wenn Claude von sich aus fertig war.
-    // An der Längengrenze abgeschnitten, sähe eine Übersetzung aus wie eine
-    // vollständige; alle übrigen Gründe sind hier ebenso wenig eine Antwort.
+    // Fail closed: an answer counts only if Claude finished of its own accord.
+    // Cut off at the length limit, a translation would look like a complete
+    // one; all the other reasons are just as little an answer here.
     match v["stop_reason"].as_str() {
         Some("end_turn") | Some("stop_sequence") => {}
         Some("refusal") => {
@@ -176,7 +176,7 @@ pub fn read_message(status: u16, body: &str) -> Result<Reply, ModelError> {
         }
         None => return Err(ModelError("the answer does not say how it ended".to_owned())),
     }
-    // Text steht in Blöcken vom Typ `text`. Denk-Blöcke werden übersprungen.
+    // Text is in blocks of type `text`. Thinking blocks are skipped.
     let mut text = String::new();
     for block in v["content"].as_array().into_iter().flatten() {
         if block["type"] == "text" {
@@ -194,8 +194,8 @@ pub fn read_message(status: u16, body: &str) -> Result<Reply, ModelError> {
     Ok(Reply { text, tokens })
 }
 
-/// Liest eine Seite der Modellliste. Liefert die Kennungen und, falls es eine
-/// weitere Seite gibt, die Kennung, hinter der sie beginnt. Rein, ohne Netz.
+/// Reads one page of the model list. Returns the IDs and, if there is a
+/// further page, the ID after which it begins. Pure, without network.
 pub fn read_models_page(status: u16, body: &str) -> Result<(Vec<String>, Option<String>), ModelError> {
     let v = accepted(status, body)?;
     let Some(data) = v["data"].as_array() else {

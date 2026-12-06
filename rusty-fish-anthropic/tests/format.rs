@@ -1,4 +1,4 @@
-//! Tests des Formats, ohne Netz und ohne Schlüssel.
+//! Tests of the format, without network and without a key.
 
 use rusty_fish_anthropic::{MAX_TOKENS, read_message, read_models_page, request_body};
 use rusty_fish_core::Prompt;
@@ -16,7 +16,7 @@ fn the_system_part_stands_on_top_and_the_text_is_the_one_user_message() {
     assert_eq!(body["messages"][0]["role"], "user");
     assert_eq!(body["messages"][0]["content"], "Hallo");
     assert_eq!(body["max_tokens"], MAX_TOKENS);
-    // Sampling-Parameter lehnt diese Fassung der Schnittstelle ab.
+    // This version of the interface refuses sampling parameters.
     for forbidden in ["temperature", "top_p", "top_k"] {
         assert!(body.get(forbidden).is_none(), "{forbidden} must not be sent");
     }
@@ -45,7 +45,7 @@ fn thinking_blocks_are_skipped_and_text_blocks_joined() {
 
 #[test]
 fn a_cut_off_answer_fails_loudly() {
-    // Eine abgeschnittene Übersetzung sähe aus wie eine vollständige.
+    // A cut-off translation would look like a complete one.
     let body = r#"{"content":[{"type":"text","text":"Прив"}],"stop_reason":"max_tokens"}"#;
     let err = read_message(200, body).unwrap_err().0;
     assert!(err.contains("max_tokens"), "got {err}");
@@ -65,7 +65,7 @@ fn any_other_stop_reason_than_a_finished_turn_fails() {
         let body = format!(r#"{{"content":[{{"type":"text","text":"x"}}],"stop_reason":"{reason}"}}"#);
         assert!(read_message(200, &body).is_err(), "{reason} must not pass as an answer");
     }
-    // Ein reguläres Ende, auch an einer Stoppfolge, ist eine Antwort.
+    // A regular end, at a stop sequence too, is an answer.
     let ok = r#"{"content":[{"type":"text","text":"x"}],"stop_reason":"stop_sequence"}"#;
     assert_eq!(read_message(200, ok).unwrap().text, "x");
 }
@@ -115,7 +115,7 @@ fn a_page_of_models_names_where_the_next_one_starts() {
 fn a_model_list_that_is_none_fails_loudly() {
     assert!(read_models_page(200, r#"{"models":[]}"#).is_err());
     assert!(read_models_page(401, r#"{"data":[]}"#).is_err());
-    // „Es geht weiter", aber ohne Angabe, wo: lieber scheitern als im Kreis fragen.
+    // "There is more", but without saying where: better to fail than to ask in circles.
     assert!(read_models_page(200, r#"{"data":[{"id":"a"}],"has_more":true,"last_id":null}"#).is_err());
 }
 
@@ -127,7 +127,7 @@ fn the_list_is_asked_for_in_large_pages() {
         models_url("https://api.anthropic.com/v1", Some("claude-x-1")),
         "https://api.anthropic.com/v1/models?limit=1000&after_id=claude-x-1"
     );
-    // Eine Kennung mit Zeichen, die in einer Adresse etwas bedeuten, darf sie nicht umbauen.
+    // An ID with characters that mean something in an address must not rebuild the address.
     assert_eq!(
         models_url("https://h/v1", Some("a b&c=d")),
         "https://h/v1/models?limit=1000&after_id=a%20b%26c%3Dd"
