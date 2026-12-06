@@ -1,5 +1,5 @@
-//! Tests der Tische: was an einem Tisch gilt, welche Tische ein Fisch bedient,
-//! und in welcher Sprache der Fisch selbst spricht. Keine Tür, kein Netz.
+//! Tests of the tables: what holds at a table, which tables a fish serves, and
+//! in which language the fish itself speaks. No door, no network.
 
 use rusty_fish_core::{Model, ModelError, Prompt, Reply};
 use rusty_fish_room::tongue::{Tongue, no_answer, no_questions_left, tongue_of};
@@ -73,7 +73,7 @@ fn channels(out: &[Delivery]) -> Vec<&str> {
     out.iter().map(|d| d.channel.as_str()).collect()
 }
 
-/// Der Auftrag, der in diese Sprache übersetzen sollte.
+/// The prompt that was to translate into this language.
 fn prompt_into<'a>(prompts: &'a [Prompt], lang: &str) -> &'a Prompt {
     prompts
         .iter()
@@ -81,16 +81,16 @@ fn prompt_into<'a>(prompts: &'a [Prompt], lang: &str) -> &'a Prompt {
         .unwrap_or_else(|| panic!("no prompt translates into {lang}"))
 }
 
-// --- Was an einem Tisch gilt -------------------------------------------------
+// --- What holds at a table ---------------------------------------------------
 
 #[test]
 fn a_table_keeps_its_own_untranslated_languages() {
     let fake = Fake::says("x");
     let room = room(vec![
         Seat::new("de", "German"),
-        // Für diesen Tisch bleibt nichts unübersetzt.
+        // For this table nothing stays untranslated.
         Seat { neutral: Some(vec![]), ..Seat::new("ru", "Russian") },
-        // Dieser Tisch hat keine eigene Angabe: es gilt die des Raums.
+        // This table has no setting of its own: the room's holds.
         Seat::new("ko", "Korean"),
         Seat { neutral: Some(vec!["Spanish".to_owned()]), ..Seat::new("fr", "French") },
     ]);
@@ -115,11 +115,12 @@ fn tables_share_a_translation_only_when_everything_agrees() {
         Seat::new("de", "German"),
         Seat::new("ru1", "Russian"),
         Seat::new("ru2", " russian"),
-        // Gleiche Sprache, aber andere unübersetzte Sprachen.
+        // Same language, but different untranslated languages.
         Seat { neutral: Some(vec![]), ..Seat::new("ru3", "Russian") },
-        // Gleiche Sprache, aber andere Anrede.
+        // Same language, but a different form of address.
         Seat { gender: Some(Gender::Female), ..Seat::new("ru4", "Russian") },
-        // Die Reihenfolge und Schreibung der unübersetzten Sprachen ist gleichgültig.
+        // The order and spelling of the untranslated languages make no
+        // difference.
         Seat { neutral: Some(vec![" english ".to_owned()]), ..Seat::new("ru5", "Russian") },
     ]);
     let mut state = RoomState::default();
@@ -132,7 +133,7 @@ fn tables_share_a_translation_only_when_everything_agrees() {
 fn the_owners_form_is_for_reading_and_the_seats_form_stays_for_writing() {
     let room = room(vec![
         Seat::new("de", "German"),
-        // Am Platz steht „männlich", der Tisch gehört aber einer Frau.
+        // The seat says "male", but the table belongs to a woman.
         Seat {
             gender: Some(Gender::Male),
             reader_gender: Some(Gender::Female),
@@ -141,19 +142,20 @@ fn the_owners_form_is_for_reading_and_the_seats_form_stays_for_writing() {
     ]);
     let mut state = RoomState::default();
 
-    // Was hier gelesen wird, spricht die Besitzerin an.
+    // What is read here addresses the owner, a woman.
     let fake = Fake::says("x");
     let _ = now(relay(&fake, &room, &mut state, &from("de", "n", "Hast du geschlafen?")));
     let p = fake.prompts().pop().unwrap();
     assert!(p.system.contains("The reader of your translation is a woman"), "got: {}", p.system);
 
-    // Wer hier schreibt und der Tür unbekannt ist, behält die Angabe des Platzes.
+    // Whoever writes here and is unknown to the door keeps the seat's setting.
     let fake = Fake::says("x");
     let _ = now(relay(&fake, &room, &mut state, &from("ru", "a", "Я устал.")));
     let p = fake.prompts().pop().unwrap();
     assert!(p.system.contains("The writer of the text is a man."), "got: {}", p.system);
 
-    // Die Angabe zur Person selbst geht weiter jeder Angabe des Platzes vor.
+    // The setting for the person themselves still takes precedence over any
+    // setting of the seat.
     let fake = Fake::says("x");
     let mut msg = from("ru", "b", "Я устала.");
     msg.author_gender = Some(Gender::Female);
@@ -173,7 +175,8 @@ fn without_an_owners_form_the_seats_form_addresses_the_reader() {
 
 #[test]
 fn tables_with_the_same_form_for_the_reader_share_a_translation() {
-    // Woher die Anrede kommt, vom Besitzer oder vom Platz, ist gleichgültig.
+    // Where the form of address comes from, the owner or the seat, makes no
+    // difference.
     let fake = Fake::says("Привет");
     let room = room(vec![
         Seat::new("de", "German"),
@@ -190,7 +193,7 @@ fn tables_with_the_same_form_for_the_reader_share_a_translation() {
     assert_eq!(fake.prompts().len(), 1);
 }
 
-// --- Welche Tische dieser Fisch bedient --------------------------------------
+// --- Which tables this fish serves -------------------------------------------
 
 fn three_tables() -> Room {
     room(vec![
@@ -257,8 +260,8 @@ fn the_ai_answers_only_at_tables_this_fish_serves() {
     let fake = Fake::says("ANSWER");
     let mut s = Setup::new(5);
     let out = s.say(&fake, &three_tables(), &from("de", "guest", "Fish, bist du da?"));
-    // Die Frage geht an den bedienten Tisch, die Antwort an den Tisch des
-    // Fragenden und an den bedienten; der nicht bediente bekommt nichts.
+    // The question goes to the served table, the answer to the asker's table
+    // and to the served one; the one not served gets nothing.
     assert!(channels(&out).iter().all(|c| *c != "ru"), "got {:?}", channels(&out));
     let answers: Vec<&str> =
         out.iter().filter(|d| d.from == Sender::Assistant).map(|d| d.channel.as_str()).collect();
@@ -267,8 +270,8 @@ fn the_ai_answers_only_at_tables_this_fish_serves() {
 
 #[test]
 fn a_question_at_a_table_this_fish_does_not_serve_is_not_answered() {
-    // Der Fragende könnte die Antwort an seinem Tisch nie lesen. Seine
-    // Nachricht selbst geht wie jede andere an die bedienten Tische.
+    // The asker could never read the answer at their table. Their message
+    // itself goes to the served tables like any other.
     let fake = Fake::says("x");
     let mut s = Setup::new(5);
     let out = s.say(&fake, &three_tables(), &from("ru", "guest", "Fish, ты здесь?"));
@@ -279,7 +282,7 @@ fn a_question_at_a_table_this_fish_does_not_serve_is_not_answered() {
     assert_eq!(fake.translations().len(), 2);
 }
 
-// --- In welcher Sprache der Fisch selbst spricht -----------------------------
+// --- In which language the fish itself speaks --------------------------------
 
 #[test]
 fn the_three_languages_are_recognised_however_they_are_written() {
@@ -310,7 +313,7 @@ fn the_fixed_texts_exist_in_all_three_languages() {
     }
     assert!(no_questions_left(Tongue::Russian).contains("вопрос"));
     assert!(no_answer(Tongue::Russian).contains("ответ"));
-    // Drei verschiedene Texte, nicht dreimal derselbe.
+    // Three different texts, not the same one three times.
     let all = [Tongue::German, Tongue::English, Tongue::Russian].map(no_questions_left);
     assert!(all[0] != all[1] && all[1] != all[2] && all[0] != all[2]);
 }
@@ -360,8 +363,8 @@ fn a_failed_answer_is_said_in_the_language_of_the_askers_table() {
 
 #[test]
 fn a_failed_translation_keeps_its_reason_untouched() {
-    // Der technische Grund bleibt, wie der Dienst ihn meldet; übersetzt wird
-    // erst beim Anzeigen nur der feste Teil davor.
+    // The technical reason stays as the service reports it; only on display is
+    // anything translated, and then only the fixed part before it.
     let fake = Fake::fails("HTTP 429: quota");
     let room = room(vec![Seat::new("de", "German"), Seat::new("ru", "Russian")]);
     let mut state = RoomState::default();
@@ -369,7 +372,7 @@ fn a_failed_translation_keeps_its_reason_untouched() {
     assert_eq!(out[0].mark, Mark::Untranslated(Reason::Failed("HTTP 429: quota".to_owned())));
 }
 
-// --- die Anrede am Tisch, seit dem 23.11.2026 ----------------------------------
+// --- the form of address at the table, since 23 November 2026 ------------------
 
 #[test]
 fn the_owners_formality_goes_with_what_is_read_at_their_table() {
@@ -379,14 +382,14 @@ fn the_owners_formality_goes_with_what_is_read_at_their_table() {
     ]);
     let mut state = RoomState::default();
 
-    // Was an ihrem Tisch gelesen wird, spricht sie respektvoll an.
+    // What is read at her table addresses her respectfully.
     let fake = Fake::says("x");
     let _ = now(relay(&fake, &room, &mut state, &from("de", "n", "Hast du heute Zeit?")));
     let p = prompt_into(&fake.prompts(), "Korean").clone();
     assert!(p.system.contains("addressed respectfully"), "got: {}", p.system);
 
-    // Was sie schreibt, geht an den anderen Tisch ohne diesen Hinweis: dort
-    // liest jemand, für den nichts eingetragen ist.
+    // What she writes goes to the other table without this hint: someone reads
+    // there for whom nothing is entered.
     let fake = Fake::says("x");
     let _ = now(relay(&fake, &room, &mut state, &from("ko", "a", "안녕하세요")));
     let p = prompt_into(&fake.prompts(), "German").clone();
@@ -408,18 +411,18 @@ fn tables_with_a_different_formality_get_translations_of_their_own() {
     let fake = Fake::says("x");
     let out = now(relay(&fake, &room, &mut state, &from("de", "n", "Kommst du mit?")));
     assert_eq!(channels(&out), ["ko1", "ko2", "ko3", "ko4", "ko5"]);
-    // Drei Arten von Tisch: ohne Angabe, respektvoll, vertraut. Gleiche Tische
-    // teilen sich eine bezahlte Übersetzung.
+    // Three kinds of table: no setting, respectful, familiar. Tables that are
+    // alike share one paid translation.
     let prompts = fake.prompts();
     assert_eq!(prompts.len(), 3, "one paid translation per kind of table");
     assert_eq!(prompts.iter().filter(|p| p.system.contains("addressed respectfully")).count(), 1);
     assert_eq!(prompts.iter().filter(|p| p.system.contains("familiar way")).count(), 1);
-    // Wo nichts eingetragen ist, gilt in einer Sprache mit Stufen die
-    // alltägliche höfliche, und nur dort.
+    // Where nothing is entered, in a language with levels the everyday polite
+    // one holds, and only there.
     let safe = "ordinary polite everyday forms";
     assert_eq!(prompts.iter().filter(|p| p.system.contains(safe)).count(), 1);
 
-    // An einem russischen Tisch ohne Eintrag steht davon nichts.
+    // At a Russian table without an entry there is nothing of that.
     let plain = Room {
         seats: vec![Seat::new("de", "German"), Seat::new("ru", "Russian")],
         pass_through: vec!["English".to_owned()],

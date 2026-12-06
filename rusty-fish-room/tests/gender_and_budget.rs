@@ -1,5 +1,5 @@
-//! Tests zum grammatischen Geschlecht je Platz und zum Hinweis an den
-//! Gastgeber, wenn das Übersetzungskontingent leer ist. Keine Tür, kein Netz.
+//! Tests of the grammatical gender per seat and of the notice to the host when
+//! the translation budget is empty. No door, no network.
 
 use rusty_fish_core::{Model, ModelError, Prompt, Reply};
 use rusty_fish_room::{
@@ -10,7 +10,7 @@ use std::future::Future;
 use std::sync::Mutex;
 use std::task::{Context, Poll, Waker};
 
-/// Attrappe mit zwei Stimmen: eine für Fragen, eine fürs Übersetzen.
+/// Fake with two voices: one for questions, one for translating.
 struct Fake {
     fails: Option<String>,
     asked: Mutex<Vec<Prompt>>,
@@ -70,7 +70,7 @@ fn from<'a>(channel: &'a str, author: &'a str, text: &'a str) -> Incoming<'a> {
     Incoming { channel, author, text, consented: true, author_gender: None }
 }
 
-/// Wie `from`, aber die Tür kennt das Geschlecht dieser Person.
+/// Like `from`, but the door knows the gender of this person.
 fn from_person<'a>(
     channel: &'a str,
     author: &'a str,
@@ -85,7 +85,7 @@ const READER_IS: &str = "The reader of your translation is";
 const ASKER_IS: &str = "The person who addressed you is";
 const DAY: &str = "2026-11-19";
 
-// --- das grammatische Geschlecht je Platz ------------------------------------
+// --- the grammatical gender per seat -----------------------------------------
 
 #[test]
 fn the_writers_and_the_readers_gender_reach_the_translator() {
@@ -143,7 +143,7 @@ fn one_translation_is_shared_only_by_seats_of_the_same_language_and_gender() {
     let out = now(relay(&fake, &room, &mut state, &from("de", "zebra#1", "Hast du geschlafen?")));
     assert_eq!(out.len(), 4);
     let prompts = fake.translations();
-    // Weiblich (ru1 und ru3 teilen), männlich (ru2), ohne Angabe (ru4).
+    // Female (ru1 and ru3 share), male (ru2), no setting (ru4).
     assert_eq!(prompts.len(), 3, "one paid translation per language and gender");
     assert_eq!(prompts.iter().filter(|p| p.system.contains("is a woman")).count(), 1);
     assert_eq!(prompts.iter().filter(|p| p.system.contains("is a man")).count(), 1);
@@ -181,15 +181,15 @@ fn an_asker_without_the_setting_gets_no_hint_and_the_ai_has_no_gender_as_a_write
     let q = fake.questions().pop().unwrap();
     assert!(!q.system.contains(ASKER_IS), "got: {}", q.system);
 
-    // Die Antwort der KI geht an den russischen Platz: die Leserin ist
-    // bekannt, über die KI als Schreibende wird nichts gesagt.
+    // The AI's answer goes to the Russian seat: the reader, a woman, is known;
+    // nothing is said about the AI as the writer.
     let answer_translation = fake.translations().pop().unwrap();
     assert!(answer_translation.user.contains("ANSWER"));
     assert!(answer_translation.system.contains("The reader of your translation is a woman"));
     assert!(!answer_translation.system.contains(WRITER_IS), "got: {}", answer_translation.system);
 }
 
-// --- das grammatische Geschlecht der Person geht dem des Platzes vor ---------
+// --- the person's grammatical gender takes precedence over the seat's --------
 
 #[test]
 fn a_person_with_their_own_setting_keeps_their_forms_at_the_other_seat() {
@@ -199,14 +199,14 @@ fn a_person_with_their_own_setting_keeps_their_forms_at_the_other_seat() {
     ]);
     let fake = Fake::new();
     let mut state = RoomState::default();
-    // Sie schreibt am deutschen Platz, an dem sonst ein Mann sitzt.
+    // She writes at the German seat, where a man usually sits.
     let msg = from_person("de", "quokka#2", "Я устала.", Gender::Female);
     let _ = now(relay(&fake, &room, &mut state, &msg));
 
     let p = fake.translations().pop().unwrap();
     assert!(p.system.contains("The writer of the text is a woman."), "got: {}", p.system);
     assert!(!p.system.contains("The writer of the text is a man."), "got: {}", p.system);
-    // Der Leser bleibt der Zielplatz: wer dort gewöhnlich sitzt.
+    // The reader stays the target seat: whoever usually sits there.
     assert!(p.system.contains("The reader of your translation is a woman"), "got: {}", p.system);
 }
 
@@ -243,7 +243,7 @@ fn the_askers_own_gender_goes_before_the_seats_in_a_question() {
     ]);
     let limits = Limits { translation_tokens_per_day: 10_000, questions_per_guest_per_day: 5 };
 
-    // Mit eigener Angabe am fremden Platz.
+    // With a setting of their own at someone else's seat.
     let fake = Fake::new();
     let mut state = RoomState::default();
     let mut tally = Tally::default();
@@ -252,7 +252,7 @@ fn the_askers_own_gender_goes_before_the_seats_in_a_question() {
     let q = fake.questions().pop().unwrap();
     assert!(q.system.contains("The person who addressed you is a woman."), "got: {}", q.system);
 
-    // Ohne eigene Angabe gilt der Platz, wie bisher.
+    // Without a setting of their own the seat holds, as before.
     let fake = Fake::new();
     let mut state = RoomState::default();
     let mut tally = Tally::default();
@@ -262,7 +262,7 @@ fn the_askers_own_gender_goes_before_the_seats_in_a_question() {
     assert!(q.system.contains("The person who addressed you is a man."), "got: {}", q.system);
 }
 
-// --- der Hinweis an den Gastgeber --------------------------------------------
+// --- the notice to the host --------------------------------------------------
 
 fn limits(tokens: u64) -> Limits {
     Limits { translation_tokens_per_day: tokens, questions_per_guest_per_day: 3 }
@@ -310,7 +310,7 @@ fn raising_adds_exactly_one_daily_amount_and_translation_resumes() {
     assert!(!tally.host_notified, "a new exhaustion must be announced again");
     assert_eq!(tally.translation_tokens, 120, "what was spent stays spent");
 
-    // Erneut verbraucht: der Hinweis ist wieder genau einmal fällig.
+    // Used up again: the notice is due exactly once again.
     assert!(!tally.notice_due(&l));
     tally.spend(80);
     assert!(tally.notice_due(&l));
@@ -321,7 +321,7 @@ fn raising_adds_exactly_one_daily_amount_and_translation_resumes() {
 
 #[test]
 fn raising_does_nothing_while_tokens_are_left() {
-    // Ein doppelter Klick darf nicht doppelt erhöhen.
+    // A double click must not raise twice.
     let l = limits(100);
     let mut tally = used_up(100, DAY);
     assert!(tally.raise(&l));
@@ -351,7 +351,8 @@ fn a_new_day_starts_without_the_raise_and_without_the_mark() {
 
 #[test]
 fn a_daily_amount_of_zero_never_asks_the_host() {
-    // Wer null einstellt, will keine Übersetzung. „Um weitere 0 erhöhen" wäre Unsinn.
+    // Whoever sets zero wants no translation. "Raise by another 0" would be
+    // nonsense.
     let l = limits(0);
     let mut tally = Tally::default();
     assert!(!tally.notice_due(&l));
@@ -370,8 +371,8 @@ fn only_an_empty_budget_counts_as_run_out() {
     assert!(!budget_ran_out(&[delivery(Mark::Untranslated(Reason::NoConsent))]));
     assert!(!budget_ran_out(&[delivery(Mark::Notice)]));
 
-    // Ein Ausfall des Anbieters ist kein leeres Kontingent, auch wenn der
-    // Anbieter selbst von „quota" spricht.
+    // A failure of the provider is not an empty budget, even if the provider
+    // itself speaks of "quota".
     let fake = Fake::failing("HTTP 429: You exceeded your current quota.");
     let room = room(vec![seat("de", "German", None), seat("ru", "Russian", None)]);
     let mut state = RoomState::default();
@@ -383,7 +384,7 @@ fn only_an_empty_budget_counts_as_run_out() {
 #[test]
 fn in_a_conversation_the_host_is_due_a_notice_once_and_a_raise_brings_translation_back() {
     let room = room(vec![seat("de", "German", None), seat("ru", "Russian", None)]);
-    let l = limits(60); // jede Übersetzung der Attrappe kostet 50
+    let l = limits(60); // every translation by the fake costs 50
     let fake = Fake::new();
     let mut state = RoomState::default();
     let mut tally = Tally::default();
@@ -392,35 +393,35 @@ fn in_a_conversation_the_host_is_due_a_notice_once_and_a_raise_brings_translatio
         now(converse(&fake, &room, &mut state, tally, &house(&l, day), &msg, true))
     };
 
-    // 60 erlaubt: die erste kostet 50, die zweite überzieht auf 100.
+    // 60 allowed: the first costs 50, the second overdraws to 100.
     assert_eq!(say(&mut tally, DAY, "eins")[0].mark, Mark::Translated);
     let out = say(&mut tally, DAY, "zwei");
     assert_eq!(out[0].mark, Mark::Translated);
     assert!(!budget_ran_out(&out));
 
-    // Leer: die Nachricht kommt an, unübersetzt, und der Hinweis ist fällig.
+    // Empty: the message arrives, untranslated, and the notice is due.
     let out = say(&mut tally, DAY, "drei");
     assert_eq!(out[0].text, "drei");
     assert!(budget_ran_out(&out));
     assert!(tally.notice_due(&l));
 
-    // Weiter leer: kein zweiter Hinweis.
+    // Still empty: no second notice.
     let out = say(&mut tally, DAY, "vier");
     assert!(budget_ran_out(&out));
     assert!(!tally.notice_due(&l));
 
-    // Der Gastgeber erhöht: 120 erlaubt, 100 verbraucht, es wird wieder übersetzt.
+    // The host raises: 120 allowed, 100 used, translating starts again.
     assert!(tally.raise(&l));
     let out = say(&mut tally, DAY, "fünf");
     assert_eq!(out[0].mark, Mark::Translated);
     assert!(!budget_ran_out(&out));
 
-    // Wieder leer: der Hinweis ist ein weiteres Mal fällig.
+    // Empty again: the notice is due one more time.
     let out = say(&mut tally, DAY, "sechs");
     assert!(budget_ran_out(&out));
     assert!(tally.notice_due(&l));
 
-    // Am nächsten Tag ist alles zurückgesetzt.
+    // On the next day everything is reset.
     let out = say(&mut tally, "2026-11-20", "sieben");
     assert_eq!(out[0].mark, Mark::Translated);
     assert_eq!(tally.raised_tokens, 0);

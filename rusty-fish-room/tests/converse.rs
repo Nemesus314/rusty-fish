@@ -1,4 +1,4 @@
-//! Tests des Kontingents und der ansprechbaren KI. Keine Tür, kein Netz.
+//! Tests of the budget and the addressable AI. No door, no network.
 
 use rusty_fish_core::{Model, ModelError, Prompt, Reply};
 use rusty_fish_room::{
@@ -10,7 +10,7 @@ use std::future::Future;
 use std::sync::Mutex;
 use std::task::{Context, Poll, Waker};
 
-/// Attrappe mit zwei Stimmen: eine für Fragen, eine fürs Übersetzen.
+/// Fake with two voices: one for questions, one for translating.
 struct Fake {
     translation: Result<String, String>,
     answer: Result<String, String>,
@@ -80,7 +80,7 @@ fn from<'a>(channel: &'a str, author: &'a str, text: &'a str) -> Incoming<'a> {
     Incoming { channel, author, text, consented: true, author_gender: None }
 }
 
-/// Ein Haus mit Namen für die KI und den gegebenen Grenzen.
+/// A house with names for the AI and the given limits.
 struct Setup {
     limits: Limits,
     state: RoomState,
@@ -130,7 +130,7 @@ impl Setup {
 
 const DAY: &str = "2026-11-19";
 
-// --- die ansprechbare KI ---------------------------------------------------
+// --- the addressable AI ----------------------------------------------------
 
 #[test]
 fn an_ordinary_message_is_only_relayed() {
@@ -157,21 +157,21 @@ fn addressed_by_name_the_ai_answers_once_at_every_seat() {
     assert_eq!(
         out,
         [
-            // Zuerst die Frage selbst, wie jede Nachricht.
+            // First the question itself, like any message.
             Delivery {
                 channel: "ru".to_owned(),
                 text: "TRANSLATED".to_owned(),
                 mark: Mark::Translated,
                 from: Sender::Writer,
             },
-            // Dann die Antwort: am Platz des Fragenden unübersetzt ...
+            // Then the answer: untranslated at the asker's seat ...
             Delivery {
                 channel: "de".to_owned(),
                 text: "ANSWER".to_owned(),
                 mark: Mark::Original,
                 from: Sender::Assistant,
             },
-            // ... an den anderen in deren Sprache.
+            // ... at the others in their language.
             Delivery {
                 channel: "ru".to_owned(),
                 text: "TRANSLATED".to_owned(),
@@ -184,7 +184,7 @@ fn addressed_by_name_the_ai_answers_once_at_every_seat() {
     assert_eq!(questions.len(), 1, "the AI answers exactly once");
     assert!(questions[0].system.contains("Fisch"));
     assert!(questions[0].system.contains("German"), "the answer is in the asker's language");
-    // Die Frage steht im Auftrag, nicht noch einmal im Kontext.
+    // The question is in the prompt, not once more in the context.
     assert_eq!(questions[0].user.matches("wie spät ist es?").count(), 1);
 }
 
@@ -210,7 +210,7 @@ fn without_a_name_the_ai_cannot_be_addressed() {
 fn every_call_name_addresses_the_ai_and_the_first_is_who_she_is() {
     let fake = Fake::new();
     let mut s = Setup::new(1000, 3);
-    // Am russischen Platz mit dem kyrillischen Rufnamen gefragt.
+    // Asked at the Russian seat with the Cyrillic call name.
     let msg = from("ru", "guest", "Фиш, который час?");
     let out = s.say_names(&fake, DAY, &["Fish", "Фиш"], &msg, false);
     assert_eq!(out.len(), 3, "the question, the answer, and the answer at the other seat");
@@ -219,7 +219,7 @@ fn every_call_name_addresses_the_ai_and_the_first_is_who_she_is() {
     assert!(questions[0].system.contains("You are Fish,"), "got: {}", questions[0].system);
     assert!(questions[0].system.contains("Russian"), "the answer is in the asker's language");
 
-    // Der erste Rufname gilt genauso.
+    // The first call name counts just the same.
     let out = s.say_names(&fake, DAY, &["Fish", "Фиш"], &from("de", "guest", "Fish, danke"), false);
     assert_eq!(out.len(), 3);
     assert_eq!(fake.questions().len(), 2);
@@ -267,16 +267,16 @@ fn a_failed_answer_is_said_honestly_at_the_askers_seat_only() {
     assert_eq!(out[1].channel, "de");
     assert_eq!(out[1].mark, Mark::Notice);
     assert_eq!(out[1].from, Sender::Assistant);
-    // Seit dem 20.11.2026 in der Sprache des Tisches, hier Deutsch. Bis dahin
-    // stand an jedem Tisch der englische Anfang `NO_ANSWER`.
+    // Since 20 November 2026 in the language of the table, here German. Until
+    // then the English beginning `NO_ANSWER` stood at every table.
     assert_ne!(no_answer(Tongue::German), NO_ANSWER);
     assert!(out[1].text.starts_with(no_answer(Tongue::German)), "got {:?}", out[1].text);
     assert!(out[1].text.contains("provider down"));
-    // Der Versuch kann gekostet haben, also zählt er.
+    // The attempt can have cost something, so it counts.
     assert_eq!(s.tally.questions.get("guest"), Some(&1));
 }
 
-// --- Fragen je Gast --------------------------------------------------------
+// --- questions per guest ---------------------------------------------------
 
 #[test]
 fn a_guest_runs_out_of_questions_and_is_told_so() {
@@ -288,15 +288,16 @@ fn a_guest_runs_out_of_questions_and_is_told_so() {
     }
     let out = s.say(&fake, DAY, &from("ru", "guest", "Fisch, и ещё один"), false);
     assert_eq!(fake.questions().len(), 2, "the third question must not reach the model");
-    // Die Nachricht selbst kommt weiter an, die Absage nur beim Fragenden.
+    // The message itself still arrives, the refusal only at the asker's seat.
     assert_eq!(out.len(), 2);
     assert_eq!(out[0].from, Sender::Writer);
     assert_eq!(
         out[1],
         Delivery {
             channel: "ru".to_owned(),
-            // Seit dem 20.11.2026 in der Sprache des Tisches, hier Russisch.
-            // Bis dahin stand an jedem Tisch das englische `NO_QUESTIONS_LEFT`.
+            // Since 20 November 2026 in the language of the table, here
+            // Russian. Until then the English `NO_QUESTIONS_LEFT` stood at
+            // every table.
             text: no_questions_left(Tongue::Russian).to_owned(),
             mark: Mark::Notice,
             from: Sender::Assistant,
@@ -343,11 +344,11 @@ fn a_new_day_starts_at_zero() {
     assert_eq!(s.tally.translation_tokens, 50, "only today's translation is counted");
 }
 
-// --- der Übersetzungstopf --------------------------------------------------
+// --- the translation pot ---------------------------------------------------
 
 #[test]
 fn translations_are_counted_as_the_provider_reports_them() {
-    let fake = Fake::new(); // meldet 50 Tokens je Aufruf
+    let fake = Fake::new(); // reports 50 tokens per call
     let mut s = Setup::new(1000, 3);
     let _ = s.say(&fake, DAY, &from("de", "guest", "Hallo"), false);
     assert_eq!(s.tally.translation_tokens, 50);
@@ -361,7 +362,7 @@ fn an_empty_pot_means_no_call_and_an_honest_original() {
     let fake = Fake::new();
     let mut s = Setup::new(100, 3);
     let _ = s.say(&fake, DAY, &from("de", "guest", "eins"), false); // 50
-    let _ = s.say(&fake, DAY, &from("de", "guest", "zwei"), false); // 100: Topf leer
+    let _ = s.say(&fake, DAY, &from("de", "guest", "zwei"), false); // 100: the pot is empty
     let before = fake.calls();
     let out = s.say(&fake, DAY, &from("de", "guest", "drei"), false);
     assert_eq!(fake.calls(), before, "an empty pot must not cause a call");
@@ -380,8 +381,8 @@ fn questions_never_drain_the_translation_pot() {
     let mut s = Setup::new(1000, 3);
     let out = s.say(&fake, DAY, &from("de", "guest", "Fisch, wie spät ist es?"), false);
     assert_eq!(out.len(), 3);
-    // Drei Aufrufe fanden statt: die Frage übersetzen, antworten, die Antwort
-    // übersetzen. Gegen den Übersetzungstopf zählt nur der erste.
+    // Three calls took place: translating the question, answering, translating
+    // the answer. Only the first counts against the translation pot.
     assert_eq!(fake.calls(), 3);
     assert_eq!(s.tally.translation_tokens, 50);
 }
@@ -405,7 +406,8 @@ fn without_a_usage_report_the_meter_estimates() {
     let prompt = Prompt { system: "s".repeat(300), user: "u".repeat(300) };
     let reply = now(meter.complete(&prompt)).unwrap();
     assert_eq!(reply.text, "TRANSLATED");
-    // 600 Zeichen Auftrag und 10 Zeichen Antwort, drei Zeichen je Token.
+    // 600 characters of prompt and 10 characters of answer, three characters
+    // per token.
     assert_eq!(meter.used(), 200 + 4);
 }
 
@@ -428,7 +430,7 @@ fn the_meter_refuses_without_calling_once_nothing_is_left() {
     assert_eq!(fake.calls(), 0);
     assert_eq!(empty.used(), 0);
 
-    // Die Grenze ist weich: der letzte Aufruf darf überziehen, der nächste nicht.
+    // The limit is soft: the last call may overdraw, the next one may not.
     let small = Metered::new(&fake, 10);
     assert!(now(small.complete(&prompt)).is_ok());
     assert_eq!(small.used(), 50);

@@ -1,4 +1,4 @@
-//! Tests der Raum-Logik. Keine Tür, kein Netz, die KI ist eine Attrappe.
+//! Tests of the room logic. No door, no network, the AI is a fake.
 
 use rusty_fish_core::{Model, ModelError, Prompt, Reply};
 use rusty_fish_room::{Delivery, Incoming, Mark, Reason, Room, RoomState, Seat, Sender, relay};
@@ -128,8 +128,8 @@ fn without_consent_no_word_reaches_the_model() {
     );
     assert!(fake.prompts().is_empty());
 
-    // Auch später, als Kontext einer fremden Nachricht, darf der Satz nicht
-    // zur KI gelangen.
+    // Later too, as context of someone else's message, the sentence must not
+    // reach the AI.
     let _ = now(relay(&fake, &two_seats(), &mut state, &from("de", "n", "Wie bitte?")));
     for p in fake.prompts() {
         assert!(!p.user.contains("это личное"), "unconsented text leaked as context");
@@ -191,7 +191,7 @@ fn earlier_messages_go_along_as_context_up_to_the_limit() {
     for text in ["zwei", "drei", "vier"] {
         assert!(last.user.contains(text), "context is missing {text:?}");
     }
-    // Die eigene Nachricht steht im Auftrag, nicht noch einmal im Kontext.
+    // The message itself is in the prompt, not once more in the context.
     assert_eq!(last.user.matches("пять").count(), 1);
 }
 
