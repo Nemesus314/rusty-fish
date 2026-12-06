@@ -1,48 +1,47 @@
-// Baut das Windows-Paket zum Herunterladen: einen Ordner, den man entpackt und
-// startet, und daraus eine ZIP-Datei.
+// Builds the Windows package for download: a folder to unpack and start, and
+// from it a ZIP file.
 //
-// Nemesus am 24.11.2026: „Wenn sich jetzt jemand den Fisch für Windows laden
-// möchte, gibt es dann eine Möglichkeit, das ohne Bauen zu tun?" Die erste
-// Leserin des Repositorys ist keine Entwicklerin.
+// Nemesus on 24 November 2026 (translated from German): "If someone now
+// wants to download the fish for Windows, is there a way to do that without
+// building?" The first reader of the repository is not a developer.
 //
-// Aufruf, aus dem Ordner des Repositorys:
+// How to call it, from the folder of the repository:
 //
 //     dart run packaging/windows.dart
 //
-// Geschrieben in Dart, weil Dart mit Flutter schon da ist: wer die Maske
-// bauen kann, kann auch das Paket bauen, ohne ein weiteres Werkzeug.
+// Written in Dart because Dart is already there with Flutter: whoever can
+// build the window can also build the package, without another tool.
 //
-// Was im Paket liegt, und warum:
-// - Die Maske, wie `flutter build windows --release` sie baut, und
-//   `rusty-fish.exe` daneben; dort sucht die Maske den Fisch.
-// - Drei Dateien von Microsofts C++-Laufzeit. Sie kommen aus dem Ordner, den
-//   Microsoft den Bauwerkzeugen zum Weitergeben beilegt, nicht aus dem
-//   Windows dieses Rechners.
-// - `LICENSE`, `GUIDE.md` und eine Liesmich-Datei mit der Adresse des
-//   Quelltexts und dem Commit, aus dem gebaut wurde: wer das Programm
-//   weitergibt, nennt, wo dessen Quelltext liegt.
-// - Die Hinweise der fremden Bausteine. Fast alle verlangen, dass ihr
-//   Lizenztext dem fertigen Programm beiliegt.
+// What is in the package, and why:
+// - The window, as `flutter build windows --release` builds it, and
+//   `rusty-fish.exe` next to it; that is where the window looks for the fish.
+// - Three files of Microsoft's C++ runtime. They come from the folder that
+//   Microsoft ships with the build tools for redistribution, not from the
+//   Windows of this machine.
+// - `LICENSE`, `GUIDE.md` and a readme file with the address of the source
+//   code and the commit it was built from: whoever passes the program on
+//   names where its source code is.
+// - The notices of the third-party parts. Almost all of them require that
+//   their license text comes with the finished program.
 //
-// Benannte Grenzen:
-// - Das Programm ist nicht signiert; Windows warnt beim ersten Start. Die
-//   Liesmich-Datei sagt es.
-// - Die Hinweise der Bausteine des Fischs stammen aus den Dateien, die jeder
-//   Baustein selbst mitbringt (LICENSE, COPYING, NOTICE und ähnliche). Bringt
-//   einer keine mit, steht er mit seiner Lizenzangabe in einer eigenen Liste.
-//   Die Rust-Standardbibliothek ist genannt, ihre Bausteine nicht einzeln.
-// - Welche Dateien der Laufzeit die Maske braucht, ist nicht abgeleitet: ein
-//   Ordner mit diesen dreien lief am 22.11.2026 auf einem Laptop ohne
-//   Entwicklerwerkzeug. Ob dort Microsofts Laufzeit ohnehin installiert war,
-//   ist nicht gemessen; auf einem Windows ganz ohne sie ist das Paket nicht
-//   gelaufen.
+// Named limits:
+// - The program is not signed; Windows warns at the first start. The readme
+//   file says so.
+// - The notices of the fish's parts come from the files each part brings
+//   along itself (LICENSE, COPYING, NOTICE and the like). If one brings none,
+//   it is in a list of its own with the license it states. The Rust standard
+//   library is named, its parts not one by one.
+// - Which files of the runtime the window needs is not derived: a folder
+//   with these three ran on 22 November 2026 on a laptop without developer
+//   tools. Whether Microsoft's runtime was installed there anyway is not
+//   measured; the package has not run on a Windows entirely without it.
 
 import 'dart:convert';
 import 'dart:io';
 
 const address = 'https://github.com/Nemesus314/rusty-fish';
 
-/// Die Dateien von Microsofts Laufzeit, die mitgehen.
+/// The files of Microsoft's runtime that go along.
 const runtime = ['msvcp140.dll', 'vcruntime140.dll', 'vcruntime140_1.dll'];
 
 Future<void> main(List<String> arguments) async {
@@ -55,20 +54,20 @@ Future<void> main(List<String> arguments) async {
       ?.group(1);
   if (version == null) fail('cannot read the version from Cargo.toml');
 
-  // Das Paket nennt den Commit, aus dem es gebaut ist. Mit offenen
-  // Änderungen stimmte diese Angabe nicht.
+  // The package names the commit it is built from. With open changes that
+  // statement would not be true.
   final commit = (await run('git', ['rev-parse', 'HEAD'])).trim();
   final open = (await run('git', ['status', '--porcelain'])).trim();
   if (open.isNotEmpty && !arguments.contains('--with-open-changes')) {
     fail('there are changes that are not committed; the package names its commit.\n$open');
   }
 
-  // Der Compiler schreibt die Pfade der Quelldateien ins Programm, für seine
-  // Fehlermeldungen. Gemessen am 25.11.2026: im gewöhnlichen Bau stand so
-  // der Windows-Benutzername dieses Rechners 578-mal in `rusty-fish.exe`. Für
-  // das Paket werden die Pfade deshalb ersetzt. Das ändert die Schalter des
-  // Compilers und damit jeden Baustein; ein eigener Bau-Ordner hält den
-  // gewöhnlichen Bau davon frei.
+  // The compiler writes the paths of the source files into the program, for
+  // its error messages. Measured on 25 November 2026: in the ordinary build
+  // the Windows user name of this machine was in `rusty-fish.exe` 578 times
+  // that way. For the package the paths are therefore replaced. That changes
+  // the switches of the compiler and with them every part; a build folder of
+  // its own keeps the ordinary build free of that.
   final home = Platform.environment['USERPROFILE'];
   if (home == null || home.isEmpty) fail('cannot tell the folder of this user (USERPROFILE)');
   final building = '${repo.path}\\target\\package-build';
@@ -77,13 +76,13 @@ Future<void> main(List<String> arguments) async {
     'cargo',
     ['build', '--release', '--locked', '-p', 'rusty-fish', '--target-dir', building],
     environment: {
-      // Mit dem Trennzeichen 0x1f, damit ein Pfad mit Leerzeichen heil bleibt.
+      // With the separator 0x1f, so that a path with spaces stays whole.
       'CARGO_ENCODED_RUSTFLAGS': ['--remap-path-prefix=$home=~', '--remap-path-prefix=${repo.path}=rusty-fish'].join('\x1f'),
-      // Dasselbe für die Bausteine in C: ihre Fehlermeldungen tragen den Pfad
-      // der Quelldatei, und der Schalter oben gilt nur für Rust. Gemessen am
-      // 25.11.2026: ohne dies blieben die Pfade von aws-lc-sys im Programm.
-      // Der Schalter ist einer von Microsofts Compiler; er schneidet den
-      // Anfang des Pfads ab.
+      // The same for the parts in C: their error messages carry the path of the
+      // source file, and the switch above applies to Rust only. Measured on
+      // 25 November 2026: without this the paths of aws-lc-sys stayed in the
+      // program. The switch is one of Microsoft's compiler; it cuts off the
+      // beginning of the path.
       'CFLAGS': '/d1trimfile:$home\\',
     },
     show: true,
@@ -94,14 +93,14 @@ Future<void> main(List<String> arguments) async {
     fail('rusty-fish.exe still carries the name of this user ($user) in its paths');
   }
   say('building the window');
-  // In einer Kopie an einem Ort, der nichts über diesen Rechner sagt. Seit die
-  // Maske einen Baustein mit eigenem Maschinencode trägt (`file_selector`,
-  // 25.11.2026), schreibt Flutter den Ort einer Datei hinein, die es beim
-  // Bauen erzeugt (`…/desk/.dart_tool/flutter_build/dart_plugin_registrant.dart`).
-  // Gemessen am 26.11.2026: gebaut im Repository stand so dessen ganzer Pfad
-  // in `data/app.so`. Der Ordner der öffentlichen Dateien trägt keinen Namen
-  // eines Nutzers. Kopiert wird, was git kennt oder kennen würde: keine
-  // Bau-Ausgaben.
+  // In a copy in a place that says nothing about this machine. Since the
+  // window carries a part with machine code of its own (`file_selector`,
+  // 25 November 2026), Flutter writes into it the place of a file that it
+  // creates while building
+  // (`…/desk/.dart_tool/flutter_build/dart_plugin_registrant.dart`). Measured
+  // on 26 November 2026: built in the repository, its whole path was in
+  // `data/app.so` that way. The folder of the public files carries no name of
+  // a user. What is copied is what git knows or would know: no build output.
   final public = Platform.environment['PUBLIC'];
   if (public == null || public.isEmpty) fail('cannot tell the folder for everyone (PUBLIC)');
   final neutral = Directory('$public\\rusty-fish-build');
@@ -149,9 +148,9 @@ Future<void> main(List<String> arguments) async {
     '${utf8.decode(gzip.decode(window.readAsBytesSync()))}',
   );
 
-  // Weder der Ordner dieses Nutzers noch der des Repositorys in einer Datei
-  // des Pakets, in keiner Schreibweise. Für den Fisch allein gab es die
-  // Prüfung schon; seit dem 26.11.2026 gilt sie für alles, was hinausgeht.
+  // Neither this user's folder nor that of the repository in any file of the
+  // package, in any spelling. For the fish alone the test already existed;
+  // since 26 November 2026 it applies to everything that goes out.
   final traces = <String>[];
   final needles = <String>{
     for (final path in [home, repo.path]) ...[
@@ -163,7 +162,7 @@ Future<void> main(List<String> arguments) async {
   for (final file in out.listSync(recursive: true).whereType<File>()) {
     final bytes = file.readAsBytesSync();
     final plain = latin1.decode(bytes);
-    // Windows schreibt Pfade auch mit zwei Bytes je Zeichen in Programme.
+    // Windows also writes paths into programs with two bytes per character.
     final wide = String.fromCharCodes([
       for (var i = 0; i + 1 < bytes.length; i += 2) bytes[i] | (bytes[i + 1] << 8),
     ]);
@@ -178,7 +177,7 @@ Future<void> main(List<String> arguments) async {
     fail('the package still carries paths of this machine:\n${traces.join('\n')}');
   }
 
-  // Windows bringt ein tar mit, das ZIP-Dateien schreibt.
+  // Windows comes with a tar that writes ZIP files.
   final zip = File('${packages.path}/$name.zip');
   if (zip.existsSync()) zip.deleteSync();
   await run(r'C:\Windows\System32\tar.exe', ['-a', '-cf', '$name.zip', name], directory: packages.path);
@@ -198,8 +197,8 @@ Future<void> main(List<String> arguments) async {
   );
 }
 
-/// Der Ordner, aus dem Microsofts Laufzeit kommt: der, den Microsoft den
-/// Bauwerkzeugen zum Weitergeben beilegt. Gibt es mehrere, der neueste.
+/// The folder Microsoft's runtime comes from: the one that Microsoft ships
+/// with the build tools for redistribution. If there are several, the newest.
 Directory runtimeFolder() {
   final found = <Directory>[];
   for (final base in [r'C:\Program Files\Microsoft Visual Studio', r'C:\Program Files (x86)\Microsoft Visual Studio']) {
@@ -240,9 +239,9 @@ class Notices {
   final int without;
 }
 
-/// Die Hinweise aller fremden Bausteine, aus denen `rusty-fish.exe` gebaut
-/// ist: was Cargo für Windows wirklich hineinbaut, ohne die Bausteine, die
-/// nur beim Bauen oder nur in Tests gebraucht werden.
+/// The notices of all third-party parts `rusty-fish.exe` is built from: what
+/// Cargo really builds into it for Windows, without the parts needed only
+/// for building or only in tests.
 Future<Notices> noticesOfTheFish(String version, String commit) async {
   final metadata =
       jsonDecode(
@@ -271,8 +270,8 @@ Future<Notices> noticesOfTheFish(String version, String commit) async {
   while (queue.isNotEmpty) {
     final node = nodes[queue.removeLast()]!;
     for (final dep in node['deps'] as List) {
-      // `kind` fehlt bei einem gewöhnlichen Baustein; „build" und „dev"
-      // kommen nicht ins fertige Programm.
+      // `kind` is missing for an ordinary part; "build" and "dev" do not get
+      // into the finished program.
       final built = (dep['dep_kinds'] as List).any((kind) => (kind as Map)['kind'] == null);
       final id = dep['pkg'] as String;
       if (built && seen.add(id)) queue.add(id);
@@ -285,7 +284,7 @@ Future<Notices> noticesOfTheFish(String version, String commit) async {
             '${a['name']} ${a['version']}'.toLowerCase().compareTo('${b['name']} ${b['version']}'.toLowerCase()),
       );
 
-  // Gleiche Texte stehen einmal da, mit allen Bausteinen, die sie tragen.
+  // Identical texts appear once, with all the parts that carry them.
   final texts = <String, List<String>>{};
   final without = <String>[];
   final isNotice = RegExp(r'^(licen[sc]e|copying|notice|unlicense|copyright)', caseSensitive: false);
@@ -303,7 +302,7 @@ Future<Notices> noticesOfTheFish(String version, String commit) async {
       try {
         text = file.readAsStringSync().replaceAll('\r\n', '\n').trim();
       } on FileSystemException {
-        continue; // kein Text
+        continue; // no text
       }
       if (text.isEmpty) continue;
       texts.putIfAbsent(text, () => []).add('$label (${file.uri.pathSegments.last})');
@@ -357,8 +356,8 @@ Future<Notices> noticesOfTheFish(String version, String commit) async {
   return Notices(out.toString(), foreign.length, texts.length, without.length);
 }
 
-/// Führt einen Befehl aus und liefert seine Ausgabe. Scheitert er, endet das
-/// Skript mit seiner Meldung.
+/// Runs a command and returns its output. If it fails, the script ends with
+/// its message.
 Future<String> run(
   String program,
   List<String> arguments, {
@@ -366,11 +365,11 @@ Future<String> run(
   Map<String, String>? environment,
   bool show = false,
 }) async {
-  // Über die Shell, weil `flutter` und `cargo` unter Windows keine .exe im
-  // engeren Sinn sein müssen (flutter.bat).
-  // Die Ausgabe als Bytes, nachsichtig gelesen: ein deutsches Windows mischt
-  // in die Meldungen der Werkzeuge Zeichen, die kein UTF-8 sind, und daran
-  // soll das Paket nicht scheitern.
+  // Through the shell, because under Windows `flutter` and `cargo` need not
+  // be an .exe in the strict sense (flutter.bat).
+  // The output as bytes, read leniently: a German Windows mixes characters
+  // that are not UTF-8 into the messages of the tools, and the package should
+  // not fail because of that.
   final result = await Process.run(
     program,
     arguments,

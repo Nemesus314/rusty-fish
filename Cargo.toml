@@ -16,21 +16,21 @@ members = [
 version = "0.4.6"
 edition = "2024"
 publish = false
-# Entschieden von Nemesus am 24.11.2026: die AGPL 3, „Version 3 oder später".
-# Die GPL 2 seiner WordPress-Plugins ginge hier nicht: 29 der fremden
-# Bausteine stehen nur unter Apache 2.0 (gemessen am selben Tag), und die
-# verträgt sich erst mit der dritten Fassung. Die AGPL statt der GPL, weil
-# Gäste mit einem Fisch über ein Netz sprechen, den sie nicht selbst
-# betreiben: wer einen veränderten Fisch betreibt, schuldet ihnen den
-# Quelltext. Der Wortlaut steht in LICENSE, unverändert von gnu.org.
+# Decided by Nemesus on 24 November 2026 (translated from German): the AGPL 3,
+# "version 3 or later". The GPL 2 of his WordPress plugins would not work
+# here: 29 of the third-party parts are under Apache 2.0 only (measured
+# on the same day), and that is compatible only from the third version of
+# the GPL on. The AGPL instead of the GPL because guests talk over a network
+# to a fish they do not run themselves: whoever runs a modified fish owes
+# them the source code. The wording is in LICENSE, unchanged from gnu.org.
 license = "AGPL-3.0-or-later"
 authors = ["Christian Ermisch (Nemesus)"]
 
-# Die Ablage der Matrix-Geräteschlüssel ist mit einem Kennwort verschlossen;
-# daraus den Schlüssel abzuleiten kostet absichtlich viele Rechenschritte.
-# Unoptimiert dauert das beim Start des Fischs etwa 15 Sekunden (gemessen am
-# 22.11.2026), optimiert einen Augenblick. Deshalb sind diese Bausteine auch
-# im Entwicklungsbau optimiert.
+# The store of the Matrix device keys is locked with a password; deriving
+# the key from it costs many computing steps on purpose. Unoptimised, that
+# takes about 15 seconds when the fish starts (measured on 22 November
+# 2026); optimised, a moment. That is why these parts are optimised in
+# the development build as well.
 [profile.dev.package.matrix-sdk-store-encryption]
 opt-level = 3
 [profile.dev.package.pbkdf2]
@@ -41,9 +41,8 @@ opt-level = 3
 opt-level = 3
 [profile.dev.package.digest]
 opt-level = 3
-# Dasselbe gilt für den Umschlag (`envelope`): 64 MiB und zwei Durchgänge sind
-# die Arbeit, die ein Kennwort kosten soll, und unoptimiert kostet sie ein
-# Vielfaches.
+# The same holds for the envelope (`envelope`): 64 MiB and two passes are the
+# work a password is meant to cost, and unoptimised it costs many times that.
 [profile.dev.package.argon2]
 opt-level = 3
 [profile.dev.package.blake2]

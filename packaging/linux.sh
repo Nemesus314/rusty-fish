@@ -1,39 +1,40 @@
 #!/bin/bash
-# Baut das Linux-Paket zum Herunterladen: den Fisch als eine Datei, die vom
-# System nichts verlangt, mit Lizenz, Leitfaden und Hinweisen, als .tar.gz.
+# Builds the Linux package for download: the fish as one file that asks
+# nothing of the system, with license, guide and notices, as a .tar.gz.
 #
-# Nemesus am 25.11.2026, nachdem das Windows-Paket draußen war: „danach können
-# wir darüber reden, was wir für das Linux Paket tun können", und zum Weg:
-# „Statisch, hier bauen".
+# Nemesus on 25 November 2026 (translated from German), after the Windows
+# package was out: "after that we can talk about what we can do for the Linux
+# package", and on the way to do it: "Static, build here".
 #
-# Aufruf, unter Linux aus dem Ordner des Repositorys:
+# How to call it, under Linux from the folder of the repository:
 #
 #     bash packaging/linux.sh
 #
-# Gebraucht werden: Rust mit dem Ziel x86_64-unknown-linux-musl
-# (`rustup target add x86_64-unknown-linux-musl`), der C-Compiler dazu
-# (`musl-gcc`, unter Debian und Ubuntu das Paket musl-tools), python3 und git.
+# Needed: Rust with the target x86_64-unknown-linux-musl
+# (`rustup target add x86_64-unknown-linux-musl`), the C compiler for it
+# (`musl-gcc`, under Debian and Ubuntu the package musl-tools), python3 and git.
 #
-# Warum statisch: ein gewöhnlich gebautes Programm verlangt die C-Bibliothek
-# des Systems, auf dem es gebaut wurde, in mindestens dessen Fassung. Gebaut
-# auf einem neuen Ubuntu, startet es auf einem älteren Server nicht. Statisch
-# gebaut bringt es alles mit. Gemessen am 25.11.2026: der Bau ging auf Anhieb,
-# auch mit den Bausteinen in C (aws-lc, SQLite); das Programm verlangt keine
-# Bibliothek, erreicht das Netz verschlüsselt und hält auf SIGTERM sauber an.
+# Why static: a program built the usual way asks for the C library of the
+# system it was built on, in at least that system's version. Built on a new
+# Ubuntu, it does not start on an older server. Built statically, it brings
+# everything along. Measured on 25 November 2026: the build worked at the
+# first attempt, also with the parts in C (aws-lc, SQLite); the program
+# asks for no library, reaches the network encrypted and stops cleanly on
+# SIGTERM.
 #
-# Wie im Windows-Paket werden die Pfade der Quelldateien ersetzt, die der
-# Compiler sonst ins Programm schreibt, und das Skript bricht ab, wenn der
-# Ordner dieses Nutzers noch darin steht.
+# As in the Windows package, the paths of the source files, which the
+# compiler otherwise writes into the program, are replaced, and the script
+# aborts if this user's folder is still in it.
 #
-# Benannte Grenzen:
-# - Gestartet wurde das Programm auf zwei Systemen, je einmal über Kreuz
-#   (25.11.2026): gebaut in WSL (Ubuntu 26.04), gestartet unter Linux Mint
-#   22.3; gebaut unter Mint, gestartet in WSL. Dass es anderswo läuft, folgt
-#   daraus, dass es nichts verlangt; ein echter Server ist nicht darunter.
-# - Nur x86-64.
-# - Der Bau-Ordner liegt unter `target/package-build`. Liegt das Repository auf
-#   einem langsamen oder mit Windows geteilten Laufwerk (WSL: /mnt/…), setzt
-#   man PACKAGE_BUILD_DIR auf einen Ordner im Linux-Dateisystem.
+# Named limits:
+# - The program was started on two systems, once each way round (25 November
+#   2026): built in WSL (Ubuntu 26.04), started under Linux Mint 22.3; built
+#   under Mint, started in WSL. That it runs elsewhere follows from its
+#   asking for nothing; a real server is not among them.
+# - x86-64 only.
+# - The build folder is under `target/package-build`. If the repository is on
+#   a slow drive or one shared with Windows (WSL: /mnt/…), set
+#   PACKAGE_BUILD_DIR to a folder in the Linux file system.
 
 set -euo pipefail
 
@@ -54,12 +55,12 @@ done
 REPO="$PWD"
 VERSION="$(sed -n 's/^version = "\(.*\)"$/\1/p' Cargo.toml | head -n 1)"
 [ -n "$VERSION" ] || fail "cannot read the version from Cargo.toml"
-# Ein Laufwerk, das Windows gehört, erscheint unter WSL als das eines anderen
-# Besitzers; für diese Aufrufe gilt das Repository trotzdem.
+# A drive that belongs to Windows appears under WSL as that of another owner;
+# for these calls the repository counts as valid all the same.
 gitc() { git -c safe.directory="$REPO" "$@"; }
 COMMIT="$(gitc rev-parse HEAD)"
-# Das Paket nennt den Commit, aus dem es gebaut ist. Mit offenen Änderungen
-# stimmte diese Angabe nicht.
+# The package names the commit it is built from. With open changes that
+# statement would not be true.
 OPEN="$(gitc status --porcelain)"
 if [ -n "$OPEN" ] && [ "${1:-}" != "--with-open-changes" ]; then
     fail "there are changes that are not committed; the package names its commit.
@@ -69,17 +70,17 @@ fi
 BUILD="${PACKAGE_BUILD_DIR:-$REPO/target/package-build}"
 NAME="RustyFish-$VERSION-linux-x64"
 PACKAGES="$REPO/target/package"
-# Der Ordner wird im Linux-Dateisystem zusammengesetzt, nicht im Repository.
-# Gemessen am 25.11.2026: lag er auf einem Laufwerk von Windows (WSL, /mnt/…),
-# trug im Archiv jede Datei die Rechte 0777, für alle schreibbar und
-# ausführbar, weil ein solches Laufwerk keine Rechte von Linux kennt.
+# The folder is put together in the Linux file system, not in the repository.
+# Measured on 25 November 2026: when it was on a Windows drive (WSL, /mnt/…),
+# every file in the archive carried the rights 0777, writable and executable
+# for everyone, because such a drive knows no Linux rights.
 STAGE="$(mktemp -d)"
 trap 'rm -rf "$STAGE"' EXIT
 OUT="$STAGE/$NAME"
 
 say "building the fish"
-# Mit dem Trennzeichen 0x1f, damit ein Pfad mit Leerzeichen heil bleibt. Für
-# die Bausteine in C derselbe Gedanke mit dem Schalter des C-Compilers.
+# With the separator 0x1f, so that a path with spaces stays whole. For the
+# parts in C the same idea with the switch of the C compiler.
 CARGO_ENCODED_RUSTFLAGS="--remap-path-prefix=$HOME=~"$'\x1f'"--remap-path-prefix=$REPO=rusty-fish" \
 CFLAGS="-ffile-prefix-map=$HOME=~ -ffile-prefix-map=$REPO=rusty-fish" \
 CARGO_PROFILE_RELEASE_STRIP="${PACKAGE_STRIP:-symbols}" \
@@ -87,7 +88,7 @@ CARGO_PROFILE_RELEASE_STRIP="${PACKAGE_STRIP:-symbols}" \
 FISH="$BUILD/$TARGET/release/rusty-fish"
 [ -x "$FISH" ] || fail "the build left no program at $FISH"
 
-# Statisch heißt: das Programm nennt keine Bibliothek, die es braucht.
+# Static means: the program names no library that it needs.
 if readelf -d "$FISH" 2> /dev/null | grep -q NEEDED; then
     fail "the program is not statically linked: $(readelf -d "$FISH" | grep NEEDED | tr -s ' ' | tr '\n' ' ')"
 fi
@@ -106,9 +107,9 @@ say "collecting the notices of the parts"
 python3 packaging/notices.py "$TARGET" "$VERSION" "$COMMIT" rusty-fish > "$OUT/THIRD-PARTY-NOTICES.txt"
 chmod 644 "$OUT/README.txt" "$OUT/THIRD-PARTY-NOTICES.txt"
 
-# Ohne den Namen und die Nummer dieses Nutzers im Archiv.
+# Without this user's name and number in the archive.
 tar -C "$STAGE" --owner=0 --group=0 --numeric-owner -czf "$PACKAGES/$NAME.tar.gz" "$NAME"
-# Nur das Programm ist ausführbar, und nichts ist für andere schreibbar.
+# Only the program is executable, and nothing is writable for others.
 LISTED="$(tar -tvzf "$PACKAGES/$NAME.tar.gz")"
 WRONG="$(printf '%s\n' "$LISTED" | grep -v -e '^drwxr-xr-x ' -e '^-rw-r--r-- ' -e '^-rwxr-xr-x .*/rusty-fish$' || true)"
 [ -z "$WRONG" ] || fail "the archive carries rights it should not:

@@ -1,22 +1,22 @@
 #!/usr/bin/env python3
-# Die Hinweise aller fremden Bausteine, aus denen der Fisch für ein Ziel gebaut
-# ist, auf die Standardausgabe.
+# The notices of all third-party parts the fish is built from for one
+# target, written to standard output.
 #
-#     python3 packaging/notices.py ZIEL VERSION COMMIT PROGRAMM
+#     python3 packaging/notices.py TARGET VERSION COMMIT PROGRAM
 #
-# Für das Linux-Paket (packaging/linux.sh). Dieselben Regeln wie in
-# packaging/windows.dart, dort in Dart, weil es unter Windows mit Flutter schon
-# da ist; unter Linux ist es Python. Wer eine der beiden Fassungen ändert,
-# ändert die andere mit.
+# For the Linux package (packaging/linux.sh). The same rules as in
+# packaging/windows.dart, there in Dart, because under Windows it is already
+# there with Flutter; under Linux it is Python. Whoever changes one of the
+# two versions changes the other with it.
 #
-# - Gezählt wird, was Cargo für das Ziel wirklich ins Programm baut: von
-#   rusty-fish aus über die gewöhnlichen Abhängigkeiten, ohne die, die nur beim
-#   Bauen oder nur in Tests gebraucht werden. Die Liste ist eher zu lang als zu
-#   kurz.
-# - Die Texte stammen aus den Dateien, die jeder Baustein selbst mitbringt
-#   (LICENSE, COPYING, NOTICE und ähnliche). Gleiche Texte stehen einmal da.
-#   Bringt ein Baustein keine mit, steht er mit seiner Lizenzangabe in einer
-#   eigenen Liste.
+# - What is counted is what Cargo really builds into the program for the
+#   target: starting from rusty-fish along the ordinary dependencies, without
+#   those needed only for building or only in tests. The list is too long
+#   rather than too short.
+# - The texts come from the files each part brings along itself
+#   (LICENSE, COPYING, NOTICE and the like). Identical texts appear once. If
+#   a part brings none, it is in a list of its own with the license it
+#   states.
 
 import json
 import os
@@ -47,8 +47,8 @@ def main():
     queue = [start]
     while queue:
         for dep in nodes[queue.pop()]["deps"]:
-            # `kind` ist bei einem gewöhnlichen Baustein leer; „build" und
-            # „dev" kommen nicht ins fertige Programm.
+            # `kind` is empty for an ordinary part; "build" and "dev" do
+            # not get into the finished program.
             built = any(kind["kind"] is None for kind in dep["dep_kinds"])
             if built and dep["pkg"] not in seen:
                 seen.add(dep["pkg"])
@@ -60,7 +60,7 @@ def main():
     )
 
     is_notice = re.compile(r"^(licen[sc]e|copying|notice|unlicense|copyright)", re.IGNORECASE)
-    texts = {}  # Text -> wer ihn trägt, in der Reihenfolge des ersten Vorkommens
+    texts = {}  # text -> who carries it, in the order of first appearance
     without = []
     for package in foreign:
         label = f"{package['name']} {package['version']}"
@@ -74,7 +74,7 @@ def main():
                 with open(path, encoding="utf-8") as file:
                     text = file.read().replace("\r\n", "\n").strip()
             except UnicodeDecodeError:
-                continue  # kein Text
+                continue  # no text
             if not text:
                 continue
             texts.setdefault(text, []).append(f"{label} ({name})")

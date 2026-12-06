@@ -1,6 +1,6 @@
 /target
 
-# Eigene Einstellungen und Zustand eines Betreibers gehören nicht ins Repository.
+# An operator's own settings and state do not belong in the repository.
 /rusty-fish.toml
 *.state.json
 *.state.json.tmp
