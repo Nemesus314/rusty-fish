@@ -1,4 +1,4 @@
-//! Tests der Liste der Dienste. Kein Netz, kein Schlüssel.
+//! Tests of the list of services. No network, no key.
 
 use rusty_fish_core::Secret;
 use rusty_fish_providers::{AnyModel, Provider, address, catalog, connect};
@@ -14,7 +14,7 @@ fn every_id_reads_back_as_its_service() {
     for provider in Provider::ALL {
         assert_eq!(Provider::parse(provider.id()), Ok(provider));
     }
-    // Wie im Rest der Einstellungen: Groß/Klein und Leerraum sind egal.
+    // As in the rest of the settings: case and whitespace do not matter.
     assert_eq!(Provider::parse(" Anthropic "), Ok(Provider::Anthropic));
 }
 
@@ -52,7 +52,7 @@ fn the_catalog_is_what_a_window_needs_to_show() {
     for entry in list {
         let custom = entry["id"] == "custom";
         assert_eq!(entry["needs_key"], !custom, "{entry}");
-        // Genau diese vier Felder, damit der Vertrag mit der Maske nicht leise wächst.
+        // Exactly these four fields, so that the contract with the window does not grow quietly.
         assert_eq!(entry.as_object().unwrap().len(), 4, "{entry}");
     }
 }
@@ -84,7 +84,7 @@ fn a_service_that_needs_a_key_does_not_connect_without_one() {
         let err = connect(provider, None, "m", None).unwrap_err();
         assert!(err.contains(provider.label()), "got {err}");
     }
-    // Ein eigenes Modell darf ohne Schlüssel laufen.
+    // An own model may run without a key.
     assert!(connect(Provider::Custom, Some("http://localhost:11434/v1"), "m", None).is_ok());
 }
 
@@ -99,7 +99,7 @@ fn claude_gets_its_own_connection_and_the_others_the_shared_one() {
 
 #[test]
 fn a_connected_service_can_cross_threads() {
-    // Die Discord-Tür läuft auf mehreren Threads.
+    // The Discord door runs on several threads.
     fn assert_send_sync<T: Send + Sync + 'static>(_: &T) {}
     let model = connect(Provider::Custom, Some("http://localhost:1/v1"), "m", None).unwrap();
     assert_send_sync(&model);
