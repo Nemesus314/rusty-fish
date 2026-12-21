@@ -3,8 +3,10 @@
 //!
 //! Decided by Nemesus on 20 November 2026 (translated from German): "We leave
 //! Rusty Fish as planned. The option to switch AIs in the profile should stay,
-//! though." Meant are ChatGPT, Grok, Gemini, Claude and a self-hosted model,
-//! as in the WordPress plugin Pacioli.
+//! though." Meant are ChatGPT, Grok, Gemini, Claude and a self-hosted model.
+//! The first four are the services of the WordPress plugin Pacioli; a
+//! self-hosted model Pacioli does not know (Neo on 19 December 2026, for
+//! Pacioli 0.10.6).
 //!
 //! This list is the single source of truth. The settings are checked against
 //! it, the credential store names its entries after it, and a user interface
